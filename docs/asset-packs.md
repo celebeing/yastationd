@@ -102,12 +102,15 @@ Station 3's profile keeps its old silence: `moment.volume_change`, `moment.annou
 
 **Ring effects** (`internal/app/effects.go`). Named: `listening` (cyan pulse), `thinking` (white
 comet), `speaking` (green pulse), `error` (red blink), `success` (green flash), `boot` (cyan
-comet), `waiting` (dim slow white comet), `busy` (white flash), `rainbow`, and the status rings
+comet), `waiting` (dim slow white comet), `busy` (white flash), `rainbow`, the warning lights
+`beacon_blue`, `beacon_yellow` (a beam turning round the ring over a dim glow, 700 ms a turn) and
+`beacon_red_blue` (an emergency strobe: one half flashes red three times, then the other blue),
+and the status rings
 (`statusEffects`): `mute` (solid amber), `booting` (blue pulse), `boot_failed` (red pulse),
 `degraded` (dim red pulse), `unavailable` (fast red pulse), `calling` (green comet),
 `call_ringing` (green blink), `in_call` (slow blue pulse), `call_end` (white flash), `alarm`
 (amber blink), `setup` (yellow comet), plus `waiting`, `busy` and `success` from the first list. Shapes in any colour and period (`colourEffects`):
-`pulse`, `comet`, `blink`, `flash`, `solid`. A new status gets a named ring (added to
+`pulse`, `comet`, `blink`, `flash`, `beacon`, `solid`. A new status gets a named ring (added to
 `statusEffects`, so the moments editor offers it) rather than a shape with a colour in the
 default theme. Keep the colours' meaning in the effects above: amber = muted or
 attention, red = something wrong, yellow = the Wi-Fi setup mode, blue = booting or in a call, green = a call or success, cyan

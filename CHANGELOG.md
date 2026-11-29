@@ -3,6 +3,13 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## Unreleased
+
+**Ring**
+- Warning lights: `beacon_blue` and `beacon_yellow` (a beam turning round the ring) and
+  `beacon_red_blue` (an emergency strobe), in HA's ring effects and for moments; `beacon` is the
+  turning beam in any colour.
+
 ## v0.34.0 — 2026-11-29
 
 **Display**

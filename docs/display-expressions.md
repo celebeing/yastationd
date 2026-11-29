@@ -294,7 +294,7 @@ nothing. A candidate is a reference (a string, as above: `"blink"`, `"anim:media
 
 A step is the scenario step, everything in it at once: `express` (an expression, ring and front),
 `anim` (an animation of the front display; `else`: `blank`, `setup` or `alarm` when this display
-does not have it), `ring` (a ring effect; the shapes `pulse`, `comet`, `blink`, `flash`, `solid`
+does not have it), `ring` (a ring effect; the shapes `pulse`, `comet`, `blink`, `flash`, `beacon`, `solid`
 take `color` [r,g,b] and `period` ms), `text`, `sound` (a sound name, mixed beside everything
 else; `a|b` = a, else b) or `phrase` (said as speech), and `ms`. `ms` left out takes the
 animation's own length, else the sound's (2 s without either); a step with nothing but `ms` is a

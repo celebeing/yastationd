@@ -113,8 +113,8 @@ plays, the white "thinking" comet while it waits for audio, and nothing once apl
 
 ## Entities (HA MQTT Discovery)
 
-Optional `light` ring (`ha_ring_light = true`; with `effect_list`: none/pulse/comet/blink/rainbow
-+ voice presets) · optional `light` ambilight (rear RGBW strip, on boards that declare one; hue/saturation or colour temperature) ·
+Optional `light` ring (`ha_ring_light = true`; with `effect_list`: none/pulse/comet/blink/beacon/rainbow
++ voice presets + the warning lights beacon_blue/beacon_yellow/beacon_red_blue) · optional `light` ambilight (rear RGBW strip, on boards that declare one; hue/saturation or colour temperature) ·
 `select` display_mode (clock/off/message, clock_date, clock_analog, clock_weather (with a `weather_entity`) and video on pixel screens —
 [docs/video-mode.md](../docs/video-mode.md); long messages scroll) · `text` display_message · `number` volume · `notify`
 show_text · `binary_sensor` mic_mute (On/Off) · `sensor` lux (calibrated lux, the raw `reading` as

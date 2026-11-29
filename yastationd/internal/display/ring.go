@@ -115,3 +115,54 @@ func Rainbow(period time.Duration, k int) RenderFunc[RingFrame] {
 		return f, false
 	}
 }
+
+// Beacon is a rotating warning light: one beam going round the ring once per period over a dim
+// glow (the lamp behind the turning mirror). The beam's width is a share of the ring, so it reads
+// the same on 6 or 36 px; on few pixels it moves smoothly between them.
+func Beacon(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
+	start := time.Now()
+	return func(now time.Time, below RingFrame) (RingFrame, bool) {
+		n := len(below)
+		f := make(RingFrame, n)
+		if n == 0 {
+			return f, false
+		}
+		head := math.Mod(now.Sub(start).Seconds()/period.Seconds(), 1) // where the beam is, 0..1
+		sigma := math.Max(0.07, 0.6/float64(n))                        // its half-width, a share of the ring
+		for i := range f {
+			d := math.Abs(float64(i)/float64(n) - head)
+			d = math.Min(d, 1-d)
+			k := 0.06 + 0.94*math.Exp(-d*d/(2*sigma*sigma))
+			f[i] = hw.RGB{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k)}
+		}
+		return f, false
+	}
+}
+
+// WigWag is an emergency vehicle's strobe: one half of the ring flashes a three times, then the
+// other half flashes b three times, once per period.
+func WigWag(a, b hw.RGB, period time.Duration) RenderFunc[RingFrame] {
+	start := time.Now()
+	return func(now time.Time, below RingFrame) (RingFrame, bool) {
+		n := len(below)
+		f := make(RingFrame, n)
+		p := math.Mod(now.Sub(start).Seconds()/period.Seconds(), 1)
+		half, q := 0, p*2 // which half flashes, and how far into its turn (0..1)
+		if q >= 1 {
+			half, q = 1, q-1
+		}
+		if int(q*6)%2 == 1 { // three flashes in a turn: on, off, on, off, on, off
+			return f, false
+		}
+		c := a
+		if half == 1 {
+			c = b
+		}
+		for i := range f {
+			if i*2/max(n, 1) == half {
+				f[i] = c
+			}
+		}
+		return f, false
+	}
+}

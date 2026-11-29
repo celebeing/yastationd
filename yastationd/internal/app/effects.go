@@ -28,6 +28,13 @@ func effect(name string) display.RenderFunc[display.RingFrame] {
 		return display.Flash(display.White, 500*time.Millisecond)
 	case "rainbow":
 		return display.Rainbow(3*time.Second, 255)
+	// warning lights: a turning beacon, the emergency strobe
+	case "beacon_blue":
+		return display.Beacon(display.Blue, beaconPeriod)
+	case "beacon_yellow":
+		return display.Beacon(beaconYellow, beaconPeriod)
+	case "beacon_red_blue":
+		return display.WigWag(display.Red, display.Blue, 900*time.Millisecond)
 	case "mute":
 		return func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
 			return display.Solid(len(below), display.Amber), false
@@ -72,6 +79,13 @@ func effect(name string) display.RenderFunc[display.RingFrame] {
 	}
 }
 
+// beaconPeriod is a turning beacon's revolution (real ones turn at 60..120 rpm).
+const beaconPeriod = 700 * time.Millisecond
+
+// beaconYellow: a warning beacon's yellow, toward amber (the ring's plain yellow reads as lime on
+// these LEDs).
+var beaconYellow = hw.RGB{R: 255, G: 160, B: 0}
+
 // statusEffects are the named rings of the status moments, beside ringEffects in the moments
 // editor (not in HA's effect list).
 var statusEffects = []string{"mute", "booting", "boot_failed", "degraded", "unavailable", "calling",
@@ -80,11 +94,12 @@ var statusEffects = []string{"mute", "booting", "boot_failed", "degraded", "unav
 
 // colourEffects take a step's colour and period: the shapes of the presets, in any colour.
 var colourEffects = map[string]time.Duration{
-	"pulse": 1500 * time.Millisecond,
-	"comet": 1200 * time.Millisecond,
-	"blink": 500 * time.Millisecond,
-	"flash": 500 * time.Millisecond,
-	"solid": 0,
+	"pulse":  1500 * time.Millisecond,
+	"comet":  1200 * time.Millisecond,
+	"blink":  500 * time.Millisecond,
+	"flash":  500 * time.Millisecond,
+	"beacon": beaconPeriod,
+	"solid":  0,
 }
 
 // stepEffect is a step's ring: a shape in the step's colour (white when none) and period, or a
@@ -111,6 +126,8 @@ func stepEffect(name string, rgb []int, periodMs int) display.RenderFunc[display
 		return display.Blink(c, period)
 	case "flash":
 		return display.Flash(c, period)
+	case "beacon":
+		return display.Beacon(c, period)
 	}
 	return func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
 		return display.Solid(len(below), c), false
@@ -130,8 +147,8 @@ var effectPrio = map[string]int{
 // ringEffects is the HA light effect_list. "none" is the plain solid colour; pulse/comet/blink
 // animate the light's own colour and brightness; rainbow uses the brightness only; the rest are
 // the named fixed-colour presets (also usable as display/cmd overlays).
-var ringEffects = []string{"none", "pulse", "comet", "blink", "rainbow",
-	"listening", "thinking", "speaking", "error", "boot"}
+var ringEffects = []string{"none", "pulse", "comet", "blink", "beacon", "rainbow",
+	"listening", "thinking", "speaking", "error", "boot", "beacon_blue", "beacon_yellow", "beacon_red_blue"}
 
 func validRingEffect(name string) bool {
 	for _, e := range ringEffects {
@@ -152,6 +169,8 @@ func baseEffect(name string, c hw.RGB, bright int) display.RenderFunc[display.Ri
 		return display.Comet(c, 1200*time.Millisecond)
 	case "blink":
 		return display.Blink(c, 500*time.Millisecond)
+	case "beacon":
+		return display.Beacon(c, beaconPeriod)
 	case "rainbow":
 		return display.Rainbow(3*time.Second, bright)
 	case "none", "":

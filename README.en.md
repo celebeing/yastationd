@@ -111,7 +111,8 @@ packs replace any animation and add sounds to any event.
   example: [docs/asset-packs.md](docs/asset-packs.md).
 
 **Controls and sensors (HA MQTT Discovery, one device per speaker)**
-- LED ring effects (pulse, comet, blink, rainbow, voice-state presets) and timed ring animations
+- LED ring effects (pulse, comet, blink, rainbow, warning beacons — blue, yellow, red-and-blue —
+  voice-state presets) and timed ring animations
   for automations over MQTT (`ring/set`, `ring_animation/set`); as an HA `light` entity only with
   `ha_ring_light = true`. The speaker's own settings (durations, the dialog follow-up) live
   in its web app, not on HA's device card.
