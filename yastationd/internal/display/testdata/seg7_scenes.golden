@@ -1,0 +1,177 @@
+== clock 12:34:30.0
+seg {Seg:[6 91 79 102] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== clock_date 12:34:30.0
+seg {Seg:[6 91 79 102] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== clock 08:05:30.0
+seg {Seg:[63 127 63 109] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== clock_date 08:05:30.0
+seg {Seg:[63 127 63 109] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== clock 00:00:30.5
+seg {Seg:[63 63 63 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== clock_date 00:00:30.5
+seg {Seg:[63 63 63 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== unsynced
+seg {Seg:[0 0 0 0] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text ""
+seg {Seg:[0 0 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "" +50ms, done=false
+seg {Seg:[0 0 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "" +950ms, done=false
+seg {Seg:[0 0 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "" +2.15s, done=false
+seg {Seg:[0 0 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "Hi"
+seg {Seg:[118 16 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "Hi" +50ms, done=false
+seg {Seg:[118 16 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "Hi" +950ms, done=false
+seg {Seg:[118 16 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "Hi" +2.15s, done=false
+seg {Seg:[118 16 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "12:30"
+seg {Seg:[6 91 79 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "12:30" +50ms, done=false
+seg {Seg:[6 91 79 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "12:30" +950ms, done=false
+seg {Seg:[6 91 79 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "12:30" +2.15s, done=false
+seg {Seg:[6 91 79 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "23.5"
+seg {Seg:[91 79 109 0] Colon:false DM:true Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "23.5" +50ms, done=false
+seg {Seg:[91 79 109 0] Colon:false DM:true Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "23.5" +950ms, done=false
+seg {Seg:[91 79 109 0] Colon:false DM:true Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "23.5" +2.15s, done=false
+seg {Seg:[91 79 109 0] Colon:false DM:true Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "-5"
+seg {Seg:[64 109 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "-5" +50ms, done=false
+seg {Seg:[64 109 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "-5" +950ms, done=false
+seg {Seg:[64 109 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "-5" +2.15s, done=false
+seg {Seg:[64 109 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "HELP"
+seg {Seg:[118 121 56 115] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "HELP" +50ms, done=false
+seg {Seg:[118 121 56 115] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "HELP" +950ms, done=false
+seg {Seg:[118 121 56 115] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "HELP" +2.15s, done=false
+seg {Seg:[118 121 56 115] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "Привет"
+seg {Seg:[55 115 62 127] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "Привет" +50ms, done=false
+seg {Seg:[0 0 55 115] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "Привет" +950ms, done=false
+seg {Seg:[115 62 127 121] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "Привет" +2.15s, done=false
+seg {Seg:[120 0 0 0] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "abcdefghijklmnopqrstuvwxyz"
+seg {Seg:[95 124 88 94] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "abcdefghijklmnopqrstuvwxyz" +50ms, done=false
+seg {Seg:[0 0 95 124] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "abcdefghijklmnopqrstuvwxyz" +950ms, done=false
+seg {Seg:[124 88 94 123] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "abcdefghijklmnopqrstuvwxyz" +2.15s, done=false
+seg {Seg:[113 111 116 16] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== text "0123456789"
+seg {Seg:[63 6 91 79] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "0123456789" +50ms, done=false
+seg {Seg:[0 0 63 6] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "0123456789" +950ms, done=false
+seg {Seg:[6 91 79 102] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== marquee "0123456789" +2.15s, done=false
+seg {Seg:[109 125 7 127] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== number 0
+seg {Seg:[0 0 0 63] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== number 7
+seg {Seg:[0 0 0 7] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== number 42
+seg {Seg:[0 0 102 91] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== number 1234
+seg {Seg:[6 91 79 102] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== number 12345
+seg {Seg:[64 64 64 64] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== number -5
+seg {Seg:[0 0 64 109] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== number -123
+seg {Seg:[64 6 91 79] Colon:false DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown -1s left, done=true
+seg {Seg:[0 0 0 0] Colon:false DM:false Degree:false Brightness:0 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 0s left, done=true
+seg {Seg:[0 0 0 0] Colon:false DM:false Degree:false Brightness:0 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 59s left, done=false
+seg {Seg:[63 63 109 111] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 1m30s left, done=false
+seg {Seg:[63 6 79 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 10m0s left, done=false
+seg {Seg:[6 63 63 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 1h0m0s left, done=false
+seg {Seg:[0 6 63 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 9h5m0s left, done=false
+seg {Seg:[0 111 63 109] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 12h0m0s left, done=false
+seg {Seg:[6 91 63 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+
+== countdown 100h0m0s left, done=false
+seg {Seg:[6 63 63 63] Colon:true DM:false Degree:false Brightness:200 Graded:false Level:{Seg:[[0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0] [0 0 0 0 0 0 0]] Colon:0 DM:0 Degree:0}}
+

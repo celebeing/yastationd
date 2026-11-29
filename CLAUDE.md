@@ -152,6 +152,22 @@ Before every release, walk [docs/releasing.md](docs/releasing.md) → "Before ta
 script did not print `ok` for a unit) means that unit still runs the old build: check before
 testing on it.
 
+## Tests are part of the change
+
+- A feature or a fix comes with its test in the same change ([docs/adding-a-feature.md](docs/adding-a-feature.md), "Tests";
+  a bug gets a failing test first, [docs/fixing-a-bug.md](docs/fixing-a-bug.md)). Run `go test ./...` in `yastationd/`
+  (and `-race` in a package with goroutines) before every commit; a commit never leaves it red.
+- **Golden files** (`yastationd/internal/*/testdata/*.golden`) pin what others depend on: HA's
+  discovery, the commands, the API's routes, every frame of the display and the ring. A failing one
+  means the change is visible outside. A refactor must not change them. A change that is meant:
+  `go test ./internal/<pkg> -run <Test> -update` for that package only, read the diff, name the
+  visible change in the commit message. Never edit one by hand, never regenerate to get a green run
+  without reading the diff, never drop a case to hide one.
+- A new entity, command, API route, clock face, glyph or ring effect extends the matching golden
+  test in the same change (the table in [docs/adding-a-feature.md](docs/adding-a-feature.md), "Golden files").
+- Tests touch nothing outside their temp directory and no device; no fixed sleeps, no wall clock in
+  what is compared.
+
 ## Sibling-project initialization
 
 - If you create a **sibling project** (anything at `../<name>` outside this repo), don't leave it as a bare folder. Give it the same baseline setup this project has, before writing substantial code into it:

@@ -60,6 +60,10 @@ the LED simulator (`cmd/ledsim`) shows the stacks without a speaker.
 - **A failing test first**, next to the closest existing one: `regress_test.go` for what a moment
   shows (`TestRegressMute` and friends), the area's `_test.go` otherwise. A sequence of events
   (on → off → on within milliseconds) is a few calls in a test, not a hand on a speaker.
+- A fix that changes what Home Assistant, the web app or the glass sees fails a golden test
+  (`testdata/*.golden`; [adding-a-feature.md](adding-a-feature.md), "Golden files"): regenerate
+  that one package with `-update`, check the diff shows the fix and nothing else, and say so in
+  the commit.
 - Fix the cause, not the symptom (a debounce hides a race; a forced redraw hides a lost write: say
   which it is in the commit).
 - `tools/build.sh yastationd` runs `go test ./...` in the container. A failure that is on `main`

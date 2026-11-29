@@ -191,6 +191,41 @@ how many bytes, and in the worst case:
 - A behaviour moved behind a moment gets a pin in `regress_test.go`.
 - No fixed sleeps for things that finish: poll with a deadline; listen on `127.0.0.1:0`.
 - `go test ./...` in `yastationd/` (the Go container: `tools/build.sh yastationd` runs it).
+  Anything with goroutines, locks or timers also passes `go test -race` in its package.
+
+### Golden files: what others see must not change by accident
+
+Some tests compare the speaker's output with a file in `testdata/`, written by the test itself.
+They pin what other people's setups depend on, and what was tuned by eye:
+
+| Test (package) | Golden files | What it pins |
+|---|---|---|
+| `TestDiscoveryGolden` (`internal/mqtt`) | `discovery_min.golden`, `discovery_full.golden` | every HA discovery topic and config: entity ids, names, topics, options |
+| `TestContractCommandSet`, `TestContractCommandEffects` (`internal/app`) | `contract_commands.golden`, `contract_command_effects.golden` | the command objects per feature; what each command publishes, persists and shows |
+| `TestContractHTTPRoutes` (`internal/app`) | `contract_http_routes.golden` | the API's routes: login needed, methods refused, the error texts |
+| `TestGolden*` (`internal/display`) | `pixel_faces`, `pixel_weather`, `pixel_text`, `seg7_scenes`, `seg7_to_pixels`, `ring_effects` | every frame the clock faces, the weather icons, text, numbers, countdowns and the ring effects draw, with levels |
+
+The rules:
+
+- **A golden test that fails is a finding, not noise.** Read the line it prints: either the change
+  broke something others rely on (fix the code), or the change is meant.
+- **A change that is meant:** regenerate in that package only (`go test ./internal/<pkg> -run
+  '<Test>' -update`), read the `git diff` of `testdata/` line by line, and say in the commit
+  message what changed for a user ("the Display select gains `clock_weather`"). A diff you cannot
+  explain is a bug. Never regenerate to make a refactor pass: a refactor leaves these files alone.
+- **Never edit a golden file by hand**, and never delete a case from the test to get rid of a diff.
+- **Extend them with the feature:** a new HA entity or builder flag → set the flag in
+  `TestDiscoveryGolden`'s full speaker; a new command or a new payload form → a line in
+  `TestContractCommandEffects`'s cases; a new API route → its path in `TestContractHTTPRoutes`; a
+  new clock face, weather condition, glyph or ring effect → a picture in the matching `TestGolden*`.
+- **Keep them deterministic:** fixed times (`goldenAt`), no wall clock in what is compared, nothing
+  read from the host (paths, locale, time zone). A scene that starts its clock when it is made is
+  sampled away from its edges and compared with a tolerance (`golden(…, tol)`), as the ring
+  effects are.
+- **The contract tests call nothing that writes outside the test's temp directory**: when adding a
+  route to the list, add only what a GET or a refused method answers.
+- A golden file is not a substitute for a behaviour test: logic (what happens after what) still
+  gets its own test with named expectations.
 
 ## Examples to copy
 
