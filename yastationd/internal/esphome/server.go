@@ -211,6 +211,10 @@ func (s *Server) serve(nc net.Conn) {
 			s.Log.Warn("esphome api: bad message", "type", typ, "err", err)
 			return
 		}
+		if comp := handlers[typ]; comp != nil && typ == msgSubscribeHAStates { // a component that serves HA's states
+			comp.Handle(c, typ, m)
+			continue
+		}
 		switch typ {
 		case msgPingRequest:
 			c.Send(msgPingResponse, &enc{})

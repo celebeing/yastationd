@@ -191,11 +191,24 @@ func (a *App) displayMode() string {
 		return videoMode
 	}
 	m := a.store.get().Mode
-	if m == "clock_date" && (a.front == nil || !a.front.HasClockDate()) ||
-		m == "clock_analog" && (a.front == nil || !a.front.HasClockAnalog()) {
+	if !a.modeOffered(m) {
 		return "clock" // a state from a display that had it; this one shows the clock
 	}
 	return m
+}
+
+// modeOffered: the clock faces only some screens can draw (clock_date, clock_analog), or that
+// need what this speaker lacks (clock_weather: a weather topic); every other mode is offered.
+func (a *App) modeOffered(m string) bool {
+	switch m {
+	case "clock_date":
+		return a.front != nil && a.front.HasClockDate()
+	case "clock_analog":
+		return a.front != nil && a.front.HasClockAnalog()
+	case "clock_weather":
+		return a.weatherOn()
+	}
+	return true
 }
 
 func (a *App) publishDisplayMode() {
@@ -205,11 +218,10 @@ func (a *App) publishDisplayMode() {
 // displayModes are the Display select's options on this speaker.
 func (a *App) displayModes() []string {
 	m := []string{"clock"}
-	if a.front != nil && a.front.HasClockDate() {
-		m = append(m, "clock_date")
-	}
-	if a.front != nil && a.front.HasClockAnalog() {
-		m = append(m, "clock_analog")
+	for _, f := range []string{"clock_date", "clock_analog", "clock_weather"} {
+		if a.modeOffered(f) {
+			m = append(m, f)
+		}
 	}
 	m = append(m, "off", "message")
 	if a.videoPossible() {

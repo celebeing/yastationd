@@ -205,6 +205,9 @@ log_level = info
 # web_password =                 (a pbkdf2-sha256$… hash, set from the web app; empty = "yastation")
 # led_preview = true             (the LED preview in the web app; docs/web-ui.md)
 # text_lines = auto              (pixel screens: auto, 1 or 2 lines of text; docs/display-expressions.md)
+# weather_entity =                (pixel screens: the HA entity the clock_weather mode shows, e.g. weather.home,
+#                                  pushed over the ESPHome API; empty = no such mode; docs/guides/weather-on-display.md)
+# weather_temperature_entity =    (a sensor shown as the temperature instead of the weather entity's)
 # marquee_speed = 1             (how fast running lines move, 0.25..4 x the default pace)
 # Asset packs in force, top first, one per line (docs/asset-packs.md; Assets → Packs sets it):
 # theme = <pack id>

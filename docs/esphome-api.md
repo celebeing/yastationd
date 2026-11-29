@@ -15,9 +15,10 @@ Bluetooth radio, so any BLE integration in HA works within range of the speaker:
 advertise, and devices HA connects to (GATT), such as Godox lamps through `ha-godox-mesh`, which
 talks Bluetooth mesh over one GATT connection to a lamp's proxy service.
 
-**Only the proxy.** The API serves no entities, no voice, no logs: everything else stays on MQTT and
-Wyoming. The server (`internal/esphome`) is generic, a feature plugs in as a `Component`, so more can
-use it later.
+**The proxy, and HA's states the speaker shows.** The API serves no entities, no voice, no logs:
+everything else stays on MQTT and Wyoming. The server (`internal/esphome`) is generic, a feature
+plugs in as a `Component`: the proxy (`Bluetooth`) and the subscription to HA's states (`HAStates`,
+below, for the weather under the clock). It runs when either is configured.
 
 ## In Home Assistant
 
@@ -64,6 +65,23 @@ central connections. Devices the proxy connects are not paired phones: they fire
 `bluetooth_connected` moment and do not show in the paired list. The pairing agent stays ours: a
 device that wants to pair through the proxy is refused (no pairing feature).
 
+## Home Assistant's states
+
+The ESPHome `homeassistant` platform's side of the API (`internal/esphome/hastates.go`): Home
+Assistant sends `SubscribeHomeAssistantStatesRequest` (38) after connecting, the speaker answers
+with one `SubscribeHomeAssistantStateResponse` (39: `entity_id`, `attribute`) per value it wants, and
+HA sends each one's `HomeAssistantStateResponse` (40: `entity_id`, `state`, `attribute`) at once
+and again whenever it changes (only a change of that state or attribute). A value is HA's text of
+it (`str()`: `-3.4`, `snowy`); an entity or attribute that does not exist is not sent. HA serves
+this to every ESPHome device it has added, with no option to switch on: only calling HA's actions
+from a device needs "Allow the device to perform Home Assistant actions" (HA's
+`esphome/manager.py`: `async_on_state_subscription` is unconditional, `CONF_ALLOW_SERVICE_CALLS`
+guards only the action calls; read 2026-11-29).
+
+Used by the weather (`weather_entity`, [display-expressions.md](display-expressions.md#the-clock-with-the-weather-orion)).
+The speaker still shows as an ESPHome device with no entities; its MQTT device carries the
+Wi-Fi MAC in `connections` so HA links the two, as with the proxy.
+
 ## Security
 
 The API is **not encrypted** (ESPHome's Noise encryption is not implemented): anyone on the LAN can
@@ -78,6 +96,7 @@ bluetooth_proxy             = false   # serve HA's Bluetooth proxy (boards with 
 bluetooth_proxy_connections = 3       # GATT connections at once
 bluetooth_proxy_audio_pause = true    # the scan pauses while a phone plays over Bluetooth
 esphome_port                = 6053
+weather_entity              =         # also starts the API: HA's weather for the clock_weather face
 ```
 
 With `bluetooth = false` (the radio off, [bluetooth.md](bluetooth.md)) the proxy does not start.

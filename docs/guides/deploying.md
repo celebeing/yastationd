@@ -258,7 +258,9 @@ First-time voice setup (STT/TTS servers, agent, pipeline): [ha-assistant-setup.m
   area, so room-relative commands work.
 - **Bluetooth proxy (optional, Station 3 and Mini 3):** with `bluetooth_proxy = true` the speaker listens on TCP
   `esphome_port` (6053) and announces itself over mDNS (UDP 5353); HA offers it as a discovered
-  ESPHome device, to accept as is ([esphome-api.md](../esphome-api.md)).
+  ESPHome device, to accept as is ([esphome-api.md](../esphome-api.md)). The same API, and the
+  same step in HA, comes with `weather_entity` (Station 3: the weather under the clock,
+  [weather-on-display.md](weather-on-display.md)).
 - **This step is what makes the speaker "ready".** The daemon counts itself connected only when the
   broker is up *and* HA holds the Wyoming satellite link; until then the log says
   `status: no connection to HA yet after=40s` and `voice: no HA satellite connection` (a wake word

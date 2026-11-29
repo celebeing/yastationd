@@ -50,9 +50,10 @@ type App struct {
 	// conf: the config in force. Keys marked runtime in the registry (config.Keys) change while
 	// the daemon runs (applyConfig), so read it through cfg() at the point of use.
 	conf      atomic.Pointer[config.Config]
-	confMu    sync.Mutex  // serialises writers of the config file
-	shared    shared      // the items shared with the other speakers (sync.go)
-	forgetBus retainedBus // tests: the broker for forgetting a speaker (forget.go); nil = a.mqtt
+	weather   weatherState // the weather for the clock_weather display mode (weather.go)
+	confMu    sync.Mutex   // serialises writers of the config file
+	shared    shared       // the items shared with the other speakers (sync.go)
+	forgetBus retainedBus  // tests: the broker for forgetting a speaker (forget.go); nil = a.mqtt
 	// restartPending: a config was saved on trial and the daemon is about to restart
 	restartPending atomic.Bool
 	prof           board.Profile // this station's hardware
@@ -422,6 +423,9 @@ func (a *App) matrixBase(now time.Time) display.FrontFrame {
 		if s.Mode == "clock_analog" {
 			return a.front.ClockAnalog(now, a.loc, a.brightness())
 		}
+		if s.Mode == "clock_weather" && a.weatherOn() {
+			return a.front.ClockWeather(now, a.loc, a.currentWeather(now), a.brightness())
+		}
 		return a.front.Clock(now, a.loc, a.brightness())
 	}
 }
@@ -478,8 +482,8 @@ func (a *App) Run(ctx context.Context) error {
 		Manufacturer: "Yandex (de-Yandexed)",
 		SWVersion:    version.Version,
 	}
-	if mac := wifiMAC(); mac != "" && a.bluetoothProxyOn() {
-		// The ESPHome entry of the proxy names its device by this MAC: with it here too, Home
+	if mac := wifiMAC(); mac != "" && (a.bluetoothProxyOn() || a.weatherOn()) {
+		// The ESPHome entry (the proxy, the weather) names its device by this MAC: with it here too, Home
 		// Assistant links the two devices as one piece of hardware (docs/esphome-api.md).
 		dev.Connections = [][2]string{{"mac", strings.ToLower(mac)}}
 	}

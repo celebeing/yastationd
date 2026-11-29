@@ -3,6 +3,16 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## Unreleased
+
+**Display**
+- Station 3: a new display mode `clock_weather`, the time over the weather: an icon of the
+  condition and the temperature from a Home Assistant weather entity (`weather_entity`; or a sensor
+  of your own for the temperature, `weather_temperature_entity`). Home Assistant pushes it over the
+  ESPHome API, the way it feeds ESPHome devices: add the speaker in HA's ESPHome integration
+  ([docs/guides/weather-on-display.md](docs/guides/weather-on-display.md)). Rain and hail are told
+  apart by how they fall, snow is falling flakes. Offered only with a weather entity.
+
 ## v0.33.0 — 2026-11-18
 
 **Voice**

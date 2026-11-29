@@ -118,6 +118,44 @@ as far as the digital clock in that model. What the model showed:
 - antialiasing scores a little worse than none;
 - hour marks cost the ideal observer 5–10 % (it knows the geometry anyway); people asked for them.
 
+## The clock with the weather (orion)
+
+`internal/display/weather.go`, the `clock_weather` display mode: `H:MM` in the 3×5 digits on rows
+0–4, row 5 dark, then the weather line on rows 6–11: an icon of HA's condition in an 8×6 box on
+the left, the temperature in the 3×5 digits right-aligned (a 2-px minus, a 2×2 degree; a two-digit
+frost such as `-15` has no room for the degree and goes without). Offered only where it fits and a
+`weather_entity` is set: HA's Display select lists it only then, the command is refused otherwise,
+and a stored `clock_weather` reads as `clock`. Cross-faded on a minute change like the other faces.
+
+- **The data:** Home Assistant pushes it over the ESPHome API, as it does to an ESPHome device's
+  `homeassistant` sensors ([esphome-api.md](esphome-api.md#home-assistants-states)): a weather
+  entity's state (the condition) and its `temperature` attribute, or a sensor's state alone;
+  `weather_temperature_entity` takes the temperature from a sensor of the owner's instead
+  (`internal/app/weather.go`; [guides/weather-on-display.md](guides/weather-on-display.md)). HA
+  sends the values when it connects and on every change, so nothing polls. Kept in memory only.
+  Without a temperature (none yet, HA's `unavailable`), or 3 hours after HA's connection is lost,
+  the line shows a dim `--°`. A condition without a picture shows the temperature alone, centred.
+  An MQTT topic fed by an HA automation was built first and dropped: it needed an automation the
+  owner had to import, and a periodic republish to tell old weather from current.
+- **The dark row** between the time and the icons is what makes the face read: with the icon
+  starting right under the digits (first try, a 7-row icon) the two ran into one shape.
+- **The icons** (6 rows): a sun of a 4×4 disc and eight rays; a crescent moon with a slowly
+  twinkling star; for `partlycloudy` the sun dimmed to 0.6 behind a bright cloud with a dark pixel
+  cut round it (the sun bright behind a dim cloud read worse); a two-bump cloud for `cloudy`; three
+  bands at 0.6 for `fog`, shifting a pixel now and then; three lines with curls for wind, a bright
+  gust running along them; a bold `!` for `exceptional`.
+- **Precipitation is told by motion:** a 3-row cloud over 3 rows of what falls: rain is 2-px streaks
+  falling in 750 ms, pouring four streaks in 500 ms, hail single dots in 500 ms. Lightning is a dim
+  cloud and a bright bolt, the cloud flashing twice every 3 s.
+- **Snow has no cloud:** two 3×3 plus-shaped flakes drift down through the whole box in 3 s,
+  wrapping round; sleet is one flake and two rain streaks falling the full height. Snow as slow dots
+  under the cloud (the first try) read as rain in a still glance, the owner did not see it as snow
+  at all; a flake under a cloud ran into the cloud with no room for a dark row between.
+- All the motion is computed from the wall clock, no state.
+- Chosen by eye from rendered sheets under the glass model of `cmd/demoreel`
+  (`YASTATIOND_WEATHER_SHEET=<file> go test ./internal/display -run TestWeatherSheet` dumps every
+  condition's frames); not yet seen on glass.
+
 ## Text on the pixel screen (orion)
 
 `show_text`, the `message` display mode, `display/cmd` text, numbers, timers and the intercom's
@@ -317,7 +355,8 @@ error → timer ring → volume bubble → voice expressions → HA overlay / sc
 ### Base modes
 
 The base under the front stack is the `display_mode` select: `clock` (the default), `message`
-(HA's text, scrolling), `off`, and on pixel screens only `video`. The first three are persisted.
+(HA's text, scrolling), `off`, on pixel screens the clock faces `clock_date`, `clock_analog` and
+`clock_weather` (above), and `video`. All but `video` are persisted.
 `video` ([video-mode.md](video-mode.md)) is a one-off playback over the persisted mode: a frames
 file (the `.led` format, gamma-corrected on load like a stock pattern) drawn by elapsed time since
 its audio track started in aplay, so picture and sound stay in sync; it ends with its picture, or

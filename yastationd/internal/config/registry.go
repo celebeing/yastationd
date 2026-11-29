@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -236,6 +237,18 @@ func init() {
 				}
 				return nil
 			}})
+	entityID := func(s string) error {
+		if s != "" && !regexp.MustCompile(`^[a-z0-9_]+\.[a-z0-9_]+$`).MatchString(s) {
+			return fmt.Errorf("an entity id, like weather.home")
+		}
+		return nil
+	}
+	reg(Key{Name: "weather_entity", Group: "display", Label: "Weather", Sync: true, Needs: "pixels",
+		Doc: "The Home Assistant entity the display mode clock_weather shows under the time: a weather entity (weather.home: its condition as an icon and its temperature), or a temperature sensor (the temperature alone). Home Assistant pushes it to the speaker over the ESPHome API, so the speaker must be added to Home Assistant's ESPHome integration (it offers it by itself). Empty: no such mode."},
+		textV(func(c *Config) *string { return &c.WeatherEntity }, entityID))
+	reg(Key{Name: "weather_temperature_entity", Group: "display", Label: "Weather: temperature from", Sync: true, Advanced: true, Needs: "pixels",
+		Doc: "A sensor whose state is shown as the temperature instead of the weather entity's (your own outdoor thermometer). Empty: the weather entity's."},
+		textV(func(c *Config) *string { return &c.WeatherTempEntity }, entityID))
 	reg(Key{Name: "marquee_speed", Group: "display", Label: "Running text speed", Runtime: true, Sync: true,
 		Doc: "How fast running lines move, as a multiple of the default pace."},
 		floatV(0.25, 4, func(c *Config) *float64 { return &c.MarqueeSpeed }))

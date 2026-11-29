@@ -11,9 +11,9 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/version"
 )
 
-// The ESPHome native API, served only for the Bluetooth proxy (docs/esphome-api.md): Home
-// Assistant connects to it as to an ESP32 proxy. Entities, the voice and everything else stay
-// on MQTT and Wyoming.
+// The ESPHome native API (docs/esphome-api.md), served for the Bluetooth proxy (Home Assistant
+// connects to it as to an ESP32 proxy) and for HA's states the speaker shows (the weather). It
+// serves no entities: those, the voice and everything else stay on MQTT and Wyoming.
 
 // esphomeVersion: the ESPHome release whose API this serves (Home Assistant reads it as the
 // device's firmware; with a project name set it does not nag about updating it).
@@ -36,38 +36,50 @@ func (a *App) bluetoothProxyOn() bool {
 
 func (a *App) startESPHome(ctx context.Context) {
 	c := a.cfg()
-	if !c.BluetoothProxy {
-		return
-	}
-	switch {
-	case !a.prof.Platform.BLEProxy:
-		a.log.Warn("bluetooth proxy: not on this board (platform.ble_proxy)")
-		return
-	case a.prof.Audio.Bluetooth && !c.Bluetooth:
-		a.log.Warn("bluetooth proxy: the Bluetooth radio is off (bluetooth = false)")
-		return
-	}
-	proxy := &bleproxy.Proxy{Adapter: "/org/bluez/hci0", Index: 0, Log: a.log,
-		Paused: func() bool { return c.BluetoothProxyAudioPause && a.phonePlaying() }}
-	go func() {
-		if err := proxy.Run(ctx); err != nil {
-			a.log.Warn("bluetooth proxy: stopped", "err", err)
+	var comps []esphome.Component
+	var proxy *bleproxy.Proxy
+	var bt *esphome.Bluetooth
+	if c.BluetoothProxy {
+		switch {
+		case !a.prof.Platform.BLEProxy:
+			a.log.Warn("bluetooth proxy: not on this board (platform.ble_proxy)")
+		case a.prof.Audio.Bluetooth && !c.Bluetooth:
+			a.log.Warn("bluetooth proxy: the Bluetooth radio is off (bluetooth = false)")
+		default:
+			proxy = &bleproxy.Proxy{Adapter: "/org/bluez/hci0", Index: 0, Log: a.log,
+				Paused: func() bool { return c.BluetoothProxyAudioPause && a.phonePlaying() }}
+			go func() {
+				if err := proxy.Run(ctx); err != nil {
+					a.log.Warn("bluetooth proxy: stopped", "err", err)
+				}
+			}()
+			bt = &esphome.Bluetooth{BLE: proxy, Limit: c.BluetoothProxyConnections, Log: a.log}
+			comps = append(comps, bt)
 		}
-	}()
-	bt := &esphome.Bluetooth{BLE: proxy, Limit: c.BluetoothProxyConnections, Log: a.log}
+	}
+	if w := a.weatherComponent(); w != nil { // HA's weather for the clock_weather face (weather.go)
+		comps = append(comps, w)
+	}
+	if len(comps) == 0 {
+		return
+	}
 	mac := wifiMAC()
-	srv := &esphome.Server{Addr: ":" + strconv.Itoa(c.ESPHomePort), Components: []esphome.Component{bt}, Log: a.log,
+	srv := &esphome.Server{Addr: ":" + strconv.Itoa(c.ESPHomePort), Components: comps, Log: a.log,
 		Info: func() esphome.DeviceInfo {
 			c := a.cfg()
-			return esphome.DeviceInfo{
-				Name: c.DeviceID, FriendlyName: c.DeviceName, MAC: mac, BluetoothMAC: proxy.Address(),
+			i := esphome.DeviceInfo{
+				Name: c.DeviceID, FriendlyName: c.DeviceName, MAC: mac,
 				Model: a.prof.Model, Manufacturer: "Yandex",
 				// The same manufacturer and model as the MQTT device (its card shows them):
 				// Home Assistant takes them from the project name's two halves.
 				ProjectName:    "Yandex (de-Yandexed)." + a.prof.Model + " (" + a.prof.Name + ")",
 				ProjectVersion: version.Version, ESPHomeVersion: esphomeVersion,
-				ServerInfo: "yastationd " + version.Version, BluetoothFlags: bt.Flags(),
+				ServerInfo: "yastationd " + version.Version,
 			}
+			if bt != nil {
+				i.BluetoothMAC, i.BluetoothFlags = proxy.Address(), bt.Flags()
+			}
+			return i
 		}}
 	go func() {
 		if err := srv.Run(ctx); err != nil {

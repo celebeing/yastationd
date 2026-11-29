@@ -254,6 +254,11 @@ type Config struct {
 	VQEModels          string  // the VQE's model dir ("" = <cfw>/vendor/vqe_models if there, else the firmware's)
 	IntercomGainDB     float64 // the uplink's fixed gain over the VQE stream (0 = the default, 30)
 
+	// The weather for the clock_weather display mode (docs/display-expressions.md): HA's entities,
+	// pushed over the ESPHome API. Off without an entity.
+	WeatherEntity     string // a weather entity (condition + temperature), or a sensor (temperature)
+	WeatherTempEntity string // a sensor whose state is the temperature shown instead ("" = none)
+
 	// Alerts (docs/alerts.md): Grafana's notifications through the broker. Off without a topic.
 	AlertsTopic  string // the topic Grafana's MQTT contact point publishes to
 	AlertsMatch  string // label matchers: the alerts this speaker takes ("" = all)

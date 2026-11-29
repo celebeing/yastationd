@@ -66,6 +66,11 @@ wyoming_port = 10700
 # frametap_addr = :8930
 # Text on the screen: auto (one line if it fits, else two, else scrolling), 1 or 2 lines.
 # text_lines = auto
+# The weather under the clock (display mode clock_weather): an HA weather entity, pushed to the
+# speaker over the ESPHome API (add the speaker to HA's ESPHome integration;
+# docs/guides/weather-on-display.md); empty = no such mode.
+# weather_entity = weather.home
+# weather_temperature_entity =      (a sensor shown as the temperature instead, e.g. your outdoor one)
 # marquee_speed = 1   (running lines: 0.25..4 times the default pace)
 # Room sound sensors for HA (Sound floor / level / activity: mic levels once a minute, never
 # audio); they keep the mic open even with the wake word off.

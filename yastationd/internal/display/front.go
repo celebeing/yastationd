@@ -59,6 +59,10 @@ type Front interface {
 	// HasClockAnalog, elsewhere it shows the clock.
 	ClockAnalog(now time.Time, loc *time.Location, brightness int) FrontFrame
 	HasClockAnalog() bool
+	// ClockWeather is the clock with the weather (the clock_weather display mode); offered only
+	// where HasClockWeather, elsewhere it shows the clock.
+	ClockWeather(now time.Time, loc *time.Location, w Weather, brightness int) FrontFrame
+	HasClockWeather() bool
 	// Unsynced is the clock before the first time sync: no digits, a blinking colon.
 	Unsynced(now time.Time, brightness int) FrontFrame
 	Text(s string, brightness int) FrontFrame
@@ -109,6 +113,14 @@ func (f Seg7Front) HasClockAnalog() bool { return false }
 
 // ClockAnalog: four digits cannot draw hands; the clock instead.
 func (f Seg7Front) ClockAnalog(now time.Time, loc *time.Location, brightness int) FrontFrame {
+	return f.Clock(now, loc, brightness)
+}
+
+// HasClockWeather: four digits have no room for the time and the weather.
+func (f Seg7Front) HasClockWeather() bool { return false }
+
+// ClockWeather: the clock instead.
+func (f Seg7Front) ClockWeather(now time.Time, loc *time.Location, _ Weather, brightness int) FrontFrame {
 	return f.Clock(now, loc, brightness)
 }
 
