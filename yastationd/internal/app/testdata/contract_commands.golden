@@ -19,4 +19,5 @@ base:
   volume
 ambilight: +[ambilight ambilight_fx ambilight_fx_brightness ambilight_fx_effect]
 voice id: +[voice_ignore_guests]
+intercom: +[intercom intercom_call intercom_hangup intercom_target]
 alerts: +[alerts_clear alerts_mode]

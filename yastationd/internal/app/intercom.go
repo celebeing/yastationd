@@ -133,11 +133,7 @@ func (a *App) intercomSubscribe() {
 	a.publish(t.IntercomInfo(), string(info))
 	a.mqtt.Subscribe(t.IntercomSig(a.cfg().DeviceID), a.ic.m.Handle)
 	a.mqtt.SubscribeTopic(t.IntercomInfoAll(), a.onIntercomInfo)
-	a.mqtt.Subscribe(t.Command("intercom"), a.cmdIntercom)
-	a.mqtt.Subscribe(t.IntercomCall(), a.cmdIntercomCall)
-	a.mqtt.Subscribe(t.Command("intercom_target"), a.cmdIntercomTarget)
-	a.mqtt.Subscribe(t.Command("intercom_call"), func([]byte) { a.icCallOrAnswer("", "HA") })
-	a.mqtt.Subscribe(t.Command("intercom_hangup"), func([]byte) { a.ic.m.Hangup("HA") })
+	a.mqtt.Subscribe(t.IntercomCall(), a.cmdIntercomCall) // the shared topic; this speaker's own commands: commands()
 	a.publishIntercom(a.ic.m.Status())
 }
 

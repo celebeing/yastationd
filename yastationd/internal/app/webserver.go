@@ -153,11 +153,12 @@ func localIP(r *http.Request) net.IP {
 
 // cors: the app manages every speaker from whichever one served it, so the API answers any
 // origin; it takes a bearer token, never a cookie, so there is nothing to forge requests with.
+// Every method a route takes is allowed: a browser asks first (a preflight) for all but GET and POST.
 func cors(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition") // the diagnostics archive's name
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)

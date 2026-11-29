@@ -427,3 +427,30 @@ func TestWebMomentsInPacks(t *testing.T) {
 		t.Errorf("the owner's packs: %v", out["editable"])
 	}
 }
+
+// The theme changed as a setting (the settings page, the sync) points the front display at the
+// new stack's animations at once, as the Packs page's own change does.
+func TestThemeSettingRepointsAnimations(t *testing.T) {
+	a := pixelPackApp(t)
+	dir := filepath.Join(a.packDir("neco"), "anims", "pixels-21x12")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(a.packDir("neco"), "pack.json"), []byte(`{"id": "neco", "name": "Neco"}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "happy.led"), []byte(ledFrame()), 0o644)
+	a.loadPacks()
+	lib := a.front.(display.PixelFront).PackPatterns
+	if slices.Contains(lib.Names(), "happy") {
+		t.Fatal("the pack's animation is known before the pack is worn")
+	}
+	if _, _, err := a.applyConfigKeys(map[string][]string{"theme": {"neco"}}, "test", "settings"); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(lib.Names(), "happy") {
+		t.Fatalf("theme = neco set as a setting: the pack's animations are not in use (%v)", lib.Names())
+	}
+	if _, _, err := a.applyConfigKeys(map[string][]string{"theme": nil}, "test", "settings"); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(lib.Names(), "happy") {
+		t.Fatal("theme cleared: the pack's animations are still in use")
+	}
+}

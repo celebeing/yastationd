@@ -431,3 +431,27 @@ func TestWebDiag(t *testing.T) {
 		t.Fatalf("a failing script: %d %q", resp.StatusCode, b)
 	}
 }
+
+// The web app manages the other speakers from this one's page, cross-origin: the browser asks
+// first whether a method is allowed, and every method a route takes must be (DELETE: forget a
+// speaker, remove a video, a pack, a moment).
+func TestCORSAllowsEveryMethodInUse(t *testing.T) {
+	_, srv := newWebApp(t)
+	req, _ := http.NewRequest(http.MethodOptions, srv.URL+"/api/packs/x", nil)
+	req.Header.Set("Origin", "http://192.0.2.7")
+	req.Header.Set("Access-Control-Request-Method", "DELETE")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	allowed := resp.Header.Get("Access-Control-Allow-Methods")
+	for _, m := range []string{"GET", "POST", "PUT", "DELETE"} {
+		if !strings.Contains(allowed, m) {
+			t.Errorf("preflight allows %q: no %s", allowed, m)
+		}
+	}
+	if resp.StatusCode != http.StatusNoContent || resp.Header.Get("Access-Control-Allow-Origin") != "*" {
+		t.Errorf("preflight: %d, origin %q", resp.StatusCode, resp.Header.Get("Access-Control-Allow-Origin"))
+	}
+}

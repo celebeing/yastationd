@@ -26,6 +26,13 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   (they were thrown away); a race at start that could drop the first microphone frames is gone.
 - Voice ID: with "Ignore guests" on, a guest's wake word during a pending reply still cut the
   reply and went to Home Assistant; it is now judged like any other request.
+- Web app: removing things on another speaker from this one's page (forgetting a speaker, deleting
+  a video, a pack, a moment) was refused by the browser: the API did not allow `DELETE` across
+  origins.
+- Web app: the intercom's controls (target, call, hang up) work from the speaker's page; they were
+  shown read-only.
+- The theme changed on the settings page (not the Packs page) did not switch the display's pack
+  animations until a restart.
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Development**

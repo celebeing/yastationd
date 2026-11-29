@@ -72,12 +72,7 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 		return false, nil, err
 	}
 	a.conf.Store(&next)
-	for _, key := range changed {
-		if key == "volume_max" {
-			a.clampVolumeToCap()
-			break
-		}
-	}
+	a.keysChanged(changed)
 	if len(changed) > 0 {
 		a.log.Info("config: applied live", "why", why, "keys", changed)
 	}
@@ -85,6 +80,31 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 		a.shareSettings(&next, changed)
 	}
 	return false, changed, nil
+}
+
+// onKeyChange: what a runtime key's new value needs done at once, besides being read at its next
+// use. Run after the config is in force, whoever changed it (the settings page, the sync, a pack
+// applied).
+var onKeyChange = map[string]func(*App){
+	"volume_max": (*App).clampVolumeToCap,
+	"theme":      (*App).refreshPackAnims, // the front display's pack animations follow the stack
+	"theme_here": (*App).refreshPackAnims,
+}
+
+// keysChanged runs onKeyChange for keys, each action once.
+func (a *App) keysChanged(keys []string) {
+	done := map[string]bool{}
+	for _, key := range keys {
+		fn := onKeyChange[key]
+		name := key
+		if key == "theme_here" {
+			name = "theme" // the same action
+		}
+		if fn != nil && !done[name] {
+			done[name] = true
+			fn(a)
+		}
+	}
 }
 
 // applyConfigKeys sets keys in the config file (an empty list removes a key) with a note, and
@@ -305,12 +325,9 @@ func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 			writeApplied(w, false, nil)
 			return
 		}
-		old, err := os.ReadFile(a.cfg().File)
-		if err != nil {
-			writeErr(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		restart, changed, err := a.applyConfigText(config.EditNote(old, changes, "set from the web app"), "settings")
+		// read and written under one lock (applyConfigKeys): an edit of the sync's arriving
+		// meanwhile must not be undone by this one
+		restart, changed, err := a.applyConfigKeys(changes, "set from the web app", "settings")
 		if err != nil {
 			writeErr(w, http.StatusUnprocessableEntity, err.Error())
 			return

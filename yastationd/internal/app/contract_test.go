@@ -113,6 +113,7 @@ func TestContractCommandSet(t *testing.T) {
 	}
 	extra("ambilight", func(a *App) { a.ambilight = &hw.Ambilight{} })
 	extra("voice id", func(a *App) { a.vid = &voiceID{} })
+	extra("intercom", func(a *App) { a.ic = &icState{} })
 	extra("alerts", func(a *App) {
 		c := *a.cfg()
 		c.AlertsTopic, c.MQTTHost = "alerts/#", "broker.invalid"

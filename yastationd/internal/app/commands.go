@@ -48,6 +48,12 @@ func (a *App) commands() map[string]func([]byte) {
 		c["alerts_mode"] = a.cmdAlertsMode
 		c["alerts_clear"] = func([]byte) { a.alertsClear() }
 	}
+	if a.ic != nil { // the intercom's entities (docs/intercom.md)
+		c["intercom"] = a.cmdIntercom
+		c["intercom_target"] = a.cmdIntercomTarget
+		c["intercom_call"] = func([]byte) { a.icCallOrAnswer("", "HA") }
+		c["intercom_hangup"] = func([]byte) { a.ic.m.Hangup("HA") }
+	}
 	c["notify_mode"] = a.cmdNotifyMode
 	c["notify"] = a.cmdNotify
 	a.shareOptions(c)
