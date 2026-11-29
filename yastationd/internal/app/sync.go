@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/config"
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 )
 
 // Sync between speakers (docs/settings.md, "Sync"): an item the owner marks shared lives in a
@@ -435,7 +436,7 @@ func readSyncMap(path string) map[string]int64 {
 
 func writeSyncMap(path string, m map[string]int64) {
 	b, _ := json.Marshal(m)
-	os.WriteFile(path, b, 0o644)
+	fsutil.WriteAtomic(path, b, 0o644)
 }
 
 func (a *App) notePendingSync(key string, at int64) {

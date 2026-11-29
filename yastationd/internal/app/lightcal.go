@@ -12,6 +12,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/display"
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/luxcal"
 )
@@ -186,11 +187,7 @@ func (a *App) saveLuxCalibration(pts []luxcal.Point) error {
 	if _, err := checkConfigEdit(old, data); err != nil {
 		return err
 	}
-	tmp := a.cfg().File + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, a.cfg().File); err != nil {
+	if err := fsutil.WriteAtomic(a.cfg().File, data, 0o600); err != nil {
 		return err
 	}
 	a.adoptConfig(data)

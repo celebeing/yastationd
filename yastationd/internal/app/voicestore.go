@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/voiceid"
 )
 
@@ -158,14 +159,14 @@ func (st *voiceStore) writeLog(a *App) {
 	for _, e := range st.al.Entries {
 		b = append(b, entryLine(e)...)
 	}
-	if err := writeFileAtomic(filepath.Join(st.dir, "log.jsonl"), b, 0o600); err != nil {
+	if err := fsutil.WriteAtomic(filepath.Join(st.dir, "log.jsonl"), b, 0o600); err != nil {
 		a.log.Warn("voice store: log", "err", err)
 	}
 }
 
 func (st *voiceStore) writeEdits(a *App) {
 	b, _ := json.MarshalIndent(st.al.Edits, "", " ")
-	if err := writeFileAtomic(filepath.Join(st.dir, "edits.json"), b, 0o600); err != nil {
+	if err := fsutil.WriteAtomic(filepath.Join(st.dir, "edits.json"), b, 0o600); err != nil {
 		a.log.Warn("voice store: edits", "err", err)
 	}
 }
@@ -215,13 +216,6 @@ func (a *App) voicePublish() {
 		a.mqtt.Publish(a.topics.VoicePeople(), string(b))
 	}
 	a.onVoicePeople(b) // this speaker too, broker or not
-}
-
-func writeFileAtomic(path string, b []byte, mode os.FileMode) error {
-	if err := os.WriteFile(path+".tmp", b, mode); err != nil {
-		return err
-	}
-	return os.Rename(path+".tmp", path)
 }
 
 // readJSON decodes a small request body into v, answering 400 itself when it can't.

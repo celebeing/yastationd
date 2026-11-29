@@ -7,10 +7,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 )
 
 // Conf is a wpa_supplicant.conf: the lines outside network blocks (globals, comments) kept
@@ -301,37 +301,6 @@ func unescape(s string) string {
 	return b.String()
 }
 
-// WriteConfAtomic replaces path with data: a temp file in the same directory, fsync, rename, so a
-// power cut leaves either the old or the new file, never a torn one.
-func WriteConfAtomic(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	f, err := os.CreateTemp(dir, ".wpa_supplicant.conf.")
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	defer os.Remove(tmp)
-	if _, err := f.Write(data); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Chmod(0o600); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return err
-	}
-	if d, err := os.Open(dir); err == nil {
-		d.Sync()
-		d.Close()
-	}
-	return nil
-}
+// WriteConfAtomic replaces path with data so that a power cut leaves the old or the new file,
+// never a torn one (fsutil.WriteAtomicSync: synced before the rename).
+func WriteConfAtomic(path string, data []byte) error { return fsutil.WriteAtomicSync(path, data) }

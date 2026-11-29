@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 )
 
 // The owner's packs (docs/asset-packs.md, "The owner's packs"): packs marked editable in their
@@ -99,10 +101,7 @@ func (a *App) writeManifest(p *pack) error {
 		return err
 	}
 	path := filepath.Join(dir, "pack.json")
-	if err := os.WriteFile(path+".tmp", append(b, '\n'), 0o644); err != nil {
-		return err
-	}
-	if err := os.Rename(path+".tmp", path); err != nil {
+	if err := fsutil.WriteAtomic(path, append(b, '\n'), 0o644); err != nil {
 		return err
 	}
 	a.loadPacks()
@@ -342,10 +341,7 @@ func (a *App) packAsset(r *http.Request, id, kind, name string) error {
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(dst+".new", b, 0o644); err != nil {
-			return err
-		}
-		if err := os.Rename(dst+".new", dst); err != nil {
+		if err := fsutil.WriteAtomic(dst, b, 0o644); err != nil {
 			return err
 		}
 	default:

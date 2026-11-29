@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/timesync"
 	"github.com/celebeing/yastationd/yastationd/internal/version"
 	"github.com/celebeing/yastationd/yastationd/internal/web"
@@ -319,7 +320,7 @@ func (a *App) webSecret() []byte {
 	}
 	b := make([]byte, 32)
 	rand.Read(b)
-	if err := os.WriteFile(path, b, 0o600); err != nil {
+	if err := fsutil.WriteAtomic(path, b, 0o600); err != nil {
 		a.log.Warn("web: token secret not kept, a restart logs everyone out", "err", err)
 	}
 	return b

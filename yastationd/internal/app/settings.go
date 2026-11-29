@@ -13,6 +13,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/board"
 	"github.com/celebeing/yastationd/yastationd/internal/config"
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/health"
 )
 
@@ -158,11 +159,7 @@ func writeConfigFile(path string, old, data []byte) error {
 			return err
 		}
 	}
-	tmp := path + ".new"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return fsutil.WriteAtomic(path, data, 0o600)
 }
 
 // adoptConfig records that the file now holds data, for writers that apply their own key live
@@ -411,17 +408,9 @@ func (a *App) saveConfigTrial(old, data []byte) error {
 	// A restart already pending (several shared keys arriving at once): the .bak and the marker
 	// keep the config and the health from before the first change, so a rollback goes all the way.
 	if _, err := os.Stat(a.trialMarker()); err == nil && a.restartPending.Load() {
-		tmp := a.cfg().File + ".new"
-		if err := os.WriteFile(tmp, data, 0o600); err != nil {
-			return err
-		}
-		return os.Rename(tmp, a.cfg().File)
+		return fsutil.WriteAtomic(a.cfg().File, data, 0o600)
 	}
 	if err := os.WriteFile(a.cfg().File+".bak", old, 0o600); err != nil {
-		return err
-	}
-	tmp := a.cfg().File + ".new"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
 	}
 	// The marker holds the health before the save: the new config must do at least as well.
@@ -429,7 +418,7 @@ func (a *App) saveConfigTrial(old, data []byte) error {
 		return err
 	}
 	a.restartPending.Store(true)
-	return os.Rename(tmp, a.cfg().File)
+	return fsutil.WriteAtomic(a.cfg().File, data, 0o600)
 }
 
 // configTrialLoop judges a config on trial after configTrial: accepted when the speaker is at least
@@ -466,10 +455,7 @@ func (a *App) trialFailed(why string) {
 	}
 	a.log.Error("config: the config on trial fails, rolling back", "why", why)
 	if old, err := os.ReadFile(a.cfg().File + ".bak"); err == nil {
-		tmp := a.cfg().File + ".restore"
-		if os.WriteFile(tmp, old, 0o600) == nil {
-			os.Rename(tmp, a.cfg().File)
-		}
+		fsutil.WriteAtomic(a.cfg().File, old, 0o600)
 	}
 	os.Remove(a.trialMarker())
 	if a.quit != nil {

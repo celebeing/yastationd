@@ -312,6 +312,7 @@ func (m *Manager) deviceCall(id, method string) error {
 	m.emitLocked()
 	return nil
 }
+
 // pairedLocked: path is one of the paired phones (as last listed), not a device the Bluetooth
 // proxy connected for Home Assistant.
 func (m *Manager) pairedLocked(path dbus.ObjectPath) bool {

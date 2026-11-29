@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/timesync"
 )
 
@@ -150,7 +151,7 @@ func (a *App) netWatchLoop(stop <-chan struct{}) {
 		case netReboot:
 			a.log.Warn("network: down too long, rebooting", "down", now.Sub(w.downSince).Round(time.Second), "watchdog_reboots", w.count)
 			a.logKernelTail(40)
-			os.WriteFile(countFile, []byte(strconv.Itoa(w.count+1)), 0o644)
+			fsutil.WriteAtomic(countFile, []byte(strconv.Itoa(w.count+1)), 0o644)
 			if a.ship != nil {
 				a.ship.Flush()
 			}

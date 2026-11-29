@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"io"
 	"math"
 	"net/http"
@@ -15,6 +14,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
+	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
 
 // Acoustic calibration is deliberately limited to the one measured topology. It records no raw
@@ -297,12 +299,7 @@ func (a *App) saveAcousticReport(v acousticCalView) {
 		a.log.Warn("acoustic calibration: create report directory", "err", err)
 		return
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err == nil {
-		if err := os.Rename(tmp, path); err != nil {
-			a.log.Warn("acoustic calibration: save report", "err", err)
-		}
-	} else {
-		a.log.Warn("acoustic calibration: write report", "err", err)
+	if err := fsutil.WriteAtomic(path, append(data, '\n'), 0o600); err != nil {
+		a.log.Warn("acoustic calibration: save report", "err", err)
 	}
 }

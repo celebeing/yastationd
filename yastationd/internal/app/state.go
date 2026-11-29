@@ -8,6 +8,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/board"
 	"github.com/celebeing/yastationd/yastationd/internal/config"
+	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
 
@@ -168,9 +169,6 @@ func (st *stateStore) flush() {
 		return
 	}
 	if b, err := json.Marshal(s); err == nil {
-		tmp := path + ".tmp"
-		if os.WriteFile(tmp, b, 0o644) == nil {
-			os.Rename(tmp, path)
-		}
+		fsutil.WriteAtomic(path, b, 0o644) // a failure costs the last change at the next start, no more
 	}
 }
