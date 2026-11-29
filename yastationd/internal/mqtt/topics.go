@@ -107,13 +107,7 @@ func (t Topics) VoiceStore() string { return fmt.Sprintf("%s/voice/store", t.pre
 // AvailabilityAll matches every speaker's availability; AvailabilityID is the speaker of one.
 func (t Topics) AvailabilityAll() string { return fmt.Sprintf("%s/+/availability", t.prefix) }
 
-func (t Topics) AvailabilityID(topic string) string {
-	id, ok := strings.CutSuffix(strings.TrimPrefix(topic, t.prefix+"/"), "/availability")
-	if !ok || strings.Contains(id, "/") {
-		return ""
-	}
-	return id
-}
+func (t Topics) AvailabilityID(topic string) string { return t.deviceOf(topic, "/availability") }
 
 func (t Topics) VoicePeople() string { return fmt.Sprintf("%s/voice/people", t.prefix) }
 

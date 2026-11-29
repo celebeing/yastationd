@@ -1,0 +1,231 @@
+package app
+
+import (
+	"math"
+	"strconv"
+	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/display"
+)
+
+// The volume: the keys' and the ring's nudges, the cap (volume_max), the mixer, the sounds that go
+// with a change, and announcements.
+
+// The volume ring: orion's touch ring has about ten pads per turn and reports the finger mostly at
+// the pads' centres (100, 200, …) with ±20 of jitter in between (captured 2026-10-26), so finer
+// positions do not exist. A step is one pad crossing (ringStepsPerTurn; the jitter stays below a
+// step), and its size follows the speed, like a mouse wheel's acceleration: a slow turn moves 1 %
+// per pad for fine setting, a quick one up to 5 %. Keys and voice keep the stock 5 % levels.
+const ringStepsPerTurn = 10
+
+// ringStepPercent is the size of one pad crossing, from the time since the previous one.
+func ringStepPercent(since time.Duration) int {
+	switch {
+	case since >= 350*time.Millisecond:
+		return 1
+	case since >= 200*time.Millisecond:
+		return 2
+	case since >= 110*time.Millisecond:
+		return 3
+	default:
+		return 5
+	}
+}
+
+// nudgePercent moves the level by n percent (the ring) and shows it.
+func (a *App) nudgePercent(n int) {
+	cur, err := a.mixer.Get(a.prof.Audio.Volume)
+	if err != nil {
+		a.log.Warn("volume get", "err", err)
+		return
+	}
+	from := a.percentFromRaw(cur)
+	to := min(max(from+n, 0), 100)
+	// Below the first 5 % level a curve jumps to that level's value, so 1..4 % would read back as
+	// 5 % and the ring could never get down to 0: skip straight between 0 and 5.
+	if step := 100 / a.prof.Audio.VolumeLevels(); to > 0 && to < step {
+		if n < 0 {
+			to = 0
+		} else {
+			to = step
+		}
+	}
+	a.applyVolumeEdge(a.rawFromPercent(to), nudgeEdge(from, to, n))
+}
+
+// nudgeVolume moves Master by n steps of the board's volume curve (5 % each) and shows the local
+// volume bubble.
+func (a *App) nudgeVolume(n int) {
+	cur, err := a.mixer.Get(a.prof.Audio.Volume)
+	if err != nil {
+		a.log.Warn("volume get", "err", err)
+		return
+	}
+	from := a.unscaleVolume(cur)
+	to := a.prof.Audio.StepVolume(from, n)
+	a.applyVolumeEdge(a.scaleVolume(to), nudgeEdge(from, to, n))
+}
+
+// nudgeEdge is applyVolumeEdge's edge for a nudge by n from from to to: -1/+1 when it was pushed
+// past the bottom or the top (the level did not move), else 0.
+func nudgeEdge(from, to, n int) int {
+	switch {
+	case to != from || n == 0:
+		return 0
+	case n < 0:
+		return -1
+	}
+	return 1
+}
+
+// volumeBeep fires volume_change (the stock tick at the new level, so the level is heard as it is
+// set). Keys only: a voice «громче» comes while something plays, and HA's slider is not at the
+// speaker. Not over music either: the music's own level is the feedback, and a tick on top of it
+// sounds off.
+func (a *App) volumeBeep() {
+	if !a.cfg().VolumeBeep || a.musicPlaying() {
+		return
+	}
+	a.hook("volume_change")
+}
+
+// announceChime fires the announce moment and returns how long its sounds last (0 = none).
+func (a *App) announceChime() time.Duration {
+	if a.alertSpeechSoon() {
+		return 0 // the alert it says had its own moment just before
+	}
+	if !a.cfg().AnnounceChime {
+		return 0
+	}
+	_, d := a.fire("announce")
+	return d
+}
+
+// volume_max scales the board's curve: a percentage goes through the curve first, and the raw
+// Master value it gives is then scaled so that 100 % lands on the curve's value at volume_max.
+// The 0..100 scale in HA and on the display stays whole; only the top gets quieter.
+
+// volumeCap is the raw Master value at 100 %.
+func (a *App) volumeCap() int {
+	if a.cfg().VolumeMax <= 0 || a.cfg().VolumeMax >= 100 {
+		return a.prof.Audio.VolumeMax
+	}
+	return a.prof.Audio.RawFromPercent(a.cfg().VolumeMax)
+}
+
+// scaleVolume maps a raw value on the board's full curve to the capped one.
+func (a *App) scaleVolume(raw int) int {
+	full := a.prof.Audio.VolumeMax
+	return int(math.Round(float64(raw) * float64(a.volumeCap()) / float64(full)))
+}
+
+// unscaleVolume is scaleVolume backwards (a Master value read back, or saved).
+func (a *App) unscaleVolume(raw int) int {
+	c := a.volumeCap()
+	if c <= 0 {
+		return 0
+	}
+	return min(int(math.Round(float64(raw)*float64(a.prof.Audio.VolumeMax)/float64(c))), a.prof.Audio.VolumeMax)
+}
+
+// cappedStoredVolume reports whether a saved live volume exceeds the current cap.
+func (a *App) cappedStoredVolume() (int, bool) {
+	v := a.store.get().Volume
+	cap := a.volumeCap()
+	return cap, v >= 0 && v > cap
+}
+
+// clampVolumeToCap lowers a live Master value when the owner lowers volume_max. It never raises
+// volume after the cap increases.
+func (a *App) clampVolumeToCap() {
+	if cap, over := a.cappedStoredVolume(); over {
+		a.setMaster(cap, 0, true)
+	}
+}
+
+// rawFromPercent / percentFromRaw: the user's 0..100 against Master, through the curve and the cap.
+func (a *App) rawFromPercent(pct int) int { return a.scaleVolume(a.prof.Audio.RawFromPercent(pct)) }
+func (a *App) percentFromRaw(raw int) int {
+	est := a.prof.Audio.PercentFromRaw(a.unscaleVolume(raw))
+	// Integer raw values lose a little in the scaling: prefer the nearby percentage that maps to
+	// exactly this raw value, so a level set from HA reads back as itself.
+	best, bestD := est, -1
+	for p := max(est-5, 0); p <= min(est+5, 100); p++ {
+		d := abs(a.rawFromPercent(p)-raw)*1000 + abs(p-est)
+		if bestD < 0 || d < bestD {
+			best, bestD = p, d
+		}
+	}
+	return best
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
+
+func (a *App) setVolumePercent(pct int) {
+	a.applyVolume(a.rawFromPercent(pct))
+}
+
+func (a *App) applyVolume(v int) { a.applyVolumeEdge(v, 0) }
+
+// applyVolumeEdge sets Master to v and shows the level; edge (-1/+1) says a nudge hit the bottom
+// or the top.
+func (a *App) applyVolumeEdge(v, edge int) {
+	a.setMaster(v, edge, true)
+	if edge != 0 {
+		a.hook("volume_edge")
+	}
+}
+
+// setMaster sets Master to v and shows the level; report says whether the music server hears of
+// it (not when the server itself set it: that would only echo back).
+func (a *App) setMaster(v, edge int, report bool) {
+	v = min(v, a.volumeCap())
+	if err := a.mixer.Set(a.prof.Audio.Volume, v); err != nil {
+		a.log.Warn("volume set", "err", err)
+		return
+	}
+	if !a.bluetoothVolumeReady.Load() {
+		a.restoreBluetoothVolume()
+	}
+	a.store.update(func(s *persistState) { s.Volume = v })
+	pct := a.percentFromRaw(v)
+	if report {
+		a.reportMusicVolume(pct)
+	}
+	a.reportBluetoothVolume(pct) // a phone's own change comes back as no change there
+	a.publishState("volume", strconv.Itoa(pct))
+	// Local reflex: the level on the front display for a moment (the display's own volume scene:
+	// a number on seg7, the stock rolling digits on orion). The ring stays for colour/animation.
+	if a.front == nil {
+		return
+	}
+	a.volOnce.Do(func() { a.vol = a.front.Volume(a.brightness) })
+	a.vol.Set(pct, edge)
+	// Extend the bubble that is up rather than push it again: a new layer is a new top, and the
+	// screen would fade it in from black on every step of the ring.
+	if !a.matrixStack.Keep(slotVolume, volumeBubbleTTL) {
+		a.matrixStack.Push(slotVolume, display.PrioLocal, volumeBubbleTTL, a.vol.Render)
+	}
+}
+
+// unmute applies the configured unmute sequence (before any playback).
+func (a *App) unmute() {
+	for _, line := range a.prof.Audio.Unmute {
+		if err := a.mixer.CSet(line); err != nil {
+			a.log.Warn("unmute step failed", "line", line, "err", err)
+		}
+	}
+}
+
+// announce unmutes, then plays a local file.
+func (a *App) announce(path string) {
+	a.unmute()
+	if err := a.player.Play(path); err != nil {
+		a.log.Warn("play", "path", path, "err", err)
+	}
+}

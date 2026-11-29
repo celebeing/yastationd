@@ -108,11 +108,7 @@ type App struct {
 
 	topics  mqtt.Topics
 	mqtt    *mqtt.Client
-	builder interface {
-		Publish(*mqtt.Client)
-		SetIntercomPeers([]string)
-		Entities() []mqtt.Entity
-	}
+	builder *mqtt.Builder // the HA discovery of what this speaker has; nil in tests without one
 
 	hmon  *health.Monitor
 	store *stateStore

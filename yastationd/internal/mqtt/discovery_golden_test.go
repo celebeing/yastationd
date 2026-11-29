@@ -56,7 +56,7 @@ func itoa(n int) string {
 }
 
 // discoveryDump is every discovery message of b, by topic, as indented JSON.
-func discoveryDump(t *testing.T, b *builder) []byte {
+func discoveryDump(t *testing.T, b *Builder) []byte {
 	t.Helper()
 	all := map[string]json.RawMessage{}
 	var order []string

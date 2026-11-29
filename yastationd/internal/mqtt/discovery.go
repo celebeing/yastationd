@@ -24,7 +24,9 @@ type Entity struct {
 	Config    map[string]any
 }
 
-type builder struct {
+// Builder makes the HA discovery configs of a speaker's entities from what the speaker has
+// (its fields), and publishes them.
+type Builder struct {
 	t   Topics
 	dev Device
 	// RingEffects is the ring light's effect_list. HasAmbilight adds the independently
@@ -60,16 +62,16 @@ type builder struct {
 }
 
 // SetIntercomPeers sets the intercom target select's options (the other speakers' names).
-func (b *builder) SetIntercomPeers(names []string) {
+func (b *Builder) SetIntercomPeers(names []string) {
 	b.mu.Lock()
 	b.intercomPeers = append([]string(nil), names...)
 	b.mu.Unlock()
 }
 
 // NewBuilder makes the discovery builder for device dev.
-func NewBuilder(t Topics, dev Device) *builder { return &builder{t: t, dev: dev} }
+func NewBuilder(t Topics, dev Device) *Builder { return &Builder{t: t, dev: dev} }
 
-func (b *builder) displayModes() []string {
+func (b *Builder) displayModes() []string {
 	if len(b.DisplayModes) == 0 {
 		return []string{"clock", "off", "message"}
 	}
@@ -77,7 +79,7 @@ func (b *builder) displayModes() []string {
 }
 
 // build fills the common fields (unique_id, availability, device) and merges the entity's own.
-func (b *builder) build(e Entity) (topic string, payload []byte) {
+func (b *Builder) build(e Entity) (topic string, payload []byte) {
 	cfg := map[string]any{
 		"unique_id":          b.t.node() + "_" + e.Object,
 		"availability_topic": b.t.Availability(),
@@ -93,7 +95,7 @@ func (b *builder) build(e Entity) (topic string, payload []byte) {
 // Entities returns every entity the speaker offers (HA's device card and the web app; see
 // WebOnly). Topics are wired to Topics so the app only needs the object names to publish state
 // and subscribe to commands.
-func (b *builder) Entities() []Entity {
+func (b *Builder) Entities() []Entity {
 	t := b.t
 	entities := []Entity{
 		{"select", "display_mode", map[string]any{
@@ -422,8 +424,6 @@ func (b *builder) Entities() []Entity {
 	return entities
 }
 
-// WebOnly: entities the speaker's web app shows (they are its settings) that HA's device card
-// does not get. The web app lists them with the rest (Entities), Publish keeps them out of HA.
 // The ambilight light's colour temperature range in HA (kelvin): what the strip makes well
 // (docs/ambilight-color.md); below ~2200 K the colour is past its red-green edge.
 const (
@@ -431,6 +431,8 @@ const (
 	AmbilightMaxKelvin = 8000
 )
 
+// WebOnly: entities the speaker's web app shows (they are its settings) that HA's device card
+// does not get. The web app lists them with the rest (Entities), Publish keeps them out of HA.
 var WebOnly = map[string]bool{"text_duration": true, "animation_duration": true, "follow_up": true}
 
 // retired: entities HA got from earlier versions; Publish clears them so HA drops them. Their
@@ -440,7 +442,7 @@ var retired = []Entity{{Component: "select", Object: "ring_animation"}, {Compone
 
 // Publish sends every entity's discovery config (retained), and an empty one for each entity HA
 // should not have (web-only, retired, the ring light when off), which removes it from HA.
-func (b *builder) Publish(c *Client) {
+func (b *Builder) Publish(c *Client) {
 	gone := append([]Entity(nil), retired...)
 	if !b.HARingLight {
 		gone = append(gone, Entity{Component: "light", Object: "ring"})
