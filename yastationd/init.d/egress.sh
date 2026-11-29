@@ -105,7 +105,13 @@ status6() {
 }
 
 case "$1" in
-  lock)   build; hook; echo "EGRESS LOCKED (LAN-only; public internet blocked)"; lock6;;
+  lock)   # say LOCKED only when the chain ends in its DROP and OUTPUT jumps to it
+          if build && hook; then
+            echo "EGRESS LOCKED (LAN-only; public internet blocked)"; rc=0
+          else
+            echo "egress.sh: the lock did NOT apply (an iptables rule failed) — egress may be OPEN; see: egress.sh status" >&2; rc=1
+          fi
+          lock6; exit $rc;;
   open)   unhook; open6; echo "EGRESS OPEN (full internet) — remember to re-lock";;
   status) if $IPT -C OUTPUT -j $CH >/dev/null 2>&1; then echo "state: LOCKED"; else echo "state: OPEN"; fi
           $IPT -L $CH -nv 2>/dev/null | tail -2

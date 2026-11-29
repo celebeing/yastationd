@@ -119,10 +119,9 @@ redeploy-tmp: stage-tmp
 
 # Install the init hook (rootfs edit: remount rw/ro around it).
 install-initd: stage
-	$(SSH) 'mount -o remount,rw / && \
-	  cp $(DESTDIR)/init.d/S52zyastationd /etc/init.d/ && \
-	  chmod +x /etc/init.d/S52zyastationd && \
-	  sync && mount -o remount,ro /'
+	printf '%s\n' 'set -e' 'mount -o remount,rw /' 'trap "sync; mount -o remount,ro /" EXIT' \
+	  'cp $(DESTDIR)/init.d/S52zyastationd /etc/init.d/' \
+	  'chmod +x /etc/init.d/S52zyastationd' | $(SSH) 'sh -s'
 
 # Install the egress lock (init.d/egress.sh -> $(DESTDIR)/egress.sh, IPv4 + IPv6) and apply it. The
 # running copy is kept as egress.sh.prev; the new one is first run read-only (status). The boot hook

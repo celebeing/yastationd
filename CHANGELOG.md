@@ -12,6 +12,21 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
 - What HA still sends on a connection the speaker dropped (a timeout, «стоп», a cancelled reply)
   is ignored.
 
+**Fixes**
+- Intercom: a call whose sound output could not open hung the intercom for good (the call stayed
+  "in call", later calls did nothing) and left the microphones in their call mode. It now ends.
+- Acoustic measurement (Station 3): cancelling it while the sweep played could leave the speaker
+  mute until a restart (the player was killed instead of asked to stop).
+- A `lux_path` whose file name has no underscore crashed the daemon at start.
+- `egress.sh lock` said "EGRESS LOCKED" even when a firewall rule failed to apply; it now says the
+  lock did not apply and exits 1.
+- `make install-initd` left the rootfs writable when the copy failed.
+
+**Development**
+- Golden-file tests of what others see of a speaker (HA's discovery, the commands, the API's
+  routes, every frame of the display and the ring, the settings, the board profiles), and a check
+  of every pull request on GitHub (docs, web app, tests, build).
+
 ## v0.35.0 — 2026-11-30
 
 **Ring**
