@@ -193,3 +193,30 @@ func TestWebSettingsKinds(t *testing.T) {
 		t.Fatalf("an unset override shows empty: %v", k)
 	}
 }
+
+// A live change made while a restart key is on trial (the minute after a save) must not replace
+// the backup the trial rolls back to: a failed trial puts back the config from before it, not the
+// one that failed.
+func TestLiveEditDuringTrialKeepsTheRollback(t *testing.T) {
+	a := speaker(t, "s1")
+	a.quit = func() {}
+	before, _ := os.ReadFile(a.cfg().File)
+	if !setKey(t, a, "wake_enabled", "false") { // a restart key: on trial
+		t.Fatal("wake_enabled did not go on trial")
+	}
+	// the daemon restarted with the new config; a runtime key changes during the trial
+	text, _ := os.ReadFile(a.cfg().File)
+	a.adoptConfig(text)
+	a.restartPending.Store(false)
+	if setKey(t, a, "marquee_speed", "3") {
+		t.Fatal("marquee_speed asked for a restart")
+	}
+	if err := a.editConfig(map[string][]string{"web_user": {"someone"}}, "test"); err != nil {
+		t.Fatal(err)
+	}
+	a.trialFailed("test")
+	got, _ := os.ReadFile(a.cfg().File)
+	if string(got) != string(before) {
+		t.Fatalf("rolled back to:\n%s\nwant the config from before the trial:\n%s", got, before)
+	}
+}

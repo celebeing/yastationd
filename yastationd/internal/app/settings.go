@@ -68,7 +68,7 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 		}()
 		return true, changed, nil
 	}
-	if err := writeConfigFile(cur.File, old, data); err != nil {
+	if err := a.writeConfig(old, data); err != nil {
 		return false, nil, err
 	}
 	a.conf.Store(&next)
@@ -119,10 +119,24 @@ func checkConfigEdit(old, data []byte) (config.Config, error) {
 	return next, nil
 }
 
-// writeConfigFile replaces the config file with data, the old text kept as .bak.
+// writeConfig replaces the config file with data, the old text kept as .bak. While a config is on
+// trial the .bak is what a failed trial goes back to (saveConfigTrial wrote it) and stays: a live
+// change made in that minute is lost with a rollback, which beats rolling back to the config that
+// failed.
+func (a *App) writeConfig(old, data []byte) error {
+	path := a.cfg().File
+	if _, err := os.Stat(a.trialMarker()); err == nil {
+		old = nil
+	}
+	return writeConfigFile(path, old, data)
+}
+
+// writeConfigFile replaces the file at path with data; old (nil = leave the .bak) goes to .bak.
 func writeConfigFile(path string, old, data []byte) error {
-	if err := os.WriteFile(path+".bak", old, 0o600); err != nil {
-		return err
+	if old != nil {
+		if err := os.WriteFile(path+".bak", old, 0o600); err != nil {
+			return err
+		}
 	}
 	tmp := path + ".new"
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
@@ -322,7 +336,7 @@ func (a *App) editConfig(changes map[string][]string, note string) error {
 	if _, err := checkConfigEdit(old, data); err != nil {
 		return err
 	}
-	if err := writeConfigFile(a.cfg().File, old, data); err != nil {
+	if err := a.writeConfig(old, data); err != nil {
 		return err
 	}
 	a.adoptConfig(data)

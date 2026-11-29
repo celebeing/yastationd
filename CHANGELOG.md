@@ -20,6 +20,8 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
 - A `lux_path` whose file name has no underscore crashed the daemon at start.
 - `egress.sh lock` said "EGRESS LOCKED" even when a firewall rule failed to apply; it now says the
   lock did not apply and exits 1.
+- A setting changed in the minute a restart setting was on trial replaced the backup: a failed
+  trial then "rolled back" to the config that had failed. The backup now stays until the trial ends.
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Development**
