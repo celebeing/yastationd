@@ -618,14 +618,23 @@ func (p Profile) Validate() error {
 			return fmt.Errorf("abs_range.%d: max must exceed min", code)
 		}
 	}
-	switch p.Ring.Kind {
-	case "none":
-	case "sysfs-rgb":
-		if p.Ring.Pixels <= 0 || p.Ring.LED == "" || len(p.Ring.Colors) != 3 {
-			return fmt.Errorf("ring: sysfs-rgb needs pixels > 0, led and 3 colors")
+	for _, r := range []struct {
+		name string
+		spec RingSpec
+	}{{"ring", p.Ring}, {"outer", p.Outer}} {
+		switch r.spec.Kind {
+		case "none":
+		case "": // only the outer ring may be left out altogether
+			if r.name == "ring" {
+				return fmt.Errorf("ring.kind %q unknown", r.spec.Kind)
+			}
+		case "sysfs-rgb":
+			if r.spec.Pixels <= 0 || r.spec.LED == "" || len(r.spec.Colors) != 3 {
+				return fmt.Errorf("%s: sysfs-rgb needs pixels > 0, led and 3 colors", r.name)
+			}
+		default:
+			return fmt.Errorf("%s.kind %q unknown", r.name, r.spec.Kind)
 		}
-	default:
-		return fmt.Errorf("ring.kind %q unknown", p.Ring.Kind)
 	}
 	switch p.Ambilight.Kind {
 	case "", "none":

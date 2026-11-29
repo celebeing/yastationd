@@ -220,3 +220,24 @@ func TestBluetoothBoards(t *testing.T) {
 		}
 	}
 }
+
+// The outer ring is checked like the inner one: a mistyped kind must not silently mean "none".
+func TestValidateOuterRing(t *testing.T) {
+	p, err := Builtin("pickle")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	bad := p
+	bad.Outer.Kind = "sysfs-rgbb"
+	if err := bad.Validate(); err == nil {
+		t.Error("an unknown outer.kind passed")
+	}
+	bad = p
+	bad.Outer.Kind, bad.Outer.Pixels = "sysfs-rgb", 0
+	if err := bad.Validate(); err == nil {
+		t.Error("an outer ring with no pixels passed")
+	}
+}
