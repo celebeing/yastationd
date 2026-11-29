@@ -1,0 +1,22 @@
+base:
+  animation_duration
+  auto_brightness
+  clock_brightness
+  display
+  display_message
+  display_mode
+  express
+  expression
+  follow_up
+  notify
+  notify_mode
+  ring
+  ring_animation
+  scenario
+  show_text
+  speaker
+  text_duration
+  volume
+ambilight: +[ambilight ambilight_fx ambilight_fx_brightness ambilight_fx_effect]
+voice id: +[voice_ignore_guests]
+alerts: +[alerts_clear alerts_mode]

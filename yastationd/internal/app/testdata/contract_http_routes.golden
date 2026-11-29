@@ -1,0 +1,93 @@
+GET    /api/info                  anon -> 200 json
+GET    /api/info                  user -> 200 json
+PATCH  /api/info                  user -> 200 json
+GET    /api/login                 anon -> 405 error "POST"
+GET    /api/login                 user -> 405 error "POST"
+PATCH  /api/login                 user -> 405 error "POST"
+GET    /api/peers                 anon -> 401 error "login required"
+GET    /api/peers                 user -> 200 other
+PATCH  /api/peers                 user -> 200 other
+GET    /api/peers/x               anon -> 401 error "login required"
+GET    /api/peers/x               user -> 405 error "DELETE"
+PATCH  /api/peers/x               user -> 405 error "DELETE"
+GET    /api/state                 anon -> 401 error "login required"
+GET    /api/state                 user -> 200 json
+PATCH  /api/state                 user -> 200 json
+GET    /api/control/volume        anon -> 401 error "login required"
+GET    /api/control/volume        user -> 405 error "POST"
+PATCH  /api/control/volume        user -> 405 error "POST"
+GET    /api/control/no-such       anon -> 401 error "login required"
+GET    /api/control/no-such       user -> 405 error "POST"
+PATCH  /api/control/no-such       user -> 405 error "POST"
+GET    /api/password              anon -> 401 error "login required"
+GET    /api/password              user -> 405 error "POST"
+PATCH  /api/password              user -> 405 error "POST"
+GET    /api/config                anon -> 401 error "login required"
+GET    /api/config                user -> 200 json
+PATCH  /api/config                user -> 405 error "GET or PUT"
+GET    /api/settings              anon -> 401 error "login required"
+GET    /api/settings              user -> 200 json
+PATCH  /api/settings              user -> 405 error "GET or PUT"
+GET    /api/sync                  anon -> 401 error "login required"
+GET    /api/sync                  user -> 200 json
+PATCH  /api/sync                  user -> 405 error "GET or POST"
+GET    /api/wifi                  anon -> 401 error "login required"
+GET    /api/wifi                  user -> 404 error "Wi-Fi setup is off on this speaker"
+PATCH  /api/wifi                  user -> 404 error "Wi-Fi setup is off on this speaker"
+GET    /api/wifi/networks         anon -> 401 error "login required"
+GET    /api/wifi/networks         user -> 405 error "POST, with Wi-Fi setup on"
+PATCH  /api/wifi/networks         user -> 405 error "POST, with Wi-Fi setup on"
+GET    /api/bluetooth             anon -> 401 error "login required"
+GET    /api/bluetooth             user -> 404 error "Bluetooth is unavailable on this speaker"
+PATCH  /api/bluetooth             user -> 404 error "Bluetooth is unavailable on this speaker"
+GET    /api/bluetooth/pair        anon -> 401 error "login required"
+GET    /api/bluetooth/pair        user -> 404 error "Bluetooth is unavailable on this speaker"
+PATCH  /api/bluetooth/pair        user -> 404 error "Bluetooth is unavailable on this speaker"
+GET    /api/moments               anon -> 401 error "login required"
+GET    /api/moments               user -> 200 json
+PATCH  /api/moments               user -> 405 error "GET"
+GET    /api/moments/x             anon -> 401 error "login required"
+GET    /api/moments/x             user -> 404 error "no such moment"
+PATCH  /api/moments/x             user -> 404 error "no such moment"
+GET    /api/moment/x              anon -> 401 error "login required"
+GET    /api/moment/x              user -> 405 error "POST"
+PATCH  /api/moment/x              user -> 405 error "POST"
+GET    /api/log                   anon -> 401 error "login required"
+GET    /api/log                   user -> 200 json
+PATCH  /api/log                   user -> 200 json
+GET    /api/vitals                anon -> 401 error "login required"
+GET    /api/vitals                user -> 200 json
+PATCH  /api/vitals                user -> 200 json
+GET    /api/diag                  anon -> 401 error "login required"
+GET    /api/diag                  user -> 404 error "diag.sh is not installed on this speaker (an older deploy)"
+PATCH  /api/diag                  user -> 405 error "GET"
+GET    /api/assets                anon -> 401 error "login required"
+GET    /api/assets                user -> 200 json
+PATCH  /api/assets                user -> 405 error "GET"
+GET    /api/assets/videos/x       anon -> 401 error "login required"
+GET    /api/assets/videos/x       user -> 409 error "this speaker has no pixel screen: no video mode"
+PATCH  /api/assets/videos/x       user -> 409 error "this speaker has no pixel screen: no video mode"
+GET    /api/calibrate/light       anon -> 401 error "login required"
+GET    /api/calibrate/light       user -> 404 error "this speaker has no light sensor"
+PATCH  /api/calibrate/light       user -> 404 error "this speaker has no light sensor"
+GET    /api/calibrate/acoustic    anon -> 401 error "login required"
+GET    /api/calibrate/acoustic    user -> 404 error "acoustic measurement is currently supported only on Station 3"
+PATCH  /api/calibrate/acoustic    user -> 404 error "acoustic measurement is currently supported only on Station 3"
+GET    /api/packs                 anon -> 401 error "login required"
+GET    /api/packs                 user -> 200 json
+PATCH  /api/packs                 user -> 404 error "no such packs call"
+GET    /api/packs/x               anon -> 401 error "login required"
+GET    /api/packs/x               user -> 404 error "no such packs call"
+PATCH  /api/packs/x               user -> 404 error "no such packs call"
+GET    /api/voices                anon -> 401 error "login required"
+GET    /api/voices                user -> 200 json
+PATCH  /api/voices                user -> 404 error "the voices are kept on another speaker"
+GET    /api/voices/x              anon -> 401 error "login required"
+GET    /api/voices/x              user -> 404 error "the voices are kept on another speaker"
+PATCH  /api/voices/x              user -> 404 error "the voices are kept on another speaker"
+GET    /api/no-such               anon -> 404 other
+GET    /api/no-such               user -> 404 other
+PATCH  /api/no-such               user -> 404 other
+GET    /metrics                   anon -> 200 other
+GET    /metrics                   user -> 200 other
+PATCH  /metrics                   user -> 200 other

@@ -1,0 +1,497 @@
+homeassistant/binary_sensor/yastation_t1/mic_mute/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "icon": "mdi:microphone-off",
+  "name": "Mic mute",
+  "payload_off": "OFF",
+  "payload_on": "ON",
+  "state_topic": "yastation/t1/mic_mute/state",
+  "unique_id": "yastation_t1_mic_mute"
+}
+
+homeassistant/binary_sensor/yastation_t1/pipeline_ok/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "device_class": "connectivity",
+  "entity_category": "diagnostic",
+  "name": "Pipeline available",
+  "payload_off": "OFF",
+  "payload_on": "ON",
+  "state_topic": "yastation/t1/pipeline_ok/state",
+  "unique_id": "yastation_t1_pipeline_ok"
+}
+
+homeassistant/binary_sensor/yastation_t1/power_problem/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "device_class": "problem",
+  "entity_category": "diagnostic",
+  "icon": "mdi:power-plug-off",
+  "name": "Power supply problem",
+  "payload_off": "OFF",
+  "payload_on": "ON",
+  "state_topic": "yastation/t1/power_problem/state",
+  "unique_id": "yastation_t1_power_problem"
+}
+
+homeassistant/event/yastation_t1/button/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "event_types": [
+    "volume_up",
+    "volume_down",
+    "voice_command",
+    "panel_gesture",
+    "wake_word"
+  ],
+  "icon": "mdi:gesture-tap-button",
+  "name": "Button",
+  "state_topic": "yastation/t1/button/state",
+  "unique_id": "yastation_t1_button"
+}
+
+homeassistant/notify/yastation_t1/show_text/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/show_text/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "icon": "mdi:message-text-clock",
+  "name": "Show text",
+  "unique_id": "yastation_t1_show_text"
+}
+
+homeassistant/number/yastation_t1/clock_brightness/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/clock_brightness/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "config",
+  "icon": "mdi:brightness-6",
+  "max": 255,
+  "min": 1,
+  "name": "Clock brightness",
+  "state_topic": "yastation/t1/clock_brightness/state",
+  "step": 1,
+  "unique_id": "yastation_t1_clock_brightness"
+}
+
+homeassistant/number/yastation_t1/volume/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/volume/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "icon": "mdi:volume-high",
+  "max": 100,
+  "min": 0,
+  "name": "Volume",
+  "state_topic": "yastation/t1/volume/state",
+  "step": 1,
+  "unique_id": "yastation_t1_volume"
+}
+
+homeassistant/select/yastation_t1/display_mode/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/display_mode/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "icon": "mdi:clock-digital",
+  "name": "Display",
+  "options": [
+    "clock",
+    "off",
+    "message"
+  ],
+  "state_topic": "yastation/t1/display_mode/state",
+  "unique_id": "yastation_t1_display_mode"
+}
+
+homeassistant/sensor/yastation_t1/health/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "diagnostic",
+  "icon": "mdi:heart-pulse",
+  "name": "Health",
+  "state_topic": "yastation/t1/health/state",
+  "unique_id": "yastation_t1_health"
+}
+
+homeassistant/sensor/yastation_t1/lux/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "device_class": "illuminance",
+  "json_attributes_topic": "yastation/t1/lux_attr/state",
+  "name": "Illuminance",
+  "state_class": "measurement",
+  "state_topic": "yastation/t1/lux/state",
+  "unique_id": "yastation_t1_lux",
+  "unit_of_measurement": "lx"
+}
+
+homeassistant/sensor/yastation_t1/supply_voltage/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "device_class": "voltage",
+  "entity_category": "diagnostic",
+  "name": "Supply voltage",
+  "state_class": "measurement",
+  "state_topic": "yastation/t1/supply_voltage/state",
+  "unique_id": "yastation_t1_supply_voltage",
+  "unit_of_measurement": "V"
+}
+
+homeassistant/sensor/yastation_t1/uptime/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "diagnostic",
+  "name": "Uptime",
+  "state_class": "total_increasing",
+  "state_topic": "yastation/t1/uptime/state",
+  "unique_id": "yastation_t1_uptime",
+  "unit_of_measurement": "s"
+}
+
+homeassistant/sensor/yastation_t1/version/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "diagnostic",
+  "icon": "mdi:tag-outline",
+  "json_attributes_topic": "yastation/t1/version_info/state",
+  "name": "Version",
+  "state_topic": "yastation/t1/version/state",
+  "unique_id": "yastation_t1_version"
+}
+
+homeassistant/switch/yastation_t1/auto_brightness/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/auto_brightness/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "config",
+  "icon": "mdi:brightness-auto",
+  "name": "Auto brightness",
+  "payload_off": "OFF",
+  "payload_on": "ON",
+  "state_topic": "yastation/t1/auto_brightness/state",
+  "unique_id": "yastation_t1_auto_brightness"
+}
+
+homeassistant/text/yastation_t1/display_message/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/display_message/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "icon": "mdi:format-text",
+  "max": 64,
+  "name": "Message",
+  "state_topic": "yastation/t1/display_message/state",
+  "unique_id": "yastation_t1_display_message"
+}
+
+web-only/number/animation_duration
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/animation_duration/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "config",
+  "icon": "mdi:timer-outline",
+  "max": 600,
+  "min": 1,
+  "mode": "box",
+  "name": "Animation duration",
+  "state_topic": "yastation/t1/animation_duration/state",
+  "step": 1,
+  "unique_id": "yastation_t1_animation_duration",
+  "unit_of_measurement": "s"
+}
+
+web-only/number/text_duration
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/text_duration/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "config",
+  "icon": "mdi:timer-outline",
+  "max": 600,
+  "min": 1,
+  "mode": "box",
+  "name": "Text duration",
+  "state_topic": "yastation/t1/text_duration/state",
+  "step": 1,
+  "unique_id": "yastation_t1_text_duration",
+  "unit_of_measurement": "s"
+}
+
+web-only/select/follow_up
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/follow_up/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "entity_category": "config",
+  "icon": "mdi:chat-processing",
+  "name": "Dialog follow-up",
+  "options": null,
+  "state_topic": "yastation/t1/follow_up/state",
+  "unique_id": "yastation_t1_follow_up"
+}
+

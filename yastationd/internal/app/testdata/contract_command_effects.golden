@@ -1,0 +1,187 @@
+ring <- "{\"state\":\"ON\",\"brightness\":300,\"color\":{\"r\":1,\"g\":2,\"b\":3},\"effect\":\"pulse\"}"
+  publishes ring = {"brightness":255,"color":{"b":3,"g":2,"r":1},"color_mode":"rgb","effect":"pulse","state":"ON"}
+  persists ring_bright = 255
+  persists ring_effect = "pulse"
+  persists ring_on = true
+  persists ring_rgb = {"R":1,"G":2,"B":3}
+
+ring <- "{\"state\":\"off\"}"
+  publishes ring = {"brightness":128,"color":{"b":255,"g":255,"r":255},"color_mode":"rgb","effect":"none","state":"OFF"}
+
+ring <- "{\"effect\":\"no-such-effect\"}"
+  publishes ring = {"brightness":128,"color":{"b":255,"g":255,"r":255},"color_mode":"rgb","effect":"none","state":"OFF"}
+
+ring <- "not json"
+
+display_mode <- "clock"
+  publishes display_mode = clock
+
+display_mode <- " off \n"
+  publishes display_mode = off
+  persists mode = "off"
+
+display_mode <- "message"
+  publishes display_mode = message
+  persists mode = "message"
+
+display_mode <- "clock_date"
+  publishes display_mode = clock
+
+display_mode <- "clock_analog"
+  publishes display_mode = clock
+
+display_mode <- "clock_weather"
+  publishes display_mode = clock
+
+display_mode <- "nonsense"
+
+display_message <- "hello"
+  publishes display_message = hello
+  publishes display_mode = message
+  persists message = "hello"
+  persists mode = "message"
+
+display_message <- ""
+  publishes display_message = 
+  publishes display_mode = message
+  persists mode = "message"
+
+speaker <- "STOP"
+
+speaker <- "http://example.invalid/a.mp3"
+
+show_text <- "hi there"
+  front top ov_matrix prio 20
+
+text_duration <- "30"
+  publishes text_duration = 30
+  persists text_secs = 30
+
+text_duration <- "0"
+  publishes text_duration = 1
+  persists text_secs = 1
+
+text_duration <- "99999"
+  publishes text_duration = 600
+  persists text_secs = 600
+
+text_duration <- "12.9"
+  publishes text_duration = 12
+  persists text_secs = 12
+
+text_duration <- "x"
+
+animation_duration <- "5"
+  publishes animation_duration = 5
+  persists anim_secs = 5
+
+ring_animation <- "rainbow"
+  publishes ring_animation = rainbow
+  ring top ov_ring prio 20, strip follows false
+
+ring_animation <- "off"
+  publishes ring_animation = off
+
+ring_animation <- "no-such-effect"
+
+follow_up <- "off"
+  publishes follow_up = off
+  persists follow_up = "off"
+
+follow_up <- "nonsense"
+
+auto_brightness <- "ON"
+  publishes auto_brightness = ON
+  publishes clock_brightness = 128
+  persists clock_auto = true
+
+auto_brightness <- "off"
+  publishes auto_brightness = OFF
+  publishes clock_brightness = 128
+
+clock_brightness <- "10"
+  publishes auto_brightness = OFF
+  publishes clock_brightness = 10
+  persists clock_bright = 10
+
+clock_brightness <- "9999"
+  publishes auto_brightness = OFF
+  publishes clock_brightness = 255
+  persists clock_bright = 255
+
+expression <- "happy"
+  publishes expression = happy
+  ring top ha prio 20, strip follows false
+  front top ha prio 25
+
+expression <- "off"
+  publishes expression = off
+
+expression <- "no-such"
+  publishes expression = off
+
+express <- "{\"name\":\"happy\"}"
+  ring top ha prio 20, strip follows false
+  front top ha prio 25
+
+express <- "{\"name\":\"happy\",\"ttl_ms\":500}"
+  ring top ha prio 20, strip follows false
+  front top ha prio 25
+
+express <- "happy"
+  ring top ha prio 20, strip follows false
+  front top ha prio 25
+
+scenario <- "{\"steps\":[{\"ring\":\"pulse\",\"ms\":100}]}"
+  ring top scenario prio 20, strip follows false
+
+notify_mode <- "quiet"
+  publishes notify_mode = quiet
+  persists notify_mode = "quiet"
+
+notify_mode <- "nonsense"
+  publishes notify_mode = quiet
+
+display <- "{\"surface\":\"matrix\",\"op\":\"text\",\"args\":{\"text\":\"abc\"},\"ttl_ms\":1000}"
+  front top ov_matrix prio 20
+
+display <- "{\"surface\":\"matrix\",\"op\":\"number\",\"args\":{\"n\":42}}"
+  front top ov_matrix prio 20
+
+display <- "{\"surface\":\"matrix\",\"op\":\"countdown\",\"args\":{\"seconds\":90},\"priority\":7}"
+  front top countdown prio 7
+
+display <- "{\"surface\":\"matrix\",\"op\":\"clip\",\"args\":{\"name\":\"wink\"}}"
+  front top ov_matrix prio 20
+
+display <- "{\"surface\":\"matrix\",\"op\":\"clip\",\"args\":{\"name\":\"no-such-clip\"}}"
+
+display <- "{\"surface\":\"matrix\",\"op\":\"frames\",\"args\":{\"frames\":[]}}"
+
+display <- "{\"surface\":\"matrix\",\"op\":\"clear\"}"
+
+display <- "{\"surface\":\"matrix\",\"op\":\"nonsense\"}"
+
+display <- "{\"surface\":\"ring\",\"op\":\"effect\",\"args\":{\"name\":\"comet\",\"color\":[0,255,0],\"brightness\":128},\"ttl_ms\":1000}"
+  ring top ov_ring prio 20, strip follows false
+
+display <- "{\"surface\":\"ring\",\"op\":\"effect\",\"args\":{\"name\":\"beacon_blue\"}}"
+  ring top ov_ring prio 20, strip follows true
+
+display <- "{\"surface\":\"ring\",\"op\":\"effect\",\"args\":{\"name\":\"solid\"}}"
+  ring top ov_ring prio 20, strip follows false
+
+display <- "{\"surface\":\"ring\",\"op\":\"effect\",\"args\":{\"name\":\"no-such-effect\"}}"
+
+display <- "{\"surface\":\"ring\",\"op\":\"solid\",\"args\":{\"r\":9,\"g\":8,\"b\":7}}"
+  ring top ov_ring prio 20, strip follows false
+
+display <- "{\"surface\":\"ring\",\"op\":\"pixels\",\"args\":{\"pixels\":[[1,2,3],[4,5,6]]}}"
+  ring top ov_ring prio 20, strip follows false
+
+display <- "{\"surface\":\"ring\",\"op\":\"clear\"}"
+
+display <- "{\"surface\":\"nowhere\",\"op\":\"x\"}"
+
+display <- "not json"
+
