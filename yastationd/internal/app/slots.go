@@ -1,0 +1,26 @@
+package app
+
+// The display stacks' slots: a slot names the layers one source of indication puts on the ring,
+// the outer ring and the front display, replaced and removed together (docs/status-indication.md).
+// Two shows in one slot replace each other; in different slots the higher priority wins.
+const (
+	slotVoice        = "voice"         // the voice pipeline's stages, and the errors shown in their place
+	slotIntercom     = "intercom"      // a call: ringing, calling, in the call
+	slotIntercomTime = "intercom-time" // the call's length on the front
+	slotIntercomEnd  = "intercom-end"  // the flash a call ends with
+	slotAlarm        = "alarm"         // a timer that went off
+	slotTimer        = "timer"         // a running timer's own indication
+	slotCountdown    = "countdown"     // a countdown on the front (display/cmd)
+	slotAlert        = "alert"         // an alert as it arrives
+	slotAlertFire    = "alert-fire"    // alerts that are on (held)
+	slotNotify       = "notify"        // a notification
+	slotMusic        = "music"         // pause/next/previous on the front
+	slotMusicTitle   = "music_title"   // the track's title scrolling
+	slotVolume       = "volbubble"     // the volume indication
+	slotLightCal     = "lightcal"      // the light sensor's calibration: everything dark
+	slotSetupHold    = "setuphold"     // the key combination held for Wi-Fi setup
+	slotWifiSetup    = "wifisetup"     // Wi-Fi setup mode
+	slotMute         = "mute"          // the mic mute
+	slotDegraded     = "degraded"      // HA is unreachable
+	slotBusy         = "busy"          // a wake word ignored while a reply is pending
+)

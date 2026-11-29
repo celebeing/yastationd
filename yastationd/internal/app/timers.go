@@ -111,10 +111,10 @@ func (a *App) refreshTimerDisplay() {
 	switch {
 	case len(active) > 0:
 		sort.Slice(active, func(i, j int) bool { return active[i].deadline.Before(active[j].deadline) })
-		a.matrixStack.Push("timer", display.PrioScenario, 0, a.front.Countdown(active[0].deadline, a.brightness))
+		a.matrixStack.Push(slotTimer, display.PrioScenario, 0, a.front.Countdown(active[0].deadline, a.brightness))
 	case len(paused) > 0:
 		left := paused[0].left
-		a.matrixStack.Push("timer", display.PrioScenario, pausedShowFor, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
+		a.matrixStack.Push(slotTimer, display.PrioScenario, pausedShowFor, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
 			if now.UnixMilli()/500%2 == 1 {
 				return display.FrontFrame{}, false
 			}
@@ -122,7 +122,7 @@ func (a *App) refreshTimerDisplay() {
 			return f, false
 		})
 	default:
-		a.matrixStack.Remove("timer")
+		a.matrixStack.Remove(slotTimer)
 	}
 }
 
@@ -211,8 +211,8 @@ func (a *App) stopAlarmBy(by string) bool {
 	a.log.Info("alarm: stopped", "by", cmp.Or(by, "this speaker"))
 	a.alarmStopped(by)
 	close(stop)
-	a.ringStack.Remove("alarm")
-	a.matrixStack.Remove("alarm")
+	a.ringStack.Remove(slotAlarm)
+	a.matrixStack.Remove(slotAlarm)
 	return true
 }
 

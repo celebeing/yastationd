@@ -265,7 +265,7 @@ func (a *App) voiceGate(held *heldWake, start func()) {
 	if !gate {
 		start()
 	} else {
-		a.moment("voice", "listening", stageTTL) // the check is under way; the speech is held
+		a.moment(slotVoice, "listening", stageTTL) // the check is under way; the speech is held
 	}
 	go func() {
 		if d := a.cfg().VoiceHold - time.Since(t.wake); d > 0 {
@@ -284,7 +284,7 @@ func (a *App) voiceGate(held *heldWake, start func()) {
 		if v.State == voiceid.Guest || (v.State == voiceid.Unknown && a.cfg().VoiceUnsure == "drop") {
 			held.drop()
 			a.log.Info("voice id: request ignored", "state", v.State, "score", v.Score)
-			a.unexpress("voice")
+			a.unexpress(slotVoice)
 			a.hook("voice_guest")
 			a.voiceSend(t, v, true)
 			if held.ignored != nil {

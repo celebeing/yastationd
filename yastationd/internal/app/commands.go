@@ -300,10 +300,10 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 				deadline = dl
 			}
 		}
-		a.matrixStack.Push("countdown", prio, 0, a.front.Countdown(deadline, a.brightness))
+		a.matrixStack.Push(slotCountdown, prio, 0, a.front.Countdown(deadline, a.brightness))
 	case "clear":
 		a.matrixStack.Remove(name)
-		a.matrixStack.Remove("countdown")
+		a.matrixStack.Remove(slotCountdown)
 	case "clip", "frames":
 		// "clip" names an animation of this display (or a semantic one: "listening"); "frames"
 		// are hand-made seg7 frames, which a pixel screen draws through its seg7 fallback.

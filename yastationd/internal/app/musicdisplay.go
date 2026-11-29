@@ -179,14 +179,14 @@ func (a *App) showMusicTitle(s string) {
 		return
 	}
 	ttl := min(max(a.front.MarqueeTime(s, a.marqueeStep()), musicTitleMin), musicTitleMax)
-	a.matrixStack.Push("music_title", display.PrioMusicTitle, ttl, a.front.Marquee(s, a.marqueeStep(), a.brightness))
+	a.matrixStack.Push(slotMusicTitle, display.PrioMusicTitle, ttl, a.front.Marquee(s, a.marqueeStep(), a.brightness))
 }
 
 func (a *App) musicMoment(name string) {
 	if a.cfg().MusicClips {
 		// Under the title: Music Assistant's stream restart after a skip looks like a short pause
 		// (the speed drops to 0 and back), and the new track's title covers it.
-		a.momentAt("music", name, 0, display.PrioMusicClip)
+		a.momentAt(slotMusic, name, 0, display.PrioMusicClip)
 	}
 }
 

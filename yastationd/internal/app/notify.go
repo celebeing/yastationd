@@ -121,7 +121,7 @@ func (a *App) cmdNotifyMode(payload []byte) {
 	}
 	a.store.update(func(s *persistState) { s.NotifyMode = m })
 	if m == alertsOff {
-		a.endShow("notify")
+		a.endShow(slotNotify)
 		a.matrixStack.Remove(notifyTextSlot)
 	}
 	a.publishState("notify_mode", m)

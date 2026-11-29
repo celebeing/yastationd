@@ -144,7 +144,7 @@ func (s *satellite) startListeningWith(src string, held *heldWake, dialogFollow 
 	s.setAwaiting(false) // a new session supersedes a reply still pending
 
 	a.log.Info("voice: listening", "src", src)
-	a.moment("voice", "listening", stageTTL)
+	a.moment(slotVoice, "listening", stageTTL)
 	if src == srcWake { // lets HA show which wake word started the run
 		c.Send(wyoming.Event{Type: wyoming.TypeDetection, Data: map[string]any{"name": "alisa"}})
 	}
@@ -235,7 +235,7 @@ func (s *satellite) expireFollowUp(v *voiceSession) {
 	if !cur {
 		return
 	}
-	s.a.unexpress("voice")
+	s.a.unexpress(slotVoice)
 	s.dropConn("follow-up: no speech")
 	s.stopListening(v, "follow-up: no speech")
 }
@@ -310,7 +310,7 @@ func (s *satellite) interruptForWake(h *heldWake) {
 			a.hook("voice_error")
 		}
 	})
-	a.moment("voice", "listening", stageTTL)
+	a.moment(slotVoice, "listening", stageTTL)
 	s.setAwaiting(false)
 	s.dropConn("wake word interrupts a pending reply")
 }
@@ -360,7 +360,7 @@ func (s *satellite) setAwaiting(on bool) {
 	}
 	time.AfterFunc(slowReplyAfter, func() {
 		if still() {
-			s.a.moment("voice", "waiting", timeout)
+			s.a.moment(slotVoice, "waiting", timeout)
 		}
 	})
 	time.AfterFunc(timeout, func() {

@@ -188,7 +188,7 @@ func (a *App) cmdAlertsMode(payload []byte) {
 	a.store.update(func(s *persistState) { s.AlertsMode = m })
 	a.publishState("alerts_mode", m)
 	if m == alertsOff {
-		a.endShow("alert-fire")
+		a.endShow(slotAlertFire)
 		a.alertsClear()
 	}
 }

@@ -133,7 +133,7 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 			s.main = nil
 		}
 		s.mu.Unlock()
-		a.unexpress("voice")
+		a.unexpress(slotVoice)
 	case wyoming.TypeDetection, wyoming.TypeTranscribe, wyoming.TypeVoiceStarted:
 		if ev.Type != wyoming.TypeDetection {
 			s.sttStarted(c)
@@ -164,7 +164,7 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 		s.setAwaiting(false)
 		if ev.String("code") == "stt-no-text-recognized" { // silence (e.g. an unused follow-up): no alarm
 			a.log.Info("wyoming: nothing heard")
-			a.unexpress("voice")
+			a.unexpress(slotVoice)
 			break
 		}
 		if ev.String("code") == "duplicate_wake_up_detected" {
@@ -278,7 +278,7 @@ func (s *satellite) pump(st *sndStream, w io.WriteCloser) {
 		cur := s.cur == st
 		s.mu.Unlock()
 		if cur {
-			s.a.moment("voice", name, 0)
+			s.a.moment(slotVoice, name, 0)
 		}
 	}
 	gone := func() { // aplay exited under us: drop the rest so the read loop never blocks
@@ -286,7 +286,7 @@ func (s *satellite) pump(st *sndStream, w io.WriteCloser) {
 		cur := s.cur == st
 		s.mu.Unlock()
 		if cur {
-			s.a.unexpress("voice")
+			s.a.unexpress(slotVoice)
 		}
 		for range st.q {
 		}
@@ -390,9 +390,9 @@ func (s *satellite) endStream(c *wyoming.Conn, played bool) {
 		switch {
 		case !idle:
 		case played && !follow && !st.announce:
-			s.a.moment("voice", "dialog_end", dialogEndWink) // the dialog is over: a wink (blink), then the clock
+			s.a.moment(slotVoice, "dialog_end", dialogEndWink) // the dialog is over: a wink (blink), then the clock
 		default:
-			s.a.unexpress("voice")
+			s.a.unexpress(slotVoice)
 		}
 		if played {
 			c.Send(wyoming.Event{Type: wyoming.TypePlayed})
@@ -426,7 +426,7 @@ func (s *satellite) voiceStage(name string) {
 		ttl = s.a.cfg().ReplyTimeout
 	}
 	if !playing {
-		s.a.moment("voice", name, ttl)
+		s.a.moment(slotVoice, name, ttl)
 	}
 }
 
