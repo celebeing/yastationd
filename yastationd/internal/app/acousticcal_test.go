@@ -1,9 +1,14 @@
 package app
 
 import (
+	"context"
 	"encoding/binary"
 	"math"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 // The sweep is the loudest thing this feature can put on a speaker, so pin its bounds.
@@ -74,5 +79,42 @@ func TestInspectAcousticCapture(t *testing.T) {
 	}
 	if v := inspectAcousticCapture(make([]byte, frames*frameBytes), -40, acousticTransientSeconds); v.Accepted {
 		t.Fatalf("silent reference accepted: %+v", v)
+	}
+}
+
+// A measurement cancelled while the sweep plays ends aplay with SIGTERM, which lets it close the
+// PCM (a SIGKILL there leaves dmix's semaphore held: the speaker goes mute).
+func TestAcousticCancelTerminatesAplay(t *testing.T) {
+	dir := t.TempDir()
+	mark := filepath.Join(dir, "signal")
+	for name, body := range map[string]string{
+		"arecord": "#!/bin/sh\nexec /bin/sleep 30\n",
+		"aplay":   "#!/bin/sh\ntrap 'echo TERM > " + mark + "; exit 0' TERM\necho started > " + mark + "\n/bin/sleep 30 &\nwait\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := captureAcoustic(ctx, "default", make([]byte, 64))
+		done <- err
+	}()
+	read := func() string { b, _ := os.ReadFile(mark); return strings.TrimSpace(string(b)) }
+	for end := time.Now().Add(10 * time.Second); read() != "started"; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the sweep never started playing")
+		}
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the cancelled measurement did not return")
+	}
+	if got := read(); got != "TERM" {
+		t.Fatalf("aplay was not ended with SIGTERM (marker %q)", got)
 	}
 }

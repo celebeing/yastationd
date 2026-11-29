@@ -273,7 +273,10 @@ func (p *Player) Stream(rate, channels int) (w io.WriteCloser, done <-chan struc
 // the semaphore held, after which every later dmix client hangs in PREPARED — the speaker goes
 // mute until the IPC objects are removed (seen on-device after a «стоп»). aplay's SIGTERM handler
 // closes the PCM cleanly; SIGKILL only if it hasn't exited 2 s later.
-func aplayCmd(ctx context.Context, args ...string) *exec.Cmd {
+func aplayCmd(ctx context.Context, args ...string) *exec.Cmd { return AplayCmd(ctx, args...) }
+
+// AplayCmd is aplayCmd for a caller that runs its own aplay (the acoustic measurement).
+func AplayCmd(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, "aplay", args...)
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	cmd.WaitDelay = 2 * time.Second

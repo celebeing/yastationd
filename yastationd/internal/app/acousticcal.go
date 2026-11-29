@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"io"
 	"math"
 	"net/http"
@@ -209,7 +210,9 @@ func captureAcoustic(ctx context.Context, playback string, sweep []byte) ([]byte
 		return nil, ctx.Err()
 	case <-time.After(time.Duration(acousticTransientSeconds)*time.Second + 500*time.Millisecond):
 	}
-	play := exec.CommandContext(ctx, "aplay", "-q", "-D", playback, "-c", "1", "-r", fmt.Sprint(acousticSweepRate), "-f", "S16_LE", "-t", "raw")
+	// hw.AplayCmd: a cancelled measurement ends aplay with SIGTERM (a SIGKILL mid-write leaves
+	// dmix's semaphore held and the speaker mute)
+	play := hw.AplayCmd(ctx, "-q", "-D", playback, "-c", "1", "-r", fmt.Sprint(acousticSweepRate), "-f", "S16_LE", "-t", "raw")
 	play.Stdin = bytes.NewReader(sweep)
 	if err := play.Run(); err != nil {
 		_ = capture.Process.Kill()
