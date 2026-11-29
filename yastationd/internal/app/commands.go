@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
@@ -471,21 +472,33 @@ func (a *App) cmdShowText(payload []byte) {
 // ring_animation (select): play the chosen effect for AnimSecs, then report "off" again.
 func (a *App) cmdRingAnimation(payload []byte) {
 	name := strings.TrimSpace(string(payload))
-	topic := a.topics.State("ring_animation")
 	if name == animOff {
 		a.ringStack.Remove(ringOverlaySlot)
-		a.publish(topic, animOff)
+		a.animSel.chosen(a, "ring_animation", animOff, 0)
 		return
 	}
 	secs := a.store.get().AnimSecs
 	if !a.playRingEffect(name, nil, nil, display.PrioScenario, time.Duration(secs)*time.Second) {
 		return
 	}
+	a.animSel.chosen(a, "ring_animation", name, time.Duration(secs)*time.Second)
+}
+
+// timedSelect is a select that plays its choice for a while and then reports "off" again
+// (ring_animation, expression). Each select has its own: a choice of one must not keep the other
+// from going back to "off".
+type timedSelect struct{ gen atomic.Int64 }
+
+// chosen publishes name as obj's state and, after d, "off" — unless a newer choice came.
+func (ts *timedSelect) chosen(a *App, obj, name string, d time.Duration) {
+	gen := ts.gen.Add(1)
+	topic := a.topics.State(obj)
 	a.publish(topic, name)
-	a.animGen.Add(1)
-	gen := a.animGen.Load()
-	time.AfterFunc(time.Duration(secs)*time.Second, func() {
-		if a.animGen.Load() == gen { // not superseded by a newer selection
+	if name == animOff {
+		return
+	}
+	time.AfterFunc(d, func() {
+		if ts.gen.Load() == gen {
 			a.publish(topic, animOff)
 		}
 	})

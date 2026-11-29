@@ -102,6 +102,8 @@ func (a *App) foldOldMoments() {
 	var m map[string][]show
 	if err := json.Unmarshal(b, &m); err != nil {
 		a.log.Warn("moments: the old moments.json is broken, left aside", "err", err)
+		os.Rename(a.momentPath(), a.momentPath()+".old")
+		return
 	}
 	for name, shows := range m {
 		if _, ok := a.packMoment(customPack, name); !ok {

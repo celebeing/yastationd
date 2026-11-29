@@ -150,12 +150,14 @@ type App struct {
 	colorKey      string
 	colorRenderer *ledcolor.Renderer
 	timers        timers
-	animGen       atomic.Int64 // ring_animation selections, to reset the select only for the latest
+	animSel       timedSelect // the ring_animation select's return to "off"
+	exprSel       timedSelect // the expression select's
 
 	quit context.CancelFunc // ends Run: a deliberate restart (the supervisor starts us again)
 
 	marquee     display.RenderFunc[display.FrontFrame] // message-mode layer; render goroutine only
 	marqueeText string
+	marqueeAt   time.Duration // the marquee's step (marquee_speed) when it was built
 
 	tap *frametap.Tap // the LED preview stream; nil when frametap_addr is off
 
@@ -401,8 +403,9 @@ func (a *App) matrixBase(now time.Time) display.FrontFrame {
 	switch s.Mode {
 	case "message":
 		// Long messages scroll; keep the marquee's phase across frames until the text changes.
-		if s.Message != a.marqueeText || a.marquee == nil {
-			a.marqueeText, a.marquee = s.Message, a.front.Marquee(s.Message, a.marqueeStep(), a.brightness)
+		// (marquee_speed is a runtime key: a new speed starts the line over too.)
+		if step := a.marqueeStep(); s.Message != a.marqueeText || step != a.marqueeAt || a.marquee == nil {
+			a.marqueeText, a.marqueeAt, a.marquee = s.Message, step, a.front.Marquee(s.Message, step, a.brightness)
 		}
 		f, _ := a.marquee(now, display.FrontFrame{})
 		return f
@@ -874,13 +877,11 @@ func (a *App) onHealthChange(s health.State) {
 
 func (a *App) onPlayState(playing bool) {
 	a.playing.Store(playing)
-	if a.mqtt != nil {
-		st := "idle"
-		if playing {
-			st = "playing"
-		}
-		a.publish(a.topics.State("speaker"), st)
+	st := "idle"
+	if playing {
+		st = "playing"
 	}
+	a.publish(a.topics.State("speaker"), st) // with no broker too: the web app reads the mirror
 }
 
 // parseProbe parses a probes entry, "name=host:port@role"; role in broker|pipeline|lan (default

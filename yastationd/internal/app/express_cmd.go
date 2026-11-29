@@ -26,26 +26,18 @@ func (a *App) expressionOptions() []string {
 // cmdExpressionSelect plays the chosen expression for AnimSecs, then reports "off" again.
 func (a *App) cmdExpressionSelect(payload []byte) {
 	name := strings.TrimSpace(string(payload))
-	topic := a.topics.State("expression")
 	if name == animOff {
 		a.unexpress(haSlot)
-		a.publish(topic, animOff)
+		a.exprSel.chosen(a, "expression", animOff, 0)
 		return
 	}
 	d := time.Duration(a.store.get().AnimSecs) * time.Second
 	if !a.express(haSlot, name, d) {
 		a.log.Info("expression not available here", "name", name)
-		a.publish(topic, animOff)
+		a.exprSel.chosen(a, "expression", animOff, 0)
 		return
 	}
-	a.publish(topic, name)
-	a.animGen.Add(1)
-	gen := a.animGen.Load()
-	time.AfterFunc(d, func() {
-		if a.animGen.Load() == gen {
-			a.publish(topic, animOff)
-		}
-	})
+	a.exprSel.chosen(a, "expression", name, d)
 }
 
 // express/set: a bare name, or {"name": …, "ttl_ms": …}; "off" (or an empty name) clears.

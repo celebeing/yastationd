@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/ledcolor"
@@ -122,5 +123,30 @@ func TestAmbilightDrive(t *testing.T) {
 	}
 	if f := calibrateFx(r, []hw.RGBW{{W: 255}}, 255, false); f[0].W != 0 || f[0].G == 0 {
 		t.Errorf("fx white without W: %+v", f)
+	}
+}
+
+// The two selects that play a choice and go back to "off" do so each by itself: choosing a ring
+// animation while an expression shows must not leave the expression select stuck on its name.
+func TestTimedSelectsDoNotCancelEachOther(t *testing.T) {
+	r := contractApp(t)
+	a := r.App
+	a.store.update(func(s *persistState) { s.AnimSecs = 1 })
+	a.cmdExpressionSelect([]byte("happy"))
+	a.cmdRingAnimation([]byte("rainbow"))
+	state := func(obj string) string { return a.states.snapshot()[obj].value }
+	if state("expression") != "happy" || state("ring_animation") != "rainbow" {
+		t.Fatalf("chosen: expression %q, ring_animation %q", state("expression"), state("ring_animation"))
+	}
+	waitFor(t, "both selects back to off", func() bool {
+		return state("expression") == animOff && state("ring_animation") == animOff
+	})
+	// a newer choice of the same select keeps it from the older one's "off"
+	a.cmdRingAnimation([]byte("rainbow"))
+	time.Sleep(600 * time.Millisecond)
+	a.cmdRingAnimation([]byte("comet"))
+	time.Sleep(600 * time.Millisecond) // the first choice's second is over
+	if state("ring_animation") != "comet" {
+		t.Fatalf("the older choice's timer reset the newer one: %q", state("ring_animation"))
 	}
 }

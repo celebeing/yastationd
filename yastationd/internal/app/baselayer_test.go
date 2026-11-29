@@ -123,3 +123,60 @@ func TestRingBaseIsTheLight(t *testing.T) {
 		t.Fatalf("light off again: %v", f)
 	}
 }
+
+// marquee_speed is a runtime key: the message line takes a new speed at once, not when the text
+// next changes.
+func TestMessageTakesANewMarqueeSpeed(t *testing.T) {
+	a := weatherApp(t, "", "")
+	a.loc = time.UTC
+	a.store.update(func(s *persistState) { s.Mode, s.Message = "message", "a line long enough to scroll across" })
+	now := time.Now()
+	a.matrixBase(now)
+	if a.marqueeAt != a.marqueeStep() {
+		t.Fatalf("built with step %v, the setting says %v", a.marqueeAt, a.marqueeStep())
+	}
+	c := *a.cfg()
+	c.MarqueeSpeed = 3
+	a.conf.Store(&c)
+	a.matrixBase(now.Add(time.Second))
+	if a.marqueeAt != a.marqueeStep() {
+		t.Fatalf("marquee_speed = 3: the line still steps every %v, want %v", a.marqueeAt, a.marqueeStep())
+	}
+}
+
+// What plays is published with no broker too (the web app reads the states' mirror).
+func TestSpeakerStateWithoutABroker(t *testing.T) {
+	r := contractApp(t)
+	r.onPlayState(true)
+	if got := r.states.snapshot()["speaker"].value; got != "playing" {
+		t.Fatalf("speaker = %q, want playing", got)
+	}
+	r.onPlayState(false)
+	if got := r.states.snapshot()["speaker"].value; got != "idle" {
+		t.Fatalf("speaker = %q, want idle", got)
+	}
+}
+
+// A show renewed (a voice stage fired again by HA's next event) keeps the ring it holds under its
+// steps for the new TTL: the ring must not go out at the first one while the front goes on.
+func TestRenewedShowKeepsItsRing(t *testing.T) {
+	r := contractApp(t)
+	a := r.App
+	const slot = "voice"
+	steps := []scenarioStep{{Text: "x", Hold: true}}
+	a.runSteps(slot, steps, 300*time.Millisecond, display.PrioVoice, display.PrioVoice, "listening", display.PrioVoice)
+	a.markMoment(slot, "listening")
+	time.Sleep(150 * time.Millisecond)
+	if !a.renewMoment(slot, "listening", 2*time.Second) {
+		t.Fatal("the running show was not renewed")
+	}
+	time.Sleep(400 * time.Millisecond) // past the first TTL
+	a.ringStack.Frame(time.Now())      // expired layers go
+	if top := a.ringStack.Top(); top.Name != slot {
+		t.Fatalf("the kept ring went out at the first TTL (ring top %q)", top.Name)
+	}
+	if !a.matrixStack.Has(slot) {
+		t.Fatal("the renewed show's front went too")
+	}
+	a.endShow(slot)
+}

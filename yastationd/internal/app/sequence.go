@@ -108,6 +108,7 @@ type seqRun struct {
 	stop     chan struct{}
 	moment   string
 	deadline *time.Timer // nil: no TTL
+	keptRing bool        // a ring kept under the steps for the show's TTL (runSteps's ring)
 }
 
 // renewMoment: slot already runs moment name's show (as steps); its TTL starts over (ttl) instead
@@ -123,6 +124,12 @@ func (a *App) renewMoment(slot, name string, ttl time.Duration) bool {
 	}
 	if r.deadline != nil && ttl > 0 {
 		r.deadline.Reset(ttl)
+		if r.keptRing { // its layer was pushed for the first TTL: it lives on with the show
+			a.ringStack.Keep(slot, ttl)
+			if a.outerStack != nil {
+				a.outerStack.Keep(slot, ttl)
+			}
+		}
 	}
 	return true
 }
@@ -247,7 +254,7 @@ func (a *App) runSteps(slot string, steps []scenarioStep, ttl time.Duration, pri
 	if a.seqs.run == nil {
 		a.seqs.run = map[string]seqRun{}
 	}
-	a.seqs.run[slot] = seqRun{stop: stop, deadline: timer}
+	a.seqs.run[slot] = seqRun{stop: stop, deadline: timer, keptRing: keepRing}
 	a.seqs.mu.Unlock()
 	// show starts step i (the first one before returning, so the caller's slot is never empty)
 	// and reports how long it lasts; held = it stays until the slot moves on.

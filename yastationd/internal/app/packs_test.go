@@ -310,7 +310,7 @@ func TestWebPackAnimationPreview(t *testing.T) {
 func TestOwnPacks(t *testing.T) {
 	a := packTestApp(t)
 	hl := packZip(t, map[string]string{
-		"pack.json":         `{"id": "hl", "name": "Half-Life", "editable": true, "moments": {"any": {"volume_change": ["sound:hl_tick"]}}}`,
+		"pack.json":          `{"id": "hl", "name": "Half-Life", "editable": true, "moments": {"any": {"volume_change": ["sound:hl_tick"]}}}`,
 		"sounds/hl_tick.wav": tick,
 	})
 	if _, err := a.installPack(hl); err != nil {

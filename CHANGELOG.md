@@ -33,6 +33,12 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   shown read-only.
 - The theme changed on the settings page (not the Packs page) did not switch the display's pack
   animations until a restart.
+- Choosing a ring animation while an expression showed (or the other way round) left the first
+  select stuck on its name instead of going back to "off".
+- A voice stage renewed by Home Assistant's next event lost its ring at the first time-out while
+  the display went on.
+- `marquee_speed` applied to a message on the display only after the text changed.
+- With no MQTT broker the web app never saw whether the speaker was playing.
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Development**
