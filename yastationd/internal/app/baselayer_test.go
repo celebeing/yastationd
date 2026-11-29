@@ -96,7 +96,9 @@ func TestRingBaseIsTheLight(t *testing.T) {
 	if f := a.ringBase(now); len(f) != a.ring.Pixels() || lit(f) != 0 {
 		t.Fatalf("light off: %v", f)
 	}
-	a.store.update(func(s *persistState) { s.RingOn, s.RingRGB, s.RingBright, s.RingEffect = true, hw.RGB{R: 200, G: 100}, 128, "none" })
+	a.store.update(func(s *persistState) {
+		s.RingOn, s.RingRGB, s.RingBright, s.RingEffect = true, hw.RGB{R: 200, G: 100}, 128, "none"
+	})
 	want := hw.RGB{R: 200, G: 100}.Scale(128)
 	for i, p := range a.ringBase(now) {
 		if p != want {
