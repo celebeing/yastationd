@@ -105,7 +105,7 @@ func TestYieldingLayer(t *testing.T) {
 	a := themeTestApp(t)
 	yield := false
 	a.setYield("y", func() bool { return yield })
-	a.pushRing("y", display.PrioCall, 0, stepEffect("solid", []int{255, 0, 0}, 0))
+	a.pushRing("y", display.PrioCall, 0, "", false, stepEffect("solid", []int{255, 0, 0}, 0))
 	if f := a.ringStack.Frame(time.Now()); f[0] != (hw.RGB{R: 255}) {
 		t.Fatalf("layer not shown: %v", f[0])
 	}

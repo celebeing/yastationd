@@ -51,6 +51,7 @@ type App struct {
 	// the daemon runs (applyConfig), so read it through cfg() at the point of use.
 	conf      atomic.Pointer[config.Config]
 	weather   weatherState // the weather for the clock_weather display mode (weather.go)
+	follow    stripFollow  // the ring layer the rear strip follows (warninglight.go)
 	confMu    sync.Mutex   // serialises writers of the config file
 	shared    shared       // the items shared with the other speakers (sync.go)
 	forgetBus retainedBus  // tests: the broker for forgetting a speaker (forget.go); nil = a.mqtt
@@ -435,6 +436,8 @@ func (a *App) ringBase(now time.Time) display.RingFrame {
 	n := a.ring.Pixels() // the base fixes the frame size every layer above works with
 	s := a.store.get()
 	if !s.RingOn {
+		a.unfollowRing(followBaseSlot)
+		a.baseFxKey = ""
 		return display.Blank(n)
 	}
 	c := s.RingRGB.Scale(s.RingBright)
@@ -442,6 +445,11 @@ func (a *App) ringBase(now time.Time) display.RingFrame {
 	key := s.RingEffect + "/" + c.Hex() + "/" + strconv.Itoa(s.RingBright)
 	if key != a.baseFxKey {
 		a.baseFxKey, a.baseFx = key, baseEffect(s.RingEffect, c, s.RingBright)
+		if stripFollows(s.RingEffect) {
+			a.followRing(followBaseSlot, a.baseFx)
+		} else {
+			a.unfollowRing(followBaseSlot)
+		}
 	}
 	if a.baseFx != nil {
 		f, _ := a.baseFx(now, display.Blank(n))

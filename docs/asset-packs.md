@@ -105,12 +105,23 @@ comet), `speaking` (green pulse), `error` (red blink), `success` (green flash), 
 comet), `waiting` (dim slow white comet), `busy` (white flash), `rainbow`, the warning lights
 `beacon_blue`, `beacon_yellow` (a beam turning round the ring over a dim glow, 700 ms a turn) and
 `beacon_red_blue` (an emergency strobe: one half flashes red three times, then the other blue),
-and the status rings
+and the status rings. The warning lights shine at full whatever `led_*_brightness` and the light
+sensor say (a warning has to hold its own beside Station 3's bright ambilight), and take the rear
+strip along (below)
 (`statusEffects`): `mute` (solid amber), `booting` (blue pulse), `boot_failed` (red pulse),
 `degraded` (dim red pulse), `unavailable` (fast red pulse), `calling` (green comet),
 `call_ringing` (green blink), `in_call` (slow blue pulse), `call_end` (white flash), `alarm`
 (amber blink), `setup` (yellow comet), plus `waiting`, `busy` and `success` from the first list. Shapes in any colour and period (`colourEffects`):
-`pulse`, `comet`, `blink`, `flash`, `beacon`, `solid`. A new status gets a named ring (added to
+`pulse`, `comet`, `blink`, `flash`, `beacon`, `solid`.
+
+**The rear strip follows the ring** (Station 3, `internal/app/stripfollow.go`): a ring layer can
+take the ambilight along, which then shows the light of the ring's pixels at the back
+(`ring.rear` and its neighbours, `display.StripFromRing`), less the ring's dimmest pixel and
+stretched back to full: dark while nothing passes the back, full as a beam sweeps past, the
+rear half's colour of a strobe. It renders the same effect at its own faster tick, in phase with
+the ring, and only while that layer is the ring's top; then the strip shows what it would have
+(the HA light, a DDP stream, the music effect), its state untouched. The warning lights always
+do this; any other step's ring does with `"strip": "follow"`. A new status gets a named ring (added to
 `statusEffects`, so the moments editor offers it) rather than a shape with a colour in the
 default theme. Keep the colours' meaning in the effects above: amber = muted or
 attention, red = something wrong, yellow = the Wi-Fi setup mode, blue = booting or in a call, green = a call or success, cyan

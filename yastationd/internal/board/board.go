@@ -87,6 +87,9 @@ type RingSpec struct {
 	Pixels int
 	LED    string   // e.g. "bergamot:{color}:logo{i}"
 	Colors []string // sysfs colour names in R,G,B order, e.g. red,green,blue
+	// Rear is the pixel at the middle of the speaker's back (-1 = not known). Station 3's rear
+	// strip follows a warning light as its beam passes this pixel.
+	Rear int
 }
 
 // AmbilightSpec describes an independently controlled rear RGBW strip. Each logical position
@@ -291,7 +294,7 @@ type LuxSpec struct {
 
 // Parse reads a profile, starting from an empty one.
 func Parse(r io.Reader) (Profile, error) {
-	var p Profile
+	p := Profile{Ring: RingSpec{Rear: -1}}
 	return p, p.apply(r)
 }
 
@@ -352,6 +355,8 @@ func (p *Profile) set(k, v string, cleared map[string]bool) error {
 		p.Ring.LED = v
 	case k == "ring.colors":
 		p.Ring.Colors = splitList(v)
+	case k == "ring.rear":
+		p.Ring.Rear, err = strconv.Atoi(v)
 	case k == "outer.kind":
 		p.Outer.Kind = v
 	case k == "outer.pixels":

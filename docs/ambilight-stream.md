@@ -30,6 +30,8 @@ tab shows the same values for the speaker it is on.
   optional timecode, frames split over several packets by byte offset. A frame is shown when the
   sender sets push, or when a packet reaches the end of our 12 pixels (senders that never push).
   Queries get no reply.
+- A warning light on the ring outranks a stream: while a beacon is the ring's top, the strip
+  follows it ([asset-packs.md](asset-packs.md#what-a-default-can-use)), then the stream is back.
 - A stream **takes the strip over** while frames keep coming, **exactly as sent**: no switch and
   no brightness of ours apply (whoever streams wants that). 2.5 s after the last frame the strip
   is back. Frames are shown as they arrive (the render loop wakes on each). `ddp_port = 0` is the

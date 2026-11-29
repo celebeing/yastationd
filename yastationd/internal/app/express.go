@@ -123,10 +123,10 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 					rttl = clip.Duration()
 				}
 			}
-			a.pushRing(slot, e.ringPrio, rttl, r)
+			a.pushRing(slot, e.ringPrio, rttl, "", false, r)
 			if eff := a.outerEffect(slot, "", e.ring); eff != "" {
 				if o := effect(eff); o != nil {
-					a.pushOuter(slot, e.ringPrio, rttl, o)
+					a.pushOuter(slot, e.ringPrio, rttl, "", o)
 				}
 			}
 			shown = true

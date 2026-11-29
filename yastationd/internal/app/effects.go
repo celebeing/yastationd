@@ -79,6 +79,10 @@ func effect(name string) display.RenderFunc[display.RingFrame] {
 	}
 }
 
+// warningLights shine at full whatever the rings' brightness limits and the light sensor say
+// (capRing): the beacons, preset or in a colour of the owner's.
+var warningLights = map[string]bool{"beacon": true, "beacon_blue": true, "beacon_yellow": true, "beacon_red_blue": true}
+
 // beaconPeriod is a turning beacon's revolution (real ones turn at 60..120 rpm).
 const beaconPeriod = 700 * time.Millisecond
 

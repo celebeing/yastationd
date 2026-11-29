@@ -30,6 +30,7 @@ type scenarioStep struct {
 	Phrase  string `json:"phrase,omitempty"`  // a sound name played as speech: other playback stops
 	Ms      int    `json:"ms,omitempty"`      // how long; 0 = the animation's own length
 	Hold    bool   `json:"hold,omitempty"`    // the last step stays (looping, its sound too) until the slot moves on
+	Strip   string `json:"strip,omitempty"`   // "follow": the rear strip follows this step's ring at the back (stripfollow.go); the warning lights always do
 }
 
 // oneOf picks one of a random choice "a,b,c" among the names ok accepts ("" when none does); a
@@ -213,11 +214,11 @@ func (a *App) runSteps(slot string, steps []scenarioStep, ttl time.Duration, pri
 	keepRing := ring != ""
 	if keepRing {
 		if r := effect(ring); r != nil {
-			a.pushRing(slot, ringPrio, ttl, r)
+			a.pushRing(slot, ringPrio, ttl, ring, false, r)
 		}
 		if eff := a.outerEffect(slot, "", ring); eff != "" {
 			if r := effect(eff); r != nil {
-				a.pushOuter(slot, ringPrio, ttl, r)
+				a.pushOuter(slot, ringPrio, ttl, eff, r)
 			}
 		}
 	}
@@ -303,14 +304,14 @@ func (a *App) showStep(slot string, prio, ringPrio int, st scenarioStep, d time.
 	}
 	if st.Ring != "" {
 		if r := stepEffect(st.Ring, st.Color, st.Period); r != nil {
-			a.pushRing(slot, ringPrio, d, r)
+			a.pushRing(slot, ringPrio, d, st.Ring, st.Strip == "follow", r)
 			ring = true
 		}
 	}
 	outer := false
 	if eff := a.outerEffect(slot, st.Outer, st.Ring); eff != "" {
 		if r := stepEffect(eff, st.Color, st.Period); r != nil {
-			a.pushOuter(slot, ringPrio, d, r)
+			a.pushOuter(slot, ringPrio, d, eff, r)
 			outer = true
 		}
 	}
@@ -376,8 +377,14 @@ func (a *App) elseFront(name string) display.RenderFunc[display.FrontFrame] {
 // pushRing and pushFront put a moment's layer on a surface; in a slot that yields (setYield) its
 // ring turns see-through while the slot yields (the front never does). The ring layer is capped by
 // led_held_brightness when it stays until the slot moves on (ttl 0), else led_moment_brightness.
-func (a *App) pushRing(slot string, prio int, ttl time.Duration, r display.RenderFunc[display.RingFrame]) {
-	a.ringStack.Push(slot, prio, ttl, yielding(a.yieldOf(slot), a.dimRing(r, ttl == 0)))
+func (a *App) pushRing(slot string, prio int, ttl time.Duration, name string, follow bool, r display.RenderFunc[display.RingFrame]) {
+	r = a.capRing(name, r, ttl == 0)
+	if follow || stripFollows(name) {
+		a.followRing(slot, r)
+	} else {
+		a.unfollowRing(slot)
+	}
+	a.ringStack.Push(slot, prio, ttl, yielding(a.yieldOf(slot), r))
 }
 
 // outerEffect is the effect a step puts on the outer ring: its own outer, "off" for none, else the
@@ -395,8 +402,8 @@ func (a *App) outerEffect(slot, outer, ring string) string {
 }
 
 // pushOuter puts a moment's layer on the outer ring, capped as pushRing's.
-func (a *App) pushOuter(slot string, prio int, ttl time.Duration, r display.RenderFunc[display.RingFrame]) {
-	a.outerStack.Push(slot, prio, ttl, yielding(a.yieldOf(slot), a.dimRing(r, ttl == 0)))
+func (a *App) pushOuter(slot string, prio int, ttl time.Duration, name string, r display.RenderFunc[display.RingFrame]) {
+	a.outerStack.Push(slot, prio, ttl, yielding(a.yieldOf(slot), a.capRing(name, r, ttl == 0)))
 }
 
 func (a *App) removeOuter(slot string) {
@@ -422,6 +429,16 @@ func (a *App) ledLevel(held bool) float64 {
 		k *= math.Sqrt(min(a.shownLevel()/math.Max(float64(a.store.get().ClockBright), 1), 1))
 	}
 	return min(max(k, 0), 1)
+}
+
+// capRing is dimRing, except for the warning lights (warningLights), which always shine at full:
+// they must hold their own beside Station 3's bright ambilight and in a lit room, as a real
+// beacon does.
+func (a *App) capRing(name string, r display.RenderFunc[display.RingFrame], held bool) display.RenderFunc[display.RingFrame] {
+	if warningLights[name] {
+		return r
+	}
+	return a.dimRing(r, held)
 }
 
 // dimRing scales a ring layer's frames by ledLevel, read on every frame (the sensor moves).

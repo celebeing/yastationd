@@ -6,9 +6,15 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
 ## Unreleased
 
 **Ring**
-- Warning lights: `beacon_blue` and `beacon_yellow` (a beam turning round the ring) and
+- Warning lights: `beacon_blue` and `beacon_yellow` (two beams turning round the ring) and
   `beacon_red_blue` (an emergency strobe), in HA's ring effects and for moments; `beacon` is the
-  turning beam in any colour.
+  turning beams in any colour. They shine at full whatever the rings' brightness limits and the
+  light sensor say.
+- Station 3: the rear strip follows a warning light, swelling as a beam passes the back and
+  flashing with the strobe's rear half, then shows its own light again. Any step's ring can take
+  the strip along with `"strip": "follow"` (packs, scenarios). New board-profile key `ring.rear`
+  (the ring pixel at the back: 0 on Station 3).
+- `display/cmd` on the ring: `"op": "pixels"`, a still frame pixel by pixel.
 
 ## v0.34.0 — 2026-11-29
 

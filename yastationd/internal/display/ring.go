@@ -116,9 +116,10 @@ func Rainbow(period time.Duration, k int) RenderFunc[RingFrame] {
 	}
 }
 
-// Beacon is a rotating warning light: one beam going round the ring once per period over a dim
-// glow (the lamp behind the turning mirror). The beam's width is a share of the ring, so it reads
-// the same on 6 or 36 px; on few pixels it moves smoothly between them.
+// Beacon is a rotating warning light: two beams on opposite sides (the two reflectors of a
+// turning beacon) going round the ring once per period over a glow (the lamp itself). A beam's
+// width is a share of the ring, so it reads the same on 6 or 36 px; on few pixels it moves
+// smoothly between them. Bright on purpose: it is a warning light.
 func Beacon(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 	start := time.Now()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
@@ -127,12 +128,13 @@ func Beacon(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 		if n == 0 {
 			return f, false
 		}
-		head := math.Mod(now.Sub(start).Seconds()/period.Seconds(), 1) // where the beam is, 0..1
-		sigma := math.Max(0.07, 0.6/float64(n))                        // its half-width, a share of the ring
+		head := math.Mod(now.Sub(start).Seconds()/period.Seconds(), 1) // where a beam is, 0..1
+		sigma := math.Max(0.09, 0.7/float64(n))                        // a beam's half-width, a share of the ring
 		for i := range f {
 			d := math.Abs(float64(i)/float64(n) - head)
 			d = math.Min(d, 1-d)
-			k := 0.06 + 0.94*math.Exp(-d*d/(2*sigma*sigma))
+			d = math.Min(d, math.Abs(0.5-d)) // the nearer of the two beams
+			k := 0.15 + 0.85*math.Exp(-d*d/(2*sigma*sigma))
 			f[i] = hw.RGB{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k)}
 		}
 		return f, false
@@ -165,4 +167,37 @@ func WigWag(a, b hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 		}
 		return f, false
 	}
+}
+
+// StripFromRing is the light a rear strip of n positions takes from a ring frame: the ring's
+// pixels at the back (rear and its two neighbours, the brightest of each channel), less the
+// ring's dimmest pixel (a glow under the effect) and stretched back to full, so the strip goes
+// dark when nothing passes the back and swells to full as a beam does. The whole strip takes one
+// colour. rear < 0 or a frame under 3 px: nil.
+func StripFromRing(f RingFrame, rear, n int) []hw.RGBW {
+	px := len(f)
+	if rear < 0 || px < 3 || n <= 0 {
+		return nil
+	}
+	var c, lo hw.RGB
+	for _, i := range []int{rear - 1, rear, rear + 1} {
+		p := f[((i%px)+px)%px]
+		c = hw.RGB{R: max(c.R, p.R), G: max(c.G, p.G), B: max(c.B, p.B)}
+	}
+	lo = f[0]
+	for _, p := range f {
+		lo = hw.RGB{R: min(lo.R, p.R), G: min(lo.G, p.G), B: min(lo.B, p.B)}
+	}
+	stretch := func(v, lo uint8) uint8 {
+		if v <= lo {
+			return 0
+		}
+		return uint8(int(v-lo) * 255 / int(255-lo))
+	}
+	s := hw.RGBW{R: stretch(c.R, lo.R), G: stretch(c.G, lo.G), B: stretch(c.B, lo.B)}
+	out := make([]hw.RGBW, n)
+	for i := range out {
+		out[i] = s
+	}
+	return out
 }

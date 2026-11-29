@@ -414,6 +414,9 @@ Three surfaces, every LED a Linux LED class device each mirrored by a framebuffe
     never written);
   - `ring{i}` indices walk **clockwise** starting at the vendor's 0 — the effect stack's
     rotations read as-is, no `ring.reverse` knob; all 36 px live, none dead;
+  - **pixel 0 is at the middle of the back** (by the rear strip), 18 at the front (the screen),
+    9 and 27 on the sides (seen 2026-11-29 with `display/cmd` ring `pixels` markers): the
+    profile's `ring.rear = 0`;
   - the 0/12/24 chip-third pixels look equally bright;
   - `fb2` accepts plain writes and the ring follows them (byte order RGB) — but we drive
     sysfs, not the fb, as the single-writer-per-surface rule needs.

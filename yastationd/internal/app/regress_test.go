@@ -563,3 +563,23 @@ func routineMoment(t *testing.T, name string, at ...int) {
 	now.cmdScenario([]byte(`{"stop": true}`))
 	now.gone(t, scenarioSlot)
 }
+
+// The warning lights shine at full whatever the rings' limits; other effects stay capped.
+func TestWarningLightsUncapped(t *testing.T) {
+	r := newRegressApp(t)
+	r.cfg().LEDMomentBrightness, r.cfg().LEDHeldBrightness = 20, 20
+	at := time.Now()
+	for name, full := range map[string]bool{"beacon_blue": true, "beacon_red_blue": true, "alert": false} {
+		raw, _ := effect(name)(at, display.Blank(ringPx))
+		got, _ := r.capRing(name, effect(name), true)(at, display.Blank(ringPx))
+		peak := func(f display.RingFrame) (m uint8) {
+			for _, c := range f {
+				m = max(m, c.R, c.G, c.B)
+			}
+			return
+		}
+		if full && peak(got) != peak(raw) || !full && peak(got) >= peak(raw) {
+			t.Errorf("%s: peak %d, raw %d", name, peak(got), peak(raw))
+		}
+	}
+}

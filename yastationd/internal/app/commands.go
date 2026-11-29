@@ -336,6 +336,9 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 
 func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Duration) {
 	name := ringOverlaySlot
+	if op != "effect" {
+		a.unfollowRing(name) // playRingEffect sets or clears it for an effect
+	}
 	switch op {
 	case "effect":
 		// {name, color?: [r,g,b] | {r,g,b}, brightness?}: any ring effect (the light's effect_list)
@@ -362,6 +365,23 @@ func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Du
 			c := hw.RGB{R: v.R, G: v.G, B: v.B}
 			a.ringStack.Push(name, prio, ttl, func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
 				return display.Solid(len(below), c), false
+			})
+		}
+	case "pixels":
+		// {"pixels": [[r,g,b], …]}: a still frame, pixel by pixel from index 0 (clockwise); the
+		// pixels it leaves out stay dark. For finding the ring's geometry and HA's own drawings.
+		var v struct {
+			Pixels [][3]uint8 `json:"pixels"`
+		}
+		if json.Unmarshal(args, &v) == nil {
+			a.ringStack.Push(name, prio, ttl, func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
+				f := display.Blank(len(below))
+				for i := range f {
+					if i < len(v.Pixels) {
+						f[i] = hw.RGB{R: v.Pixels[i][0], G: v.Pixels[i][1], B: v.Pixels[i][2]}
+					}
+				}
+				return f, false
 			})
 		}
 	case "clear":
@@ -422,6 +442,11 @@ func (a *App) playRingEffect(name string, color *hw.RGB, brightness *int, prio i
 	}
 	if sp, ok := effectPrio[name]; ok && sp > prio {
 		prio = sp
+	}
+	if stripFollows(name) {
+		a.followRing(ringOverlaySlot, r)
+	} else {
+		a.unfollowRing(ringOverlaySlot)
 	}
 	a.ringStack.Push(ringOverlaySlot, prio, ttl, r)
 	return true
