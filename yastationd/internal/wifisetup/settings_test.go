@@ -2,14 +2,14 @@ package wifisetup
 
 import (
 	"encoding/json"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func settingsMode(t *testing.T, conf string) (*Mode, string) {
@@ -18,7 +18,7 @@ func settingsMode(t *testing.T, conf string) (*Mode, string) {
 	p := filepath.Join(dir, "yastationd.conf")
 	os.WriteFile(p, []byte(conf), 0o600)
 	m := New(Options{ConfFile: p, RunDir: filepath.Join(dir, "run"),
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		Log: testutil.Log()})
 	os.MkdirAll(m.o.RunDir, 0o700)
 	return m, p
 }

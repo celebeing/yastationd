@@ -3,14 +3,15 @@ package wake
 import (
 	"bytes"
 	"io"
-	"log/slog"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func TestLineParsing(t *testing.T) {
 	var got []Event
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), OnEvent: func(e Event) { got = append(got, e) }}
+	s := &Spotter{Log: testutil.Log(), OnEvent: func(e Event) { got = append(got, e) }}
 	for _, l := range []string{"READY", "WAKE 21620 алиса", "CMD 64940 громче", "SUBHIT WAKE 28290 алиса",
 		"LEVEL 1000 vqe=-72 raw=-50 spk=-90", "WAKE x алиса", "garbage"} {
 		s.line(l)
@@ -31,7 +32,7 @@ func TestLineParsing(t *testing.T) {
 }
 
 func TestPrerollThenLive(t *testing.T) {
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Spotter{Log: testutil.Log()}
 	s.ring = make([]byte, 16000) // 0.5 s buffered
 	var n int
 	unsub := s.SubscribeVQE(300*time.Millisecond, func(b []byte) { n += len(b) })
@@ -43,7 +44,7 @@ func TestPrerollThenLive(t *testing.T) {
 
 func TestATLine(t *testing.T) {
 	var got []Event
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), OnEvent: func(e Event) { got = append(got, e) }}
+	s := &Spotter{Log: testutil.Log(), OnEvent: func(e Event) { got = append(got, e) }}
 	s.setRunning(true)
 	for _, l := range []string{"AT 21620 345600", "WAKE 21620 алиса", "WAKE 23000 алиса", // no AT: unknown
 		"AT 1 2", "CMD 64940 громче"} { // an AT of another event is not taken
@@ -66,7 +67,7 @@ func feed(s *Spotter, from, n int) {
 }
 
 func TestSubscribeVQEAt(t *testing.T) {
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Spotter{Log: testutil.Log()}
 	s.setRunning(true)
 	feed(s, 0, 32000*5) // 5 s: the ring keeps the last 4
 	ev := Event{Kind: "WAKE", VQE: 16000 * 4, gen: s.gen}
@@ -115,7 +116,7 @@ func TestSubscribeVQEAt(t *testing.T) {
 }
 
 func TestVQEBefore(t *testing.T) {
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Spotter{Log: testutil.Log()}
 	s.setRunning(true)
 	feed(s, 0, 32000*5) // samples 0..80000; the ring holds 16000..80000
 	ev := Event{Kind: "WAKE", VQE: 16000 * 4, gen: s.gen}

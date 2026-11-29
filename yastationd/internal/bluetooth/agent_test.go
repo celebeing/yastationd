@@ -1,16 +1,16 @@
 package bluetooth
 
 import (
-	"io"
-	"log/slog"
 	"testing"
 	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func TestNumericComparisonWaitsForWebConfirmation(t *testing.T) {
-	m := &Manager{log: slog.New(slog.NewTextHandler(io.Discard, nil)), view: View{Pairing: true, Devices: []Device{}}}
+	m := &Manager{log: testutil.Log(), view: View{Pairing: true, Devices: []Device{}}}
 	path := dbus.ObjectPath("/org/bluez/hci0/dev_01_02_03_04_05_06")
 	done := make(chan *dbus.Error, 1)
 	go func() { done <- m.incoming(path, 42) }()
@@ -32,7 +32,7 @@ func TestNumericComparisonWaitsForWebConfirmation(t *testing.T) {
 
 // BlueZ asks about A2DP with the Advanced Audio UUID; the paired phone must get it, others not.
 func TestAuthorizeServiceAudioOnly(t *testing.T) {
-	m := &Manager{log: slog.New(slog.NewTextHandler(io.Discard, nil)), allowed: map[dbus.ObjectPath]bool{}}
+	m := &Manager{log: testutil.Log(), allowed: map[dbus.ObjectPath]bool{}}
 	phone := dbus.ObjectPath("/org/bluez/hci0/dev_01_02_03_04_05_06")
 	m.allowed[phone] = true
 	a := &agent{m: m}

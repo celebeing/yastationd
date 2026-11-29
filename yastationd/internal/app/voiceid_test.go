@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/config"
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 	"github.com/celebeing/yastationd/yastationd/internal/voiceid"
 )
 
@@ -237,7 +238,7 @@ func TestInterruptingWakeIsGated(t *testing.T) {
 				return a.sat.held != nil
 			}
 			if tc.interrupts {
-				waitFor(t, "the interrupt", held)
+				testutil.Eventually(t, "the interrupt", held)
 				if a.sat.awaitingReply() {
 					t.Error("interrupted, and the reply is still awaited")
 				}
@@ -246,7 +247,7 @@ func TestInterruptingWakeIsGated(t *testing.T) {
 				a.sat.mu.Unlock()
 				return
 			}
-			waitFor(t, "the guest's moment", func() bool { return a.states.snapshot()["voice"].value == "guest" })
+			testutil.Eventually(t, "the guest's moment", func() bool { return a.states.snapshot()["voice"].value == "guest" })
 			time.Sleep(50 * time.Millisecond)
 			if held() || !a.sat.awaitingReply() {
 				t.Fatal("a guest's wake word interrupted the pending reply")

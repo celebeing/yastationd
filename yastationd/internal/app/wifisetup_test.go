@@ -1,17 +1,16 @@
 package app
 
 import (
-	"io"
-	"log/slog"
 	"testing"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 	"github.com/celebeing/yastationd/yastationd/internal/wifisetup"
 )
 
 func TestSetupKeyCombo(t *testing.T) {
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	log := testutil.Log()
 	a := &App{log: log,
 		ringStack:   display.NewStack(func(time.Time) display.RingFrame { return nil }),
 		matrixStack: display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} }),

@@ -182,14 +182,19 @@ how many bytes, and in the worst case:
 
 ## Tests
 
-- Logic in its own package gets plain unit tests; `internal/app` has fixtures to start from:
-  `newExpressApp` (display stacks), `themeTestApp`, `packTestApp` / `pixelPackApp`, `newWebApp`
-  (the API over HTTP with a login), `fakeBroker` in `sync_test.go` (retained topics, several
-  speakers).
+- Logic in its own package gets plain unit tests. In `internal/app` every test's `App` comes from
+  `newTestApp(t, options…)` (`testutil_test.go`: `withRing`, `withPixels`, `withCFW`, `withSounds`,
+  `withTopics`, `withConfig`…); never write an `&App{…}` literal in a test, add an option. The
+  named fixtures are built on it: `newExpressApp` (display stacks), `themeTestApp`, `packTestApp` /
+  `pixelPackApp`, `newWebApp` (the API over HTTP with a login), `newRegressApp` (sounds, a fake
+  aplay), `fakeBroker` in `sync_test.go` (retained topics, several speakers).
+- `internal/testutil` has what every package's tests share: `Log()` (a silent logger),
+  `FakeBins` / `FakeBin` (stand-ins for aplay, arecord, the vendor hosts, on `PATH`),
+  `Eventually(t, what, cond)`, `FreeUDPPort`.
 - A child process is tested against a shell stand-in (`voiceid/host_test.go`,
   `app/voiceid_test.go`, `wake/callmode_test.go`).
 - A behaviour moved behind a moment gets a pin in `regress_test.go`.
-- No fixed sleeps for things that finish: poll with a deadline; listen on `127.0.0.1:0`.
+- No fixed sleeps for things that finish: `testutil.Eventually`; listen on `127.0.0.1:0`.
 - `go test ./...` in `yastationd/` (the Go container: `tools/build.sh yastationd` runs it).
   Anything with goroutines, locks or timers also passes `go test -race` in its package.
 

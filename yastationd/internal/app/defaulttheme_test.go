@@ -1,15 +1,11 @@
 package app
 
 import (
-	"io"
-	"log/slog"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
@@ -33,23 +29,7 @@ func TestDefaultThemeCoversTheCatalog(t *testing.T) {
 
 // themeTestApp is an App with a ring, a front-less display and <cfw>/sounds under a temp sysroot.
 func themeTestApp(t *testing.T, sounds ...string) *App {
-	root := t.TempDir()
-	cfg := config.Default()
-	cfg.SysRoot = root
-	cfg.LEDHeldBrightness, cfg.LEDMomentBrightness, cfg.LEDAutoBrightness = 100, 100, false
-	a := &App{log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		ring:        &hw.Ring{},
-		ringStack:   display.NewStack(func(time.Time) display.RingFrame { return display.Blank(12) }),
-		matrixStack: display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} }),
-	}
-	a.prof.Platform.CFWRoot = "/cfw"
-	a.conf.Store(&cfg)
-	dir := filepath.Join(root, "cfw/sounds")
-	os.MkdirAll(dir, 0o755)
-	for _, s := range sounds {
-		os.WriteFile(filepath.Join(dir, s+".wav"), wavFile(make([]byte, 3200), 16000), 0o644) // 0.1 s
-	}
-	return a
+	return newTestApp(t, withRing(12), withCFW(), withSounds(sounds...), withConfig(fullRings))
 }
 
 func TestSoundFallbacks(t *testing.T) {

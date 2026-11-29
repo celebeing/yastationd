@@ -3,12 +3,13 @@ package wake
 import (
 	"bytes"
 	"io"
-	"log/slog"
 	"testing"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func TestCallSubscribersReceiveFramesUntilUnsubscribed(t *testing.T) {
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Spotter{Log: testutil.Log()}
 	var first, second [][]byte
 	unsubFirst := s.SubscribeCall(func(b []byte) { first = append(first, append([]byte(nil), b...)) })
 	s.SubscribeCall(func(b []byte) { second = append(second, append([]byte(nil), b...)) })
@@ -27,7 +28,7 @@ func TestCallSubscribersReceiveFramesUntilUnsubscribed(t *testing.T) {
 }
 
 func TestVQEReaderKeepsRingAndFeedsSubscribers(t *testing.T) {
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Spotter{Log: testutil.Log()}
 	var got [][]byte
 	unsub := s.SubscribeVQE(0, func(b []byte) { got = append(got, append([]byte(nil), b...)) })
 	defer unsub()
@@ -44,7 +45,7 @@ func TestVQEReaderKeepsRingAndFeedsSubscribers(t *testing.T) {
 }
 
 func TestFeedDropsWhenSpotterLagsAndCallModeNeedsChild(t *testing.T) {
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Spotter{Log: testutil.Log()}
 	s.Feed([]byte{0}) // before Run: dropped, not counted
 	queue := make(chan []byte, 1)
 	s.feed.Store(&queue)

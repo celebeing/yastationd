@@ -1,12 +1,12 @@
 package sendspin
 
 import (
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func fakeHost(t *testing.T, script string) string {
@@ -24,7 +24,7 @@ func TestHostRelaysEventsAndCommands(t *testing.T) {
 	h := &Host{
 		Bin:     fakeHost(t, "echo 'READY 1'; IFS= read -r line; echo \"COMMAND $line\""),
 		Args:    func() []string { return nil },
-		Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log:     testutil.Log(),
 		OnStart: func() { started <- struct{}{} },
 		OnEvent: func(e Event) { events <- e },
 	}
@@ -98,7 +98,7 @@ func TestRunRestartsAndStopsDuringBackoff(t *testing.T) {
 			starts <- struct{}{}
 			return nil
 		},
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log: testutil.Log(),
 		after: func(d time.Duration) <-chan time.Time {
 			w := wait{delay: d, done: make(chan time.Time, 1)}
 			waits <- w

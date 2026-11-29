@@ -4,8 +4,6 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -14,6 +12,7 @@ import (
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func TestTap(t *testing.T) {
@@ -25,7 +24,7 @@ func TestTap(t *testing.T) {
 			}
 			got = string(payload)
 			return true
-		}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		}, testutil.Log())
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go tap.flush(ctx)
@@ -108,7 +107,7 @@ func TestInfoAndPreflight(t *testing.T) {
 	tap := New(info, func(string, []byte) bool {
 		calls++
 		return true
-	}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	}, testutil.Log())
 
 	req := httptest.NewRequest(http.MethodGet, "/info", nil)
 	res := httptest.NewRecorder()
@@ -136,7 +135,7 @@ func TestInfoAndPreflight(t *testing.T) {
 }
 
 func TestFlushDeliversCurrentFramesWithoutBlockingSlowSubscribers(t *testing.T) {
-	tap := New(Info{}, func(string, []byte) bool { return false }, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	tap := New(Info{}, func(string, []byte) bool { return false }, testutil.Log())
 	slow := make(chan []byte, 1)
 	slow <- []byte("old")
 	fast := make(chan []byte, 2)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/ledcolor"
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func TestParseRGB(t *testing.T) {
@@ -138,7 +139,7 @@ func TestTimedSelectsDoNotCancelEachOther(t *testing.T) {
 	if state("expression") != "happy" || state("ring_animation") != "rainbow" {
 		t.Fatalf("chosen: expression %q, ring_animation %q", state("expression"), state("ring_animation"))
 	}
-	waitFor(t, "both selects back to off", func() bool {
+	testutil.Eventually(t, "both selects back to off", func() bool {
 		return state("expression") == animOff && state("ring_animation") == animOff
 	})
 	// a newer choice of the same select keeps it from the older one's "off"

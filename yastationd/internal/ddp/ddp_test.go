@@ -2,11 +2,11 @@ package ddp
 
 import (
 	"context"
-	"io"
-	"log/slog"
 	"net"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func packet(flags, typ, id byte, off uint32, data []byte) []byte {
@@ -75,7 +75,7 @@ func TestListen(t *testing.T) {
 	}
 	addr := pc.LocalAddr().String()
 	pc.Close()
-	go Listen(ctx, addr, 1, slog.New(slog.NewTextHandler(io.Discard, nil)), func(f Frame) { got <- f })
+	go Listen(ctx, addr, 1, testutil.Log(), func(f Frame) { got <- f })
 	time.Sleep(50 * time.Millisecond)
 	c, err := net.Dial("udp", addr)
 	if err != nil {

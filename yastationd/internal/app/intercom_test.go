@@ -1,53 +1,39 @@
 package app
 
 import (
-	"io"
-	"log/slog"
-	"net"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/config"
-	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/intercom"
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 	"github.com/celebeing/yastationd/yastationd/internal/wake"
 )
 
 // fakeAudio puts an aplay that swallows its input and an arecord that streams silence on PATH.
 func fakeAudio(t *testing.T) {
-	dir := t.TempDir()
-	for name, body := range map[string]string{
+	testutil.FakeBins(t, map[string]string{
 		"aplay":   "#!/bin/sh\nexec cat > /dev/null\n",
 		"arecord": "#!/bin/sh\nexec cat /dev/zero\n",
-	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	})
 }
 
 func testIntercomApp(t *testing.T, id, name string) *App {
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	cfg := config.Default()
-	cfg.DeviceID, cfg.DeviceName = id, name
-	cfg.Intercom, cfg.IntercomSecret, cfg.MQTTHost = true, "0123456789abcdef-test", "127.0.0.1"
-	cfg.WyomingPort = 0
-	cfg.AnnounceChime = false
-	cfg.IntercomRing = 2 * time.Second
-	cfg.IntercomPort = freeUDPPort(t)
-	a := &App{log: log,
-		ring:        &hw.Ring{}, // a ring to show on (nothing draws it here)
-		ringStack:   display.NewStack(func(time.Time) display.RingFrame { return display.Blank(12) }),
-		matrixStack: display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} }),
-		mixer:       hw.NewMixer("0"),
-		mic:         &hw.Mic{Device: "fake", Channels: 1, Rate: 16000, Log: log},
-		store:       newStateStore(filepath.Join(t.TempDir(), "state"), defaultState(128, 128, 128, false)),
-	}
-	a.conf.Store(&cfg)
+	a := newTestApp(t, withRing(12), // a ring to show on (nothing draws it here)
+		withState(filepath.Join(t.TempDir(), "state"), defaultState(128, 128, 128, false)),
+		withConfig(func(cfg *config.Config) {
+			cfg.DeviceID, cfg.DeviceName = id, name
+			cfg.Intercom, cfg.IntercomSecret, cfg.MQTTHost = true, "0123456789abcdef-test", "127.0.0.1"
+			cfg.WyomingPort = 0
+			cfg.AnnounceChime = false
+			cfg.IntercomRing = 2 * time.Second
+			cfg.IntercomPort = testutil.FreeUDPPort(t)
+		}))
+	a.mixer = hw.NewMixer("0")
+	a.mic = &hw.Mic{Device: "fake", Channels: 1, Rate: 16000, Log: a.log}
 	a.sat = &satellite{a: a}
 	a.ic = a.newIntercom()
 	return a
@@ -210,15 +196,6 @@ func TestIntercomVoiceScenario(t *testing.T) {
 	}
 }
 
-func freeUDPPort(t *testing.T) int {
-	c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close()
-	return c.LocalAddr().(*net.UDPAddr).Port
-}
-
 // A call whose playout cannot open ends by itself: the hang-up from inside the state handler must
 // not wait for that handler (it did: the call stayed "in call" for ever, and the next state
 // change hung).
@@ -238,13 +215,13 @@ func TestIntercomPlayoutFailureEndsTheCall(t *testing.T) {
 	link(bedroom, office)
 	office.sat.lastHeard.Store(time.Now().UnixNano())
 	office.cmdIntercomCall([]byte(`{"to":"bedroom"}`))
-	waitFor(t, "the call rings", func() bool { return bedroom.ic.m.Status().State == intercom.Ringing })
+	testutil.Eventually(t, "the call rings", func() bool { return bedroom.ic.m.Status().State == intercom.Ringing })
 	done := make(chan struct{})
 	go func() {
 		bedroom.onWakeEvent(wake.Event{Kind: "CMD", Phrase: "продолжи"}) // answers
 		close(done)
 	}()
-	waitFor(t, "both sides idle again", func() bool {
+	testutil.Eventually(t, "both sides idle again", func() bool {
 		return office.ic.m.Status().State == intercom.Idle && bedroom.ic.m.Status().State == intercom.Idle
 	})
 	select {
@@ -255,7 +232,7 @@ func TestIntercomPlayoutFailureEndsTheCall(t *testing.T) {
 	// the state handler is free: a new call gets through
 	office.sat.lastHeard.Store(time.Now().UnixNano())
 	office.cmdIntercomCall([]byte(`{"to":"bedroom"}`))
-	waitFor(t, "the next call rings", func() bool { return bedroom.ic.m.Status().State == intercom.Ringing })
+	testutil.Eventually(t, "the next call rings", func() bool { return bedroom.ic.m.Status().State == intercom.Ringing })
 	office.ic.m.Hangup("test")
 	bedroom.ic.m.Hangup("test")
 }

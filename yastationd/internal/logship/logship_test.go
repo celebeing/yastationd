@@ -5,20 +5,20 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
-	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func newTest(t *testing.T) (*Shipper, string) {
 	dir := t.TempDir()
 	s := &Shipper{Addr: "x", Host: "unit", Spool: filepath.Join(dir, "spool"), SpoolMax: 4096,
-		PosFile: filepath.Join(dir, "pos"), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		PosFile: filepath.Join(dir, "pos"), Log: testutil.Log(),
 		Sources: []Source{{Path: filepath.Join(dir, "d.log"), App: "yastationd"}, {Path: filepath.Join(dir, "messages"), App: "syslog"}}}
 	s.init()
 	return s, dir

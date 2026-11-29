@@ -2,13 +2,13 @@ package timesync
 
 import (
 	"errors"
-	"io"
-	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func TestTimestampRoundTrip(t *testing.T) {
@@ -114,7 +114,7 @@ func TestSyncOnceFallsThrough(t *testing.T) {
 	s := &Syncer{
 		Servers:  []string{"dead", "good"},
 		Root:     t.TempDir(),
-		Log:      slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log:      testutil.Log(),
 		OnChange: func(v bool) { changes = append(changes, v) },
 		query: func(srv string) (time.Duration, error) {
 			if srv == "dead" {
@@ -146,7 +146,7 @@ func TestCheckDaemon(t *testing.T) {
 	s := &Syncer{
 		Servers:      []string{"lan"},
 		Root:         t.TempDir(),
-		Log:          slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log:          testutil.Log(),
 		query:        func(string) (time.Duration, error) { return off, answer },
 		step:         func(o time.Duration) error { stepped = o; return nil },
 		kernelSynced: func() bool { return kernel },

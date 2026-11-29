@@ -3,12 +3,12 @@ package wyoming
 import (
 	"bufio"
 	"fmt"
-	"io"
-	"log/slog"
 	"net"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 type serverEvents struct {
@@ -23,7 +23,7 @@ func (h *serverEvents) OnDisconnect(c *Conn)     { h.disconnected <- c }
 
 func TestServerDeliversEventsAndClosesPeers(t *testing.T) {
 	h := &serverEvents{make(chan *Conn, 2), make(chan Event, 2), make(chan *Conn, 2)}
-	s := &Server{Handler: h, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Server{Handler: h, Log: testutil.Log()}
 	serve := make(chan error, 1)
 	go func() { serve <- s.Serve("127.0.0.1:0") }()
 

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -23,10 +22,7 @@ func newWebApp(t *testing.T) (*App, *httptest.Server) {
 	cfg, _ := config.Parse(strings.NewReader("device_id = t1\n")) // as the file below
 	cfg.File = filepath.Join(t.TempDir(), "yastationd.conf")
 	os.WriteFile(cfg.File, []byte("device_id = t1\n"), 0o600)
-	a := &App{log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		topics: mqtt.NewTopics("yastation", "homeassistant", "t1"),
-		store:  newStateStore("", defaultState(128, 128, 128, false))}
-	a.conf.Store(&cfg)
+	a := newTestApp(t, withTopics("t1"), withConfig(func(c *config.Config) { *c = cfg }))
 	a.builder = mqtt.NewBuilder(a.topics, mqtt.Device{Name: "t"})
 	a.hmon = health.New("", nil)
 	a.web.tokens.TTL = tokenTTL

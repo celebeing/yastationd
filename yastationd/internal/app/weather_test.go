@@ -1,8 +1,6 @@
 package app
 
 import (
-	"io"
-	"log/slog"
 	"slices"
 	"testing"
 	"time"
@@ -14,12 +12,9 @@ import (
 
 func weatherApp(t *testing.T, entity, tempEntity string) *App {
 	t.Helper()
-	a := &App{front: display.PixelFront{W: 21, H: 12}, log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		store: newStateStore("", defaultState(128, 128, 128, false))}
-	cfg := config.Default()
-	cfg.WeatherEntity, cfg.WeatherTempEntity = entity, tempEntity
-	a.conf.Store(&cfg)
-	return a
+	return newTestApp(t, withPixels(21, 12), withConfig(func(cfg *config.Config) {
+		cfg.WeatherEntity, cfg.WeatherTempEntity = entity, tempEntity
+	}))
 }
 
 // A weather entity: its state is the condition, its temperature attribute the temperature; a

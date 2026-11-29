@@ -4,12 +4,12 @@ import (
 	"bufio"
 	"context"
 	"encoding/binary"
-	"io"
-	"log/slog"
 	"net"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 type fakeBLE struct {
@@ -91,14 +91,14 @@ func (c *client) want(typ uint32) msg {
 // its services, a read, a write, a notification.
 func TestBluetoothProxySession(t *testing.T) {
 	ble := &fakeBLE{}
-	bt := &Bluetooth{BLE: ble, Limit: 3, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	bt := &Bluetooth{BLE: ble, Limit: 3, Log: testutil.Log()}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	addr := ln.Addr().String()
 	ln.Close()
-	s := &Server{Addr: addr, Components: []Component{bt}, Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	s := &Server{Addr: addr, Components: []Component{bt}, Log: testutil.Log(),
 		Info: func() DeviceInfo {
 			return DeviceInfo{Name: "station3", FriendlyName: "Station", MAC: "02:00:00:00:00:01", BluetoothMAC: "02:00:00:00:00:02",
 				ESPHomeVersion: "2026.10.0", ProjectName: "Yandex.Station 3", ProjectVersion: "v0", BluetoothFlags: bt.Flags()}
@@ -235,7 +235,7 @@ func TestSilentClientIsPingedNotDropped(t *testing.T) {
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
 	addr := ln.Addr().String()
 	ln.Close()
-	s := &Server{Addr: addr, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Info: func() DeviceInfo { return DeviceInfo{Name: "x"} },
+	s := &Server{Addr: addr, Log: testutil.Log(), Info: func() DeviceInfo { return DeviceInfo{Name: "x"} },
 		ReadIdle: 200 * time.Millisecond, PingWait: 200 * time.Millisecond}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

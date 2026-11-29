@@ -2,13 +2,13 @@ package wifisetup
 
 import (
 	"encoding/binary"
-	"io"
-	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 const sampleConf = `ctrl_interface=/var/run/wpa_supplicant
@@ -174,7 +174,7 @@ func replyOpts(t *testing.T, b []byte) (net.IP, map[byte][]byte) {
 
 func TestDHCPFlow(t *testing.T) {
 	ip := net.IPv4(10, 42, 0, 1)
-	s := newDHCPServer("wlan0", ip, "http://10.42.0.1/", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s := newDHCPServer("wlan0", ip, "http://10.42.0.1/", testutil.Log())
 	mac := net.HardwareAddr{2, 0, 0, 0, 0, 9}
 
 	offer, to := s.handle(dhcpRequestPacket(dhcpDiscover, mac))

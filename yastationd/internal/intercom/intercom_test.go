@@ -3,10 +3,11 @@ package intercom
 import (
 	"math"
 	"math/rand"
-	"net"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 const testSecret = "a-test-secret-of-some-length"
@@ -283,19 +284,10 @@ type pair struct {
 	policyB string
 }
 
-func freePort(t *testing.T) int {
-	c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close()
-	return c.LocalAddr().(*net.UDPAddr).Port
-}
-
 func newPair(t *testing.T, mod func(*Options)) *pair {
 	p := &pair{}
 	mk := func(id string, states *[]Status, peer **Manager) *Manager {
-		o := Options{ID: id, Name: "room " + id, Secret: testSecret, Port: freePort(t), JitterMs: 40,
+		o := Options{ID: id, Name: "room " + id, Secret: testSecret, Port: testutil.FreeUDPPort(t), JitterMs: 40,
 			RingTimeout: time.Second, MediaTimeout: time.Second,
 			LocalIP: func() string { return "127.0.0.1" },
 			Send: func(to string, b []byte) {

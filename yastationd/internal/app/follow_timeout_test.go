@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"io"
-	"log/slog"
 	"net"
 	"strings"
 	"testing"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 	"github.com/celebeing/yastationd/yastationd/internal/wyoming"
 )
 
@@ -52,7 +52,7 @@ func TestFollowListenDeadline(t *testing.T) {
 			defer resume()
 			s := &satellite{a: a}
 			h := &followTestHandler{satellite: s, connected: make(chan *wyoming.Conn, 1)}
-			server := &wyoming.Server{Handler: h, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+			server := &wyoming.Server{Handler: h, Log: testutil.Log()}
 			ln, err := net.Listen("tcp", "127.0.0.1:0")
 			if err != nil {
 				t.Fatal(err)

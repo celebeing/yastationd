@@ -2,8 +2,6 @@ package wifisetup
 
 import (
 	"encoding/json"
-	"io"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 const portalConf = `ctrl_interface=/var/run/wpa_supplicant
@@ -36,7 +36,7 @@ func portalMode(t *testing.T) (*Mode, string, http.Handler) {
 	if err := os.WriteFile(path, []byte(portalConf), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	m := New(Options{WPAConf: path, RunDir: filepath.Join(dir, "run"), DeviceName: "Station", Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	m := New(Options{WPAConf: path, RunDir: filepath.Join(dir, "run"), DeviceName: "Station", Log: testutil.Log()})
 	m.conf = path
 	if err := os.MkdirAll(m.o.RunDir, 0o700); err != nil {
 		t.Fatal(err)

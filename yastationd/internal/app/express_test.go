@@ -1,8 +1,6 @@
 package app
 
 import (
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,15 +13,10 @@ import (
 
 func newExpressApp(t *testing.T) *App {
 	t.Helper()
-	st := defaultState(128, 128, 128, false)
-	a := &App{
-		log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
-		ringStack:   display.NewStack(func(time.Time) display.RingFrame { return display.Blank(6) }),
-		matrixStack: display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} }),
-		matrix:      hw.NewMatrix(t.TempDir(), "clock{seg}{digit}", []string{"DH"}, "", ""),
-		store:       newStateStore(t.TempDir()+"/state.json", st),
-		front:       display.Seg7Front{Clips: &display.ClipLibrary{Dirs: []string{t.TempDir()}}},
-	}
+	a := newTestApp(t, withRingFrames(6),
+		withState(t.TempDir()+"/state.json", defaultState(128, 128, 128, false)),
+		withFront(display.Seg7Front{Clips: &display.ClipLibrary{Dirs: []string{t.TempDir()}}}))
+	a.matrix = hw.NewMatrix(t.TempDir(), "clock{seg}{digit}", []string{"DH"}, "", "")
 	return a
 }
 

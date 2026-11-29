@@ -1,12 +1,12 @@
 package voiceid
 
 import (
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 // fakeHost is a shell stand-in for `spotter-host voice`: it counts the bytes it is fed and answers
@@ -28,7 +28,7 @@ func TestHostProtocol(t *testing.T) {
 	if err := os.WriteFile(bin, []byte(fakeHost), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	h := &Host{Bin: bin, Dir: "/nowhere", Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &Host{Bin: bin, Dir: "/nowhere", Log: testutil.Log()}
 	u, err := h.Begin()
 	if err != nil {
 		t.Fatal(err)

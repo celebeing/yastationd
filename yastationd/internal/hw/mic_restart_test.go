@@ -1,13 +1,13 @@
 package hw
 
 import (
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 // A capture that ends on its own while someone is subscribed is reopened.
@@ -19,7 +19,7 @@ func TestMicRestartsEndedCapture(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
-	m := &Mic{Device: "x", Channels: 1, Rate: 16000, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	m := &Mic{Device: "x", Channels: 1, Rate: 16000, Log: testutil.Log()}
 	var blocks atomic.Int32
 	unsub := m.SubscribeRaw(func([]byte) { blocks.Add(1) })
 	deadline := time.Now().Add(micRestart*2 + 2*time.Second)
@@ -40,7 +40,7 @@ func TestMicSuspendFailureResumes(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
-	m := &Mic{Device: "x", Channels: 1, Rate: 16000, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	m := &Mic{Device: "x", Channels: 1, Rate: 16000, Log: testutil.Log()}
 	var blocks atomic.Int32
 	defer m.SubscribeRaw(func([]byte) { blocks.Add(1) })()
 	for deadline := time.Now().Add(time.Second); blocks.Load() == 0 && time.Now().Before(deadline); {

@@ -1,8 +1,6 @@
 package app
 
 import (
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +12,7 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/health"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 	"github.com/celebeing/yastationd/yastationd/internal/wyoming"
 )
 
@@ -35,41 +34,14 @@ const ringPx = 12
 
 func newRegressApp(t *testing.T) *regressApp {
 	t.Helper()
-	// The fake aplay of a sound started at the end of a test may write its line after the test
-	// returns: a directory of our own, removed with retries (t.TempDir fails the test on that).
-	bin, err := os.MkdirTemp("", "regress-bin")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		for i := 0; i < 40 && os.RemoveAll(bin) != nil; i++ {
-			time.Sleep(50 * time.Millisecond)
-		}
-	})
-	root := t.TempDir()
+	bin := testutil.BinDir(t) // a sound started at a test's end may log after the test returns
 	r := &regressApp{aplayLog: filepath.Join(bin, "aplay.log")}
-	for name, body := range map[string]string{
-		"aplay":  "#!/bin/sh\nfor a; do last=$a; done\necho \"$last\" >> " + r.aplayLog + "\nexec cat > /dev/null\n",
-		"amixer": "#!/bin/sh\nexit 0\n",
-	} {
-		os.WriteFile(filepath.Join(bin, name), []byte(body), 0o755)
-	}
+	testutil.FakeBin(t, bin, "aplay", "#!/bin/sh\nfor a; do last=$a; done\necho \"$last\" >> "+r.aplayLog+"\nexec cat > /dev/null\n")
+	testutil.FakeBin(t, bin, "amixer", "#!/bin/sh\nexit 0\n")
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
 
-	cfg := config.Default()
-	cfg.SysRoot = root
-	cfg.VolumeBeep, cfg.AnnounceChime = true, true
-	cfg.LEDHeldBrightness, cfg.LEDMomentBrightness, cfg.LEDAutoBrightness = 100, 100, false // the patterns at full scale
-	sounds := filepath.Join(root, "cfw/sounds")
-	os.MkdirAll(sounds, 0o755)
-	os.MkdirAll(filepath.Join(root, "tmp"), 0o755) // the once-per-boot markers
-	for _, s := range []string{"volume_sound", "notification_sound", "something_went_wrong", "no_power",
-		"calls_connected", "calls_ended", "calls_busy", "calls_ringing_incoming", "calls_ringing_outgoing"} {
-		os.WriteFile(filepath.Join(sounds, s+".wav"), wavFile(make([]byte, 3200), 16000), 0o644) // 0.1 s
-	}
 	// the semantic animations the status moments use, as files (seg7's own clips lack them)
-	clips := filepath.Join(root, "clips")
-	os.MkdirAll(clips, 0o755)
+	clips := t.TempDir()
 	wink, err := os.ReadFile("../display/clips/wink.scled")
 	if err != nil {
 		t.Fatal(err)
@@ -77,22 +49,22 @@ func newRegressApp(t *testing.T) *regressApp {
 	for _, n := range []string{"ringing", "setup", "sleep"} {
 		os.WriteFile(filepath.Join(clips, n+".scled"), wink, 0o644)
 	}
-	a := &App{log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		ring:        &hw.Ring{},
-		ringStack:   display.NewStack(func(time.Time) display.RingFrame { return display.Blank(ringPx) }),
-		matrixStack: display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} }),
-		front:       display.Seg7Front{Clips: &display.ClipLibrary{Dirs: []string{clips}}, Packs: &display.ClipLibrary{NoBuiltin: true}},
-		mixer:       hw.NewMixer("0"),
-		store:       newStateStore(filepath.Join(root, "state"), defaultState(128, 128, 128, false)),
-		hmon:        health.New("", nil),
-	}
+	a := newTestApp(t, withRing(ringPx), withCFW(),
+		withSounds("volume_sound", "notification_sound", "something_went_wrong", "no_power",
+			"calls_connected", "calls_ended", "calls_busy", "calls_ringing_incoming", "calls_ringing_outgoing"),
+		withFront(display.Seg7Front{Clips: &display.ClipLibrary{Dirs: []string{clips}}, Packs: &display.ClipLibrary{NoBuiltin: true}}),
+		withConfig(func(cfg *config.Config) {
+			cfg.VolumeBeep, cfg.AnnounceChime = true, true
+			fullRings(cfg)                                        // the patterns at full scale
+			os.MkdirAll(filepath.Join(cfg.SysRoot, "tmp"), 0o755) // the once-per-boot markers
+		}))
+	a.store = newStateStore(filepath.Join(a.cfg().SysRoot, "state"), defaultState(128, 128, 128, false))
+	a.mixer, a.hmon = hw.NewMixer("0"), health.New("", nil)
 	a.player = &hw.Player{Device: "default", OnState: func(p bool) {
 		if p {
 			r.plays.Add(1)
 		}
 	}}
-	a.prof.Platform.CFWRoot = "/cfw"
-	a.conf.Store(&cfg)
 	a.sat = &satellite{a: a}
 	r.App = a
 	return r

@@ -2,8 +2,6 @@ package mqtt
 
 import (
 	"errors"
-	"io"
-	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -11,6 +9,8 @@ import (
 	"time"
 
 	paho "github.com/eclipse/paho.mqtt.golang"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 type recordedPublish struct {
@@ -122,7 +122,7 @@ func testClient(c *fakeClient) *Client {
 	return &Client{
 		c:      c,
 		topics: NewTopics("yastation", "homeassistant", "kitchen"),
-		log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+		log:    testutil.Log(),
 	}
 }
 
@@ -205,7 +205,7 @@ func TestNewWiresConnectionCallbacks(t *testing.T) {
 	c := New(Options{
 		Host: "broker", Port: 1883, ClientID: "kitchen", User: "user", Pass: "pass",
 		Topics:    NewTopics("yastation", "homeassistant", "kitchen"),
-		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log:       testutil.Log(),
 		OnBroker:  func(up bool) { callbacks = append(callbacks, map[bool]string{true: "up", false: "down"}[up]) },
 		OnConnect: func() { callbacks = append(callbacks, "connect") },
 	})

@@ -3,12 +3,12 @@ package esphome
 import (
 	"bufio"
 	"context"
-	"io"
-	"log/slog"
 	"net"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 // Home Assistant subscribes, the speaker names its entities, HA pushes their values; values for
@@ -25,7 +25,7 @@ func TestHAStates(t *testing.T) {
 			mu.Unlock()
 		},
 		OnLink: func(up bool) { links <- up },
-		Log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log:    testutil.Log(),
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

@@ -1,13 +1,13 @@
 package wake
 
 import (
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
 func fakeHost(t *testing.T, ready string) string {
@@ -25,7 +25,7 @@ func fakeHost(t *testing.T, ready string) string {
 }
 
 func runFake(t *testing.T, ready string) *Spotter {
-	s := &Spotter{Bin: fakeHost(t, ready), Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Spotter{Bin: fakeHost(t, ready), Log: testutil.Log()}
 	stop := make(chan struct{})
 	go s.Run(stop)
 	t.Cleanup(func() { close(stop) })
