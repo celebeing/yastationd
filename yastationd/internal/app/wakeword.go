@@ -87,8 +87,7 @@ func (a *App) onWakeEvent(ev wake.Event) {
 			// A run-pipeline now would wedge HA's satellite; see interruptForWake.
 			if a.cfg().WakeWhileWaiting == "interrupt" {
 				a.log.Info("wake: interrupting the pending reply", "phrase", ev.Phrase)
-				a.publishButton("wake_word")
-				a.sat.interruptForWake(ev)
+				a.interruptWithWake(a.holdWake(ev))
 			} else {
 				a.log.Info("wake: ignored, HA is still answering the previous request")
 				a.hook("wake_busy")
@@ -127,10 +126,33 @@ func (a *App) onWakeEvent(ev wake.Event) {
 }
 
 // startWake starts the session for a wake word ev; startWakeWith with the speech held meanwhile.
-func (a *App) startWake(ev wake.Event) {
+func (a *App) startWake(ev wake.Event) { a.startWakeWith(a.holdWake(ev)) }
+
+// holdWake starts keeping the speech after the wake word ev, and its voiceprint when voice ID is on.
+func (a *App) holdWake(ev wake.Event) *heldWake {
 	h := &heldWake{take: a.voiceTakeAt(&ev, srcWake)}
 	h.unsub = a.wakeAudio(&ev, h.add)
-	a.startWakeWith(h)
+	return h
+}
+
+// interruptWithWake: a wake word while a reply is pending cuts the reply and starts a new
+// session (satellite.interruptForWake), through voice ID's check like any wake word: a guest's
+// leaves the pending reply alone.
+func (a *App) interruptWithWake(held *heldWake) {
+	held.ignored = func() {
+		if a.sat.awaitingReply() {
+			a.sat.voiceStage("thinking") // the reply is still coming: the gate's indication took its place
+		}
+	}
+	a.voiceGate(held, func() {
+		if !a.sat.awaitingReply() { // answered or given up while the voice was checked
+			held.drop()
+			a.log.Info("wake: the reply is no longer pending, nothing to interrupt")
+			return
+		}
+		a.publishButton("wake_word")
+		a.sat.interruptForWake(held)
+	})
 }
 
 // startWakeWith starts the wake word's session, through voice ID's check when guests are ignored.

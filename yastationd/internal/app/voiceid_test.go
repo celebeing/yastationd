@@ -214,3 +214,43 @@ func TestVoiceEventsWaitForTheStore(t *testing.T) {
 		t.Fatalf("spool %d", n)
 	}
 }
+
+// A wake word that interrupts a pending reply (wake_while_waiting = interrupt) goes through the
+// same check: a guest's leaves the reply alone, the household's cuts it.
+func TestInterruptingWakeIsGated(t *testing.T) {
+	for _, tc := range []struct {
+		name, emb  string
+		interrupts bool
+	}{
+		{"the household interrupts", "0.9 0.1 0", true},
+		{"a guest does not", "0 1 0", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := voiceTestApp(t, tc.emb)
+			a.cfg().VoiceHold = 0
+			a.store.update(func(s *persistState) { s.VoiceIgnoreGuests = true })
+			a.sat.setAwaiting(true)
+			a.interruptWithWake(gateTake(t, a))
+			held := func() bool {
+				a.sat.mu.Lock()
+				defer a.sat.mu.Unlock()
+				return a.sat.held != nil
+			}
+			if tc.interrupts {
+				waitFor(t, "the interrupt", held)
+				if a.sat.awaitingReply() {
+					t.Error("interrupted, and the reply is still awaited")
+				}
+				a.sat.mu.Lock()
+				a.sat.held.timer.Stop()
+				a.sat.mu.Unlock()
+				return
+			}
+			waitFor(t, "the guest's moment", func() bool { return a.states.snapshot()["voice"].value == "guest" })
+			time.Sleep(50 * time.Millisecond)
+			if held() || !a.sat.awaitingReply() {
+				t.Fatal("a guest's wake word interrupted the pending reply")
+			}
+		})
+	}
+}

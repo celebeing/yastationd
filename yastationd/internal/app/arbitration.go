@@ -92,8 +92,7 @@ func (a *App) arbitrateWake(ev wake.Event) {
 		return
 	}
 	mine := arbClaim{ID: a.cfg().DeviceID, Level: round1(level + a.splOffset()), At: time.Now().UnixMilli()}
-	r := &arbRound{mine: mine, at: time.Now(), held: &heldWake{take: a.voiceTakeAt(&ev, srcWake)}}
-	r.held.unsub = a.wakeAudio(&ev, r.held.add)
+	r := &arbRound{mine: mine, at: time.Now(), held: a.holdWake(ev)}
 	if b, err := json.Marshal(mine); err == nil {
 		a.publishEvent(a.topics.Arbitration(), string(b))
 	}

@@ -81,6 +81,8 @@ that is not one of the household never reaches HA; the `voice_guest` moment show
 heard and ignored on purpose (a moment like the others: the owner picks its picture; by default the
 `angry` expression). It does nothing until someone is
 marked as the household. The settings (Configuration → Voice → Voice ID):
+A wake word that interrupts a pending reply (`wake_while_waiting = interrupt`,
+[voice-slow-replies.md](voice-slow-replies.md)) is judged the same way: a guest's leaves the reply alone.
 
 | Key | Default | |
 |---|---|---|

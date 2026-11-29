@@ -24,6 +24,8 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   trial then "rolled back" to the config that had failed. The backup now stays until the trial ends.
 - When the voice front-end or the music player crashes, the log now has the last lines it wrote
   (they were thrown away); a race at start that could drop the first microphone frames is gone.
+- Voice ID: with "Ignore guests" on, a guest's wake word during a pending reply still cut the
+  reply and went to Home Assistant; it is now judged like any other request.
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Development**

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
-	"github.com/celebeing/yastationd/yastationd/internal/wake"
 	"github.com/celebeing/yastationd/yastationd/internal/wyoming"
 )
 
@@ -58,6 +57,8 @@ type heldWake struct {
 	unsub func()
 	timer *time.Timer
 	take  *voiceTake // the voiceprint of the wake word's voice (voice ID; nil when off)
+	// ignored is called when voice ID drops the request as a guest's (voiceGate); nil = nothing.
+	ignored func()
 }
 
 // drop gives up on the held speech: no session will take it.
@@ -286,14 +287,12 @@ func (s *satellite) cancelReply(why string) {
 // interruptForWake: a wake word while a reply is pending. Buffer the speech, drop the
 // connection (a new run on it would wedge HA's satellite), and start the session as soon as HA
 // is back (OnEvent run-satellite calls resumeHeldWake).
-func (s *satellite) interruptForWake(ev wake.Event) {
+func (s *satellite) interruptForWake(h *heldWake) {
 	a := s.a
-	h := &heldWake{}
-	h.unsub = a.wakeAudio(&ev, h.add)
 	s.mu.Lock()
 	if s.held != nil {
 		s.mu.Unlock()
-		h.unsub()
+		h.drop()
 		return
 	}
 	s.held = h
@@ -306,7 +305,7 @@ func (s *satellite) interruptForWake(ev wake.Event) {
 		}
 		s.mu.Unlock()
 		if mine {
-			h.unsub()
+			h.drop()
 			a.log.Warn("voice: HA did not come back after the interrupt")
 			a.hook("voice_error")
 		}

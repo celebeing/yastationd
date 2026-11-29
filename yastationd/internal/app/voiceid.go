@@ -287,6 +287,9 @@ func (a *App) voiceGate(held *heldWake, start func()) {
 			a.unexpress("voice")
 			a.hook("voice_guest")
 			a.voiceSend(t, v, true)
+			if held.ignored != nil {
+				held.ignored()
+			}
 			return
 		}
 		start()
