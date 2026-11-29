@@ -94,11 +94,11 @@ func textCells(s string) int {
 	return n
 }
 
-// Marquee returns a render func that shows s statically if it fits, else scrolls it by one
-// character every step, padded with blanks, looping until the layer's TTL ends it.
 // marqueeLead: the running line starts this many cells in, from the display's middle.
 const marqueeLead = 2
 
+// Marquee returns a render func that shows s statically if it fits, else scrolls it by one
+// character every step, padded with blanks, looping until the layer's TTL ends it.
 func Marquee(s string, step time.Duration, brightness func() int) RenderFunc[MatrixFrame] {
 	if textCells(s) <= hw.Digits {
 		return func(time.Time, MatrixFrame) (MatrixFrame, bool) { return Text(s, brightness()), false }
@@ -202,7 +202,7 @@ type Seg7Smoother struct {
 	last    time.Time
 	top     Top
 	known   bool
-	trans   time.Duration // a layer transition in progress, until transEnd
+	trans   time.Duration // a layer transition in progress, until transTo
 	transTo time.Time
 }
 

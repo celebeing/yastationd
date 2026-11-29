@@ -124,12 +124,9 @@ type Player struct {
 	blips  map[string]context.CancelFunc // the blip playing on each channel
 }
 
-// Blip plays a short sound beside whatever is playing (dmix mixes them), without touching the
-// playback state: no OnState, and Play/Stream/Stop don't cut it. A new Blip cuts the previous one,
-// so a burst of key presses gives one tick each instead of a pile-up.
-func (p *Player) Blip(path string) error { return p.BlipOn("", path) }
-
-// BlipOn is Blip on its own channel: a new blip cuts the previous one of the same channel only.
+// BlipOn plays a short sound beside whatever is playing (dmix mixes them), without touching the
+// playback state: no OnState, and Play/Stream/Stop don't cut it. A new blip cuts the previous one
+// of the same channel only, so a burst of key presses gives one tick each instead of a pile-up.
 func (p *Player) BlipOn(channel, path string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	p.mu.Lock()
@@ -149,9 +146,6 @@ func (p *Player) BlipOn(channel, path string) error {
 	go func() { cmd.Wait(); cancel() }()
 	return nil
 }
-
-// StopBlip cuts the current blip of the default channel, if any.
-func (p *Player) StopBlip() { p.StopBlipOn("") }
 
 // StopBlipOn cuts the blip playing on channel, if any.
 func (p *Player) StopBlipOn(channel string) {

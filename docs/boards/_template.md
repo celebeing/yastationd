@@ -12,7 +12,7 @@ Profile: `yastationd/internal/board/profiles/<codename>.conf` · Survey: `dumps/
 
 ## LED ring
 - backend (per-pixel sysfs / framebuffer / other), pixel count, LED name pattern, colour order, default trigger:
-- verified with `ringdemo`: _yes/no_
+- verified on the unit (every effect from the web app's LED tab): _yes/no_
 
 ## Front display
 - kind (7-segment N digits / dot matrix WxH / none), LED names:

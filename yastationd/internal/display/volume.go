@@ -85,7 +85,7 @@ func (v *pixelVolume) Set(pct, edge int) {
 	}
 }
 
-// volumeFace draws n over the bar at level (0..100).
+// face draws n over the bar at level (0..100).
 func (v *pixelVolume) face(n int, level float64) canvas {
 	c := newCanvas(v.w, v.h)
 	// Right-aligned in a fixed three-digit place: the units stay put, 95 -> 100 shifts nothing,

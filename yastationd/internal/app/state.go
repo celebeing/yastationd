@@ -33,7 +33,7 @@ type persistState struct {
 	AmbilightFxBright int  `json:"ambilight_fx_bright"`
 	// The music effect drawn from the spectrum while music plays (musicFxNames).
 	AmbilightFxEffect string `json:"ambilight_fx_effect"`
-	Mode              string `json:"mode"` // clock|off|message
+	Mode              string `json:"mode"` // the display mode: clock, clock_date, clock_analog, clock_weather, off, message (video is never persisted)
 	Message           string `json:"message"`
 	TextSecs          int    `json:"text_secs"`    // show_text duration
 	AnimSecs          int    `json:"anim_secs"`    // ring_animation duration

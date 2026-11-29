@@ -14,8 +14,6 @@ top-level [README](../README.md) is the feature list, [CHANGELOG](../CHANGELOG.m
 
 ```
 cmd/yastationd        main: flags, config, signal handling, tzdata embed
-cmd/ringdemo          dev tool: real ring effects (make build-ringdemo / make stage-ringdemo; stop yastationd first)
-cmd/fbleddemo         dev tool: front-screen `-clock`/`-uwu` smoke modes (make build-fbleddemo / make stage-fbleddemo; stop yastationd first)
 cmd/packtool          host tool: zip a pack directory and check it as a speaker would (make pack PACK=<dir>; docs/asset-packs.md)
 internal/board        board profiles: hardware, CFW root, helper architecture, device-tree detection
 internal/config       <cfw>/yastationd.conf parser (<cfw> = /bkupgrade/cfw on bergamot/orion, /data/cfw on pickle)
@@ -87,10 +85,6 @@ placeholders, and install it as `/bkupgrade/cfw/yastationd.conf`.
 ```
 make platform-info   # show selected platform, CFW root and native helper architecture
 make stage-tmp       # throwaway yastationd in /tmp for manual testing (gone on reboot)
-make build-ringdemo  # -> build/ringdemo (ring dev tool; not part of stage/deploy)
-make stage-ringdemo  # throwaway ringdemo in /tmp — cycles the ring effects on the real LEDs
-make build-fbleddemo # -> build/fbleddemo (front-screen dev tool; not part of stage/deploy)
-make stage-fbleddemo # throwaway fbleddemo in /tmp — shows the clock or UwU
 make stage           # first install: binary + init hook copy -> $(DEVICE):$(DESTDIR), no autostart
 make install-initd   # copy the init hook into /etc/init.d (remounts / rw then ro)
 make sounds          # decode the vendor voice lines into $(DESTDIR)/sounds/*.wav
@@ -258,7 +252,7 @@ findings: [`../docs/music-sendspin.md`](../docs/music-sendspin.md).
    `auto_brightness_curve` is in lux (default `0.7:<min>, 9:128, 150:255`).
 6. **Demo / self-test mode** (future): triggerable from HA and after first setup — cycles ring
    effects and matrix, plays test sounds, reacts distinctly to each button, so every function can be
-   checked end-to-end. `cmd/ringdemo` is the seed of it.
+   checked end-to-end.
 7. **Wi-Fi sluggish after reboot (noted 2026-10-22, not investigated):** ping to the speaker jumped
    6–220 ms and a 6 MB ssh upload took minutes (it took seconds before the reboot); signal -54 dBm,
    CPU 76 % idle. Suspect the wifi chip's power save re-enabled at boot. Only look into it if it

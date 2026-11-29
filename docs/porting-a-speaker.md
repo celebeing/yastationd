@@ -136,10 +136,10 @@ then fold them into the profile.
 | `lux.calibration` | a lux meter next to a unit, [sensor-calibration.md](sensor-calibration.md) | `reading:lux` points: the board's base light calibration (a unit may override with `lux_calibration`) |
 | `mic.spl_offset` | a sound level meter next to a unit (the firmware's `quasar.cfg` `spl.splCalibShift` is a hint, not a value to copy: its dBFS need not be ours) | dBFS → dB SPL for the room sound sensors |
 
-Verify in this order (each step depends on the previous one): display
-(`cmd/fbleddemo -clock` or `-uwu`, when framebuffer-backed), ring
-(`cmd/ringdemo -board <codename>`), keys (the daemon log at `log_level = debug`), audio out,
-volume mapping, mic levels, then the wake word.
+Verify in this order (each step depends on the previous one), with the daemon running on the
+profile: the display (the clock comes up by itself; a text and the animations from the web app's
+LED tab, [led-preview.md](led-preview.md)), the ring (every effect from the same tab, or HA's ring light), keys
+(the daemon log at `log_level = debug`), audio out, volume mapping, mic levels, then the wake word.
 
 Code paths that are profile-agnostic but have bitten new boards:
 - **LEDs appearing late.** pickle's ring bus is handed from a co-processor to Linux by a late init

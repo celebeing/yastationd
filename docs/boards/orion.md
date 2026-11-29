@@ -8,7 +8,7 @@ in `dumps/orion/usr_lib/`, on-device audio checks in `dumps/orion/research/`), a
 and not committed.
 
 Status: playback, volume, mic capture, circular hardware controls, LED ring and the 21×12
-front-screen daemon backend **verified on device 2026-10-23/24**. Both `fbleddemo -uwu`
+front-screen daemon backend **verified on device 2026-10-23/24**. Both a test picture (the dev tool `fbleddemo`, since removed)
 and the production clock renderer remain stable with no flashing; the clock advances normally.
 **Installed on the user's unit 2026-10-26 (initial support, v0.8.0):** the voice pipeline with
 the stock «Алиса» model and its NPU verifier, the rear ambilight entity, and the screen playing
@@ -435,7 +435,7 @@ Three surfaces, every LED a Linux LED class device each mirrored by a framebuffe
   `display.Seg7ToPixels` converts the board-independent `MatrixFrame` to a 3×5 pixel
   font doubled vertically (3×10 per digit), so clock, countdown, message text, marquee,
   brightness and overlays keep their existing semantics. On shutdown: blank → `Flush`
-  so the stale frame does not remain. `fbleddemo -clock` verified that exact renderer
+  so the stale frame does not remain. The dev tool `fbleddemo -clock` (since removed) verified that exact renderer
   and cadence on glass: correct orientation, stable image, live clock updates; `-uwu`
   remains the lower-level framebuffer diagnostic.
 - **Screen animations (2026-10-25, blind):** the daemon's `PixelFront` resolves every

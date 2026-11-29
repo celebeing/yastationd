@@ -51,7 +51,7 @@ type App struct {
 	// the daemon runs (applyConfig), so read it through cfg() at the point of use.
 	conf      atomic.Pointer[config.Config]
 	weather   weatherState // the weather for the clock_weather display mode (weather.go)
-	follow    stripFollow  // the ring layer the rear strip follows (warninglight.go)
+	follow    stripFollow  // the ring layer the rear strip follows (stripfollow.go)
 	confMu    sync.Mutex   // serialises writers of the config file
 	shared    shared       // the items shared with the other speakers (sync.go)
 	forgetBus retainedBus  // tests: the broker for forgetting a speaker (forget.go); nil = a.mqtt

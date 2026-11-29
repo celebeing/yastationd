@@ -76,7 +76,7 @@ func (h *heldWake) add(pcm []byte) {
 		h.sink(pcm)
 		return
 	}
-	if len(h.buf) < 1000 { // ~30 s of 32 ms chunks: far beyond reconnectWait
+	if len(h.buf) < 1000 { // about 20 s of the VQE's 20 ms reads: far beyond reconnectWait
 		h.buf = append(h.buf, append([]byte(nil), pcm...))
 	}
 }

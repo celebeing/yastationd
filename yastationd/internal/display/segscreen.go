@@ -2,20 +2,19 @@ package display
 
 import "github.com/celebeing/yastationd/yastationd/internal/hw"
 
-// MatrixFrame is a board-independent 4-digit 7-seg picture. On orion the same frame is
-// rendered as pixels: every source glyph row is doubled vertically, filling 10 of the
-// panel's 12 rows while preserving the compact 3-px digits needed to fit four digits,
-// gaps and colon across 21 columns. Text/marquee/countdown therefore reuse the existing
-// stack unchanged.
+// A 7-segment picture (MatrixFrame) drawn on a pixel screen: every source glyph row is doubled
+// vertically, filling 10 of orion's 12 rows while keeping the compact 3-px digits that fit four
+// digits, gaps and colon across 21 columns. It is the fallback of a scene with no pixel drawing
+// of its own (a screen too small for the pixel fonts; hand-made seg7 frames from display/cmd):
+// the clock, text, numbers and countdowns have their own (pixelclock.go, pixeltext.go).
 const (
 	screenFontW  = 3 // digit cell width
 	screenFontH  = 5 // source glyph rows
 	screenScaleY = 2 // fill 10 of orion's 12 physical rows
 )
 
-// segBlocks maps a 7-seg frame to pixel blocks: every segment becomes a 2x3 block of lit
-// pixels inside its cell (A top, G middle, D bottom as full rows; B/C, F/E as side
-// columns), giving solid, readable digits rather than wireframes.
+// segBlocks maps a 7-seg frame to pixel blocks: every segment becomes a run of lit pixels inside
+// its cell (A top, G middle, D bottom as rows 3 wide; B/C, F/E as side columns), giving solid, readable digits rather than wireframes.
 var segBlocks = [7][screenFontH][screenFontW]bool{}
 
 func init() {

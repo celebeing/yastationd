@@ -133,7 +133,7 @@ func hourMinute(t time.Time) string {
 	return strconv.Itoa(t.Hour()) + ":" + twoDigits(t.Minute())
 }
 
-// pixelClock draws one picture of a clock face for the time t.
+// faceFunc draws one picture of a clock face for the time t.
 type faceFunc func(c canvas, t time.Time)
 
 // fadeClock draws face for now; in the first clockFade of a minute it cross-fades from the

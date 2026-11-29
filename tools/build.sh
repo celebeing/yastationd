@@ -21,8 +21,8 @@
 #   golden:<dir>:<p>  a golden restore image   <dir>/golden.img  (from what tools/golden.sh pulled into <dir>)
 #   docs-check        every relative link in the Markdown resolves (tools/check-docs.sh; no container)
 #   make:<target>     a yastationd make target that needs ffmpeg/zstd/Go (the one-off install
-#                     conversions: sounds-convert, clips-convert, video-convert-in, build-ringdemo,
-#                     build-fbleddemo), run in the tools image; MAKE_VARS="K=V ..." are passed to it
+#                     conversions: sounds-convert, clips-convert, video-convert-in), run in the
+#                     tools image; MAKE_VARS="K=V ..." are passed to it
 #
 # The host needs only docker, sh, git (and ssh for the speakers): every toolchain is in an image.
 #   sendspin, spotter both arches; all = web yastationd hostapd dropbear sendspin spotter

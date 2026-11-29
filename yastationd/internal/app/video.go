@@ -198,7 +198,7 @@ func (a *App) displayMode() string {
 }
 
 // modeOffered: the clock faces only some screens can draw (clock_date, clock_analog), or that
-// need what this speaker lacks (clock_weather: a weather topic); every other mode is offered.
+// need what this speaker lacks (clock_weather: a weather entity set, docs/guides/weather-on-display.md); every other mode is offered.
 func (a *App) modeOffered(m string) bool {
 	switch m {
 	case "clock_date":

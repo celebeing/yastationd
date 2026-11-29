@@ -93,7 +93,7 @@ func (a *App) onDDPFrame(f ddp.Frame) {
 	}
 }
 
-// ambilightShown is what the strip shows at now: a warning light on the ring (warninglight.go), else a fresh DDP frame as sent (a sender takes the
+// ambilightShown is what the strip shows at now: a warning light on the ring (stripfollow.go), else a fresh DDP frame as sent (a sender takes the
 // strip over: no switch, no brightness of ours), else the music effect at the effects'
 // brightness while music plays and effects are on, else the HA light state.
 func (a *App) ambilightShown(now time.Time) []hw.RGBW {

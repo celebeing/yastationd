@@ -17,8 +17,8 @@ import (
 
 // Mic owns the mic-array capture: one arecord on the interleaved capture device (bergamot and
 // pickle open the exclusive raw device; orion the stock 96 kHz "mroute" plug, at its native rate),
-// picking one channel and decimating Rate -> 16 kHz mono S16 for the consumers (Wyoming
-// streaming now, the wake-word spotter later). arecord runs only while at least one consumer
+// picking one channel and decimating Rate -> 16 kHz mono S16 for the consumers (the
+// wake-word spotter, the room sound sensors, Wyoming streaming without a VQE). arecord runs only while at least one consumer
 // is subscribed; if it dies on its own meanwhile, it is restarted (micRestart later), since
 // the wake word subscribes once for the daemon's life.
 type Mic struct {

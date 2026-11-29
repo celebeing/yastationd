@@ -23,13 +23,12 @@ type Host struct {
 	Env []string // LD_LIBRARY_PATH=…
 	Log *slog.Logger
 
-	mu    sync.Mutex
-	proc  *exec.Cmd
-	reqs  chan hostReq
-	tag   string // the model's compatibility tag (READY)
-	gen   int    // utterances begun; only the latest one feeds and asks
-	dead  chan struct{}
-	start time.Time
+	mu   sync.Mutex
+	proc *exec.Cmd
+	reqs chan hostReq
+	tag  string // the model's compatibility tag (READY)
+	gen  int    // utterances begun; only the latest one feeds and asks
+	dead chan struct{}
 }
 
 type hostReq struct {
@@ -45,7 +44,7 @@ type Print struct {
 	Err  error
 }
 
-// hostQueue bounds the audio waiting for the child (~10 s of 32 ms chunks); past it audio is
+// hostQueue bounds the audio waiting for the child (about 6 s of the VQE's 20 ms reads); past it audio is
 // dropped rather than stalling the caller.
 const hostQueue = 300
 
@@ -98,7 +97,7 @@ func (h *Host) ensure() error {
 		cmd.Wait()
 		return errors.New("voice host: no READY in 10 s")
 	}
-	h.proc, h.reqs, h.dead, h.start = cmd, make(chan hostReq, hostQueue), make(chan struct{}), time.Now()
+	h.proc, h.reqs, h.dead = cmd, make(chan hostReq, hostQueue), make(chan struct{})
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
 	go h.serve(cmd, stdin, out, h.reqs, h.dead, exited)

@@ -57,16 +57,6 @@ type View struct {
 	Devices   []Device `json:"devices"`
 }
 
-type Controller interface {
-	View() View
-	Pair() error
-	Confirm() error
-	Cancel()
-	Disconnect(string) error
-	Forget(string) error
-	Close()
-}
-
 type Manager struct {
 	mu   sync.Mutex
 	conn *dbus.Conn

@@ -51,7 +51,7 @@ tools/build.sh make:sounds-convert        # a yastationd make target in the tool
 | `packtool` | `yastationd/build/packtool` (for the building host, not the speakers: the asset-pack checker) |
 | `docs-check` | nothing: checks that every relative link in the repo's Markdown resolves (`tools/check-docs.sh`, sh and git on the host, no container) |
 | `hosttool:<cmd>` | `yastationd/build/<cmd>`: a tool of `cmd/` built for this host (`ledsim`, `demoreel`, `clipconv`, …) |
-| `make:<target>` | a `yastationd` make target run in `yastation-tools` with `IN_BUILDER=1`: `sounds-convert`, `clips-convert`, `video-convert-in`, `build-ringdemo`, `build-fbleddemo` (`MAKE_VARS="K=V"` passes variables) |
+| `make:<target>` | a `yastationd` make target run in `yastation-tools` with `IN_BUILDER=1`: `sounds-convert`, `clips-convert`, `video-convert-in` (`MAKE_VARS="K=V"` passes variables) |
 
 - Each target is a `docker run` of its image with the repo mounted **at its own path** (so the
   CMake caches of `sendspin-host` stay valid in and out of the container), as the calling user.
@@ -152,7 +152,6 @@ ssh.
 | `make clips` | zstd, Go (`cmd/clipconv`) | fetch over ssh, `make:clips-convert`, upload |
 | `make video` / `video-convert` | Go, ffmpeg (`cmd/videoconv`) | `make:video-convert-in` (the video is copied into `build/media/` first) |
 | `make pack` | Go (`cmd/packtool`) | `tools/build.sh packtool`, then the static binary on the host |
-| `make stage-ringdemo` / `stage-fbleddemo` | Go | `make:build-ringdemo` / `make:build-fbleddemo`, then ssh |
 | `make vqe-models`, `deploy-egress`, `ota-block`, `deploy` | — | ssh only (`deploy` = `tools/deploy.sh`) |
 | `tools/fetch-vendor.sh`, `tools/board-survey.sh`, `tools/orion-*.sh`, `tools/capture-raw.sh`, `tools/backup-unit.sh`, `tools/restore-unit.sh` | — | ssh, tar, gzip, sha256sum only |
 | ledsim, demoreel, sweep-analyze | Go | `tools/build.sh hosttool:<cmd>`, then the binary (`tools/analyze-sweeps.sh` does both) |

@@ -228,9 +228,10 @@ func uniqueSorted(names []string) []string {
 }
 
 // PixelFront is a dot-matrix screen. Its animations are the firmware's own screen patterns; the
-// clock is drawn natively (pixelclock.go). Scenes it has no drawing for yet (text, numbers,
-// countdowns, the setup face) come from the embedded Seg7Front and are drawn by Seg7ToPixels:
-// override a method here to give a scene a proper pixel drawing.
+// clock faces, text, numbers and countdowns are drawn natively (pixelclock.go, pixeltext.go…).
+// A scene with no pixel drawing (the setup face, any scene on a screen too small for the pixel
+// fonts) comes from the embedded Seg7Front and is drawn by Seg7ToPixels: override a method here
+// to give a scene a proper pixel drawing.
 type PixelFront struct {
 	Seg7Front
 	W, H     int

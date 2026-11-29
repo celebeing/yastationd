@@ -5,8 +5,6 @@
 BIN      := yastationd
 OUT      := build/$(BIN)
 PKG      := ./cmd/yastationd
-RINGDEMOBIN := build/ringdemo
-FBLEDDEMOBIN := build/fbleddemo
 # Device address, SSH key and platform come from local.mk (gitignored; see local.mk.example).
 -include local.mk
 DEVICE   ?= root@yastation.local
@@ -28,7 +26,7 @@ VERSION  := $(shell git describe --tags --match 'v*' --dirty --always 2>/dev/nul
 GOFLAGS  := -trimpath -ldflags="-s -w -X github.com/celebeing/yastationd/yastationd/internal/version.Version=$(VERSION)"
 GOENV    := CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7
 
-.PHONY: web webui-dist all platform-info build build-ringdemo build-fbleddemo test vet clean stage stage-tmp stage-ringdemo stage-fbleddemo redeploy-tmp install-initd sounds sounds-convert vqe-models voice-models deploy clips clips-convert deploy-egress ota-block video video-convert video-convert-in pack host-build
+.PHONY: web webui-dist all platform-info build test vet clean stage stage-tmp redeploy-tmp install-initd sounds sounds-convert vqe-models voice-models deploy clips clips-convert deploy-egress ota-block video video-convert video-convert-in pack host-build
 
 # The host needs only docker, sh, git and ssh (docs/building.md, "What the host needs"): the targets a
 # user runs do their Go/ffmpeg/zstd work through ../tools/build.sh, in the pinned images. Inside an
@@ -86,26 +84,6 @@ stage: host-build
 	$(SSH) 'cat > $(DESTDIR)/init.d/supervise.sh.new && mv $(DESTDIR)/init.d/supervise.sh.new $(DESTDIR)/init.d/supervise.sh' < init.d/supervise.sh
 	$(SSH) 'cat > $(DESTDIR)/bin/diag.sh.new && chmod 755 $(DESTDIR)/bin/diag.sh.new && mv $(DESTDIR)/bin/diag.sh.new $(DESTDIR)/bin/diag.sh' < scripts/diag.sh
 	@echo "staged to $(DEVICE):$(DESTDIR) — not yet autostarted (see install-initd)"
-
-# LED dev tools are not part of deploy/stage. Build and ship them to /tmp on demand for
-# on-device verification; stop yastationd first so two processes do not write the same LEDs.
-build-ringdemo:
-	$(GOENV) go build $(GOFLAGS) -o $(RINGDEMOBIN) ./cmd/ringdemo
-	@file $(RINGDEMOBIN)
-
-stage-ringdemo:
-	$(BUILDSH) make:build-ringdemo
-	$(SSH) 'cat > /tmp/ringdemo.new && chmod +x /tmp/ringdemo.new && mv /tmp/ringdemo.new /tmp/ringdemo' < $(RINGDEMOBIN)
-	@echo "ring effects: ssh $(DEVICE) '/tmp/ringdemo -board auto'"
-
-build-fbleddemo:
-	$(GOENV) go build $(GOFLAGS) -o $(FBLEDDEMOBIN) ./cmd/fbleddemo
-	@file $(FBLEDDEMOBIN)
-
-stage-fbleddemo:
-	$(BUILDSH) make:build-fbleddemo
-	$(SSH) 'cat > /tmp/fbleddemo.new && chmod +x /tmp/fbleddemo.new && mv /tmp/fbleddemo.new /tmp/fbleddemo' < $(FBLEDDEMOBIN)
-	@echo "screen smoke: ssh $(DEVICE) '/tmp/fbleddemo -clock'  (or -uwu)"
 
 # Throwaway copy in tmpfs for manual on-device testing (gone on reboot). Written aside and
 # renamed in, so it works while the old binary runs (a supervisor respawn then picks it up).

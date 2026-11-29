@@ -5,7 +5,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"time"
 	"unsafe"
 )
 
@@ -188,38 +187,13 @@ func FindDotMatrix(root string) string {
 }
 
 // Flush re-writes the last frame once — for the one-behind glass this is what latches
-// the pending frame so the previous Show actually reaches the glass (see PeriodicRefresh).
+// the pending frame so the previous Show actually reaches the glass: the gowin glass lags one
+// write behind, a lone Show paints nothing and the next write makes it appear (on-device
+// 2026-10-24).
 func (m *DotMatrix) Flush() error {
 	if m == nil || m.f == nil {
 		return nil
 	}
 	_, err := m.f.WriteAt(m.scratch, 0)
 	return err
-}
-
-// PeriodicRefresh keeps flushing the last frame to the device until stop closes, in its
-// own goroutine, and returns a channel closed after the goroutine exits. The caller MUST
-// wait for done before changing the frame: scratch is shared to avoid one allocation per
-// refresh. The gowin glass lags ONE write behind — a lone Show paints nothing; the next
-// write makes it appear (on-device 2026-10-24).
-func (m *DotMatrix) PeriodicRefresh(interval time.Duration, stop <-chan struct{}) <-chan struct{} {
-	done := make(chan struct{})
-	if m == nil {
-		close(done)
-		return done
-	}
-	go func() {
-		defer close(done)
-		t := time.NewTicker(interval)
-		defer t.Stop()
-		for {
-			select {
-			case <-stop:
-				return
-			case <-t.C:
-				m.f.WriteAt(m.scratch, 0) // errors surface via the next Show
-			}
-		}
-	}()
-	return done
 }
