@@ -99,6 +99,9 @@ func (s *satellite) OnDisconnect(c *wyoming.Conn) {
 }
 
 func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
+	if c != nil && c.Discarded() {
+		return // a connection we dropped: what it still delivers belongs to the run we cancelled
+	}
 	a := s.a
 	switch ev.Type {
 	case wyoming.TypeDescribe:

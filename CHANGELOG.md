@@ -3,6 +3,15 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## Unreleased
+
+**Voice**
+- `follow_up_listen_timeout` (0–15 s, 0 = off as before): after a reply that asked a question,
+  the follow-up stops listening if no speech begins within this time, instead of waiting for
+  Home Assistant to give up (contributed by oxijoined).
+- What HA still sends on a connection the speaker dropped (a timeout, «стоп», a cancelled reply)
+  is ignored.
+
 ## v0.35.0 — 2026-11-30
 
 **Ring**

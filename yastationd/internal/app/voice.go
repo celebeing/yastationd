@@ -99,11 +99,11 @@ const (
 
 // startListening begins a session. A key press during a session ends it instead; a wake or
 // follow-up during one is ignored.
-func (s *satellite) startListening(src string) { s.startListeningWith(src, nil) }
+func (s *satellite) startListening(src string) { s.startListeningWith(src, nil, src == srcFollow) }
 
 // startListeningWith starts a session; with held it streams held's buffered speech first and
 // then held's live audio (a wake that interrupted a pending reply).
-func (s *satellite) startListeningWith(src string, held *heldWake) {
+func (s *satellite) startListeningWith(src string, held *heldWake, dialogFollow bool) {
 	a := s.a
 	if a.stopVideo("voice") { // its sound would drown the request
 		a.publishDisplayMode()
@@ -171,6 +171,9 @@ func (s *satellite) startListeningWith(src string, held *heldWake) {
 	if v.take == nil {
 		v.take = a.voiceTakeAt(nil, src)
 	}
+	if timeout := a.cfg().FollowUpListenTimeout; dialogFollow && timeout > 0 {
+		time.AfterFunc(timeout, func() { s.expireFollowUp(v) })
+	}
 	go func() {
 		select {
 		case <-v.done:
@@ -213,6 +216,29 @@ func (s *satellite) speechStarted(c *wyoming.Conn) {
 	}
 }
 
+// expireFollowUp ends a dialog follow-up in which no speech began within
+// follow_up_listen_timeout: as «стоп» does (abortListening), by dropping HA's connection, the
+// only clean cancel of its run; HA reconnects within ~3 s. A session that heard speech, has
+// ended, or was replaced by another is left alone.
+func (s *satellite) expireFollowUp(v *voiceSession) {
+	select {
+	case <-v.speech:
+		return
+	case <-v.done:
+		return
+	default:
+	}
+	s.mu.Lock()
+	cur := s.listen == v
+	s.mu.Unlock()
+	if !cur {
+		return
+	}
+	s.a.unexpress("voice")
+	s.dropConn("follow-up: no speech")
+	s.stopListening(v, "follow-up: no speech")
+}
+
 // dropConn closes HA's satellite connection: HA cancels the run in flight and reconnects
 // within ~3 s (OnDisconnect clears our side).
 func (s *satellite) dropConn(why string) {
@@ -221,7 +247,7 @@ func (s *satellite) dropConn(why string) {
 	s.mu.Unlock()
 	if c != nil {
 		s.a.log.Info("wyoming: dropping HA's connection", "why", why)
-		c.Close()
+		c.Discard()
 	}
 }
 
@@ -301,7 +327,7 @@ func (s *satellite) resumeHeldWake() {
 	}
 	h.timer.Stop()
 	s.a.log.Info("voice: HA is back, starting the interrupting session")
-	s.startListeningWith(srcWake, h)
+	s.startListeningWith(srcWake, h, false)
 }
 
 // sttStarted marks c's session as acknowledged by HA (transcribe / voice-started).
