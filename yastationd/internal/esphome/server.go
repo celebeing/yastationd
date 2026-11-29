@@ -6,6 +6,7 @@ package esphome
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -74,6 +75,8 @@ type Server struct {
 	Info       func() DeviceInfo
 	Components []Component
 	Log        *slog.Logger
+	// ReadIdle and PingWait override readIdle and pingWait (tests); 0 = those.
+	ReadIdle, PingWait time.Duration
 
 	mu    sync.Mutex
 	conns map[*Conn]bool
@@ -94,7 +97,7 @@ type Conn struct {
 // A client that is busy receiving (advertisements, all the time) sends nothing: Home Assistant
 // pings only when it hears nothing itself. So after readIdle of silence the server pings, and a
 // client that does not answer within pingWait is gone.
-var (
+const (
 	readIdle = 60 * time.Second
 	pingWait = 30 * time.Second
 )
@@ -180,6 +183,7 @@ func (s *Server) serve(nc net.Conn) {
 	}
 	// The pinger: after readIdle without a frame from the client, ping it (again every readIdle/4
 	// until it answers); the read gives up at readIdle + pingWait.
+	readIdle, pingWait := cmp.Or(s.ReadIdle, readIdle), cmp.Or(s.PingWait, pingWait)
 	var last atomic.Int64
 	last.Store(time.Now().UnixNano())
 	go func() {

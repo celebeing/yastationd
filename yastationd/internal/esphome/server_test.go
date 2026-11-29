@@ -232,13 +232,11 @@ func TestMDNSAnswer(t *testing.T) {
 
 // A client that only listens is pinged, and stays while it answers the pings.
 func TestSilentClientIsPingedNotDropped(t *testing.T) {
-	old, oldWait := readIdle, pingWait
-	readIdle, pingWait = 200*time.Millisecond, 200*time.Millisecond
-	defer func() { readIdle, pingWait = old, oldWait }()
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")
 	addr := ln.Addr().String()
 	ln.Close()
-	s := &Server{Addr: addr, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Info: func() DeviceInfo { return DeviceInfo{Name: "x"} }}
+	s := &Server{Addr: addr, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Info: func() DeviceInfo { return DeviceInfo{Name: "x"} },
+		ReadIdle: 200 * time.Millisecond, PingWait: 200 * time.Millisecond}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go s.Run(ctx)

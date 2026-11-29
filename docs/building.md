@@ -24,6 +24,10 @@ zig image on every target; if a build of an image keeps failing, `docker builder
 
 ## tools/build.sh
 
+Every pull request and every push to `main` runs `tools/build.sh docs-check yastationd` on GitHub
+(`.github/workflows/check.yml`): the docs' links, the web app's build, the daemon's tests with
+their golden files, the daemon's build. Run the same before opening a pull request.
+
 ```sh
 tools/build.sh                 # all: web yastationd hostapd dropbear sendspin spotter
 tools/build.sh yastationd      # tests + the daemon (the web app first, when its source changed)

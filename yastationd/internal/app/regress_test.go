@@ -35,7 +35,18 @@ const ringPx = 12
 
 func newRegressApp(t *testing.T) *regressApp {
 	t.Helper()
-	bin, root := t.TempDir(), t.TempDir()
+	// The fake aplay of a sound started at the end of a test may write its line after the test
+	// returns: a directory of our own, removed with retries (t.TempDir fails the test on that).
+	bin, err := os.MkdirTemp("", "regress-bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for i := 0; i < 40 && os.RemoveAll(bin) != nil; i++ {
+			time.Sleep(50 * time.Millisecond)
+		}
+	})
+	root := t.TempDir()
 	r := &regressApp{aplayLog: filepath.Join(bin, "aplay.log")}
 	for name, body := range map[string]string{
 		"aplay":  "#!/bin/sh\nfor a; do last=$a; done\necho \"$last\" >> " + r.aplayLog + "\nexec cat > /dev/null\n",

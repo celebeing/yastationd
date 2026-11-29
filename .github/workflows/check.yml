@@ -1,0 +1,34 @@
+# Every pull request and every push to main: the docs' links, the web app's build, the daemon's
+# tests (the golden files with them) and its build, the way a contributor runs them:
+# tools/build.sh in the pinned containers (docs/building.md). No secrets, read-only.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # A plain fetch of the commit under test (a pull request's merge commit): no third-party action.
+      - name: Check out
+        env:
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          set -eu
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/$REPO" "$REF"
+          git checkout -q FETCH_HEAD
+      - name: Docs, web app, tests, build
+        run: tools/build.sh docs-check yastationd
