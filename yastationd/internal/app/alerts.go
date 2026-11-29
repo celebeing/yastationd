@@ -149,7 +149,7 @@ func (a *App) sayAloud(text string) {
 	a.alerts.sayAt = time.Now()
 	a.alerts.mu.Unlock()
 	b, _ := json.Marshal(map[string]string{"event_type": "say", "text": text})
-	a.publishEvent(a.topics.State("say"), string(b))
+	a.publishStateEvent("say", string(b))
 }
 
 // alertSpeechSoon: an announcement now is the alert the speaker just asked HA to say (it plays
@@ -182,11 +182,11 @@ func (a *App) cmdAlertsMode(payload []byte) {
 	m := strings.TrimSpace(string(payload))
 	if !slices.Contains(alertsModes, m) {
 		a.log.Warn("unknown alerts mode", "mode", m)
-		a.publish(a.topics.State("alerts_mode"), a.alertsMode())
+		a.publishState("alerts_mode", a.alertsMode())
 		return
 	}
 	a.store.update(func(s *persistState) { s.AlertsMode = m })
-	a.publish(a.topics.State("alerts_mode"), m)
+	a.publishState("alerts_mode", m)
 	if m == alertsOff {
 		a.endShow("alert-fire")
 		a.alertsClear()
@@ -211,6 +211,6 @@ func (a *App) publishAlerts() {
 	a.alerts.mu.Unlock()
 	sort.Slice(list, func(i, j int) bool { return list[i].Since < list[j].Since })
 	b, _ := json.Marshal(map[string]any{"alerts": list})
-	a.publish(a.topics.State("alerts_active"), strconv.Itoa(len(list)))
-	a.publish(a.topics.State("alerts_attr"), string(b))
+	a.publishState("alerts_active", strconv.Itoa(len(list)))
+	a.publishState("alerts_attr", string(b))
 }

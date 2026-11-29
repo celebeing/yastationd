@@ -212,7 +212,7 @@ func (a *App) modeOffered(m string) bool {
 }
 
 func (a *App) publishDisplayMode() {
-	a.publish(a.topics.State("display_mode"), a.displayMode())
+	a.publishState("display_mode", a.displayMode())
 }
 
 // displayModes are the Display select's options on this speaker.

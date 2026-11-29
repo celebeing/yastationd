@@ -28,7 +28,7 @@ func newWebApp(t *testing.T) (*App, *httptest.Server) {
 	a.web.tokens.TTL = tokenTTL
 	a.web.user = cfg.WebUser
 	a.publishBrightness()
-	a.publish(a.topics.State("lux"), "12.5")
+	a.publishState("lux", "12.5")
 	srv := httptest.NewServer(a.webHandler())
 	t.Cleanup(srv.Close)
 	return a, srv

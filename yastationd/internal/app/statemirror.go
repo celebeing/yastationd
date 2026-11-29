@@ -55,3 +55,10 @@ func (a *App) publishEvent(topic, payload string) {
 	}
 	a.mqtt.PublishEvent(topic, payload)
 }
+
+// publishState publishes (retained) the value of this speaker's state object obj, the way every
+// entity's state goes out: mirrored for the web app, then to MQTT.
+func (a *App) publishState(obj, payload string) { a.publish(a.topics.State(obj), payload) }
+
+// publishStateEvent is publishState for an event (not retained).
+func (a *App) publishStateEvent(obj, payload string) { a.publishEvent(a.topics.State(obj), payload) }

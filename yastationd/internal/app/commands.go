@@ -132,7 +132,7 @@ func (a *App) cmdRing(payload []byte) {
 			}
 		}
 	})
-	a.publish(a.topics.State("ring"), ringStateJSON(s))
+	a.publishState("ring", ringStateJSON(s))
 }
 
 type ambilightCommand struct {
@@ -177,7 +177,7 @@ func (a *App) cmdAmbilight(payload []byte) {
 		return
 	}
 	s := a.store.update(command.apply)
-	a.publish(a.topics.State("ambilight"), ambilightStateJSON(s))
+	a.publishState("ambilight", ambilightStateJSON(s))
 }
 
 func (a *App) cmdDisplayMode(payload []byte) {
@@ -195,7 +195,7 @@ func (a *App) cmdDisplayMode(payload []byte) {
 			a.publishDisplayMode() // puts HA's select back
 			return
 		}
-		a.publish(a.topics.State("display_mode"), mode)
+		a.publishState("display_mode", mode)
 		return
 	default:
 		a.log.Warn("unknown display_mode", "mode", mode)
@@ -203,7 +203,7 @@ func (a *App) cmdDisplayMode(payload []byte) {
 	}
 	a.stopVideo("display mode " + mode)
 	a.store.update(func(s *persistState) { s.Mode = mode })
-	a.publish(a.topics.State("display_mode"), mode)
+	a.publishState("display_mode", mode)
 }
 
 func (a *App) cmdDisplayMessage(payload []byte) {
@@ -213,8 +213,8 @@ func (a *App) cmdDisplayMessage(payload []byte) {
 		s.Message = msg
 		s.Mode = "message"
 	})
-	a.publish(a.topics.State("display_message"), msg)
-	a.publish(a.topics.State("display_mode"), "message")
+	a.publishState("display_message", msg)
+	a.publishState("display_mode", "message")
 }
 
 func (a *App) cmdVolume(payload []byte) {
@@ -492,14 +492,13 @@ type timedSelect struct{ gen atomic.Int64 }
 // chosen publishes name as obj's state and, after d, "off" — unless a newer choice came.
 func (ts *timedSelect) chosen(a *App, obj, name string, d time.Duration) {
 	gen := ts.gen.Add(1)
-	topic := a.topics.State(obj)
-	a.publish(topic, name)
+	a.publishState(obj, name)
 	if name == animOff {
 		return
 	}
 	time.AfterFunc(d, func() {
 		if ts.gen.Load() == gen {
-			a.publish(topic, animOff)
+			a.publishState(obj, animOff)
 		}
 	})
 }
@@ -513,7 +512,7 @@ func (a *App) cmdDuration(obj string, field func(*persistState) *int) func([]byt
 		}
 		v := clamp(int(f), minDurationSecs, maxDurationSecs)
 		a.store.update(func(s *persistState) { *field(s) = v })
-		a.publish(a.topics.State(obj), strconv.Itoa(v))
+		a.publishState(obj, strconv.Itoa(v))
 	}
 }
 
@@ -522,7 +521,7 @@ func (a *App) cmdFollowUp(payload []byte) {
 	for _, m := range followModes {
 		if m == mode {
 			a.store.update(func(s *persistState) { s.FollowUp = mode })
-			a.publish(a.topics.State("follow_up"), mode)
+			a.publishState("follow_up", mode)
 			return
 		}
 	}

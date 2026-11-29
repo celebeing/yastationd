@@ -330,10 +330,10 @@ func (a *App) publishVerdict(v voiceid.Verdict) {
 		state = v.Name
 	}
 	attr, _ := json.Marshal(v)
-	a.publish(a.topics.State("voice_attr"), string(attr))
-	a.publish(a.topics.State("voice"), state)
-	a.publish(a.topics.State("voice_gender"), v.Gender)
-	a.publish(a.topics.State("voice_known"), onOff(v.State == voiceid.Known))
+	a.publishState("voice_attr", string(attr))
+	a.publishState("voice", state)
+	a.publishState("voice_gender", v.Gender)
+	a.publishState("voice_known", onOff(v.State == voiceid.Known))
 }
 
 // voiceEvent is what a speaker tells the store about one request.
@@ -424,5 +424,5 @@ func unpackEmb(s string) []float32 {
 func (a *App) cmdVoiceIgnoreGuests(payload []byte) {
 	on := parseOnOff(payload)
 	a.store.update(func(s *persistState) { s.VoiceIgnoreGuests = on })
-	a.publish(a.topics.State("voice_ignore_guests"), onOff(on))
+	a.publishState("voice_ignore_guests", onOff(on))
 }

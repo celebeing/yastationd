@@ -150,7 +150,7 @@ func (a *App) showAmbilight(now time.Time) {
 func (a *App) cmdAmbilightFx(payload []byte) {
 	on := strings.EqualFold(strings.TrimSpace(string(payload)), "ON")
 	a.store.update(func(s *persistState) { s.AmbilightFx = on })
-	a.publish(a.topics.State("ambilight_fx"), onOff(on))
+	a.publishState("ambilight_fx", onOff(on))
 }
 
 func (a *App) cmdAmbilightFxBrightness(payload []byte) {
@@ -160,7 +160,7 @@ func (a *App) cmdAmbilightFxBrightness(payload []byte) {
 	}
 	v := clamp(int(f), 1, 255)
 	a.store.update(func(s *persistState) { s.AmbilightFxBright = v })
-	a.publish(a.topics.State("ambilight_fx_brightness"), strconv.Itoa(v))
+	a.publishState("ambilight_fx_brightness", strconv.Itoa(v))
 }
 
 func (a *App) cmdAmbilightFxEffect(payload []byte) {
@@ -169,7 +169,7 @@ func (a *App) cmdAmbilightFxEffect(payload []byte) {
 		return
 	}
 	a.store.update(func(s *persistState) { s.AmbilightFxEffect = name })
-	a.publish(a.topics.State("ambilight_fx_effect"), name)
+	a.publishState("ambilight_fx_effect", name)
 }
 
 func (a *App) publishAmbilightFx() {
@@ -177,7 +177,7 @@ func (a *App) publishAmbilightFx() {
 		return
 	}
 	s := a.store.get()
-	a.publish(a.topics.State("ambilight_fx_effect"), s.AmbilightFxEffect)
-	a.publish(a.topics.State("ambilight_fx"), onOff(s.AmbilightFx))
-	a.publish(a.topics.State("ambilight_fx_brightness"), strconv.Itoa(s.AmbilightFxBright))
+	a.publishState("ambilight_fx_effect", s.AmbilightFxEffect)
+	a.publishState("ambilight_fx", onOff(s.AmbilightFx))
+	a.publishState("ambilight_fx_brightness", strconv.Itoa(s.AmbilightFxBright))
 }

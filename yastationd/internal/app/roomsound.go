@@ -249,7 +249,7 @@ func (a *App) roomSoundLoop(stop <-chan struct{}) {
 		now := time.Now()
 		for obj, v := range vals {
 			if gates[obj].due(v, now) {
-				a.publish(a.topics.State(obj), v)
+				a.publishState(obj, v)
 			}
 		}
 	}

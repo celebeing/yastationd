@@ -116,7 +116,7 @@ func (a *App) cmdNotifyMode(payload []byte) {
 	m := strings.TrimSpace(string(payload))
 	if !slices.Contains(alertsModes, m) {
 		a.log.Warn("unknown notifications mode", "mode", m)
-		a.publish(a.topics.State("notify_mode"), a.notifyMode())
+		a.publishState("notify_mode", a.notifyMode())
 		return
 	}
 	a.store.update(func(s *persistState) { s.NotifyMode = m })
@@ -124,5 +124,5 @@ func (a *App) cmdNotifyMode(payload []byte) {
 		a.endShow("notify")
 		a.matrixStack.Remove(notifyTextSlot)
 	}
-	a.publish(a.topics.State("notify_mode"), m)
+	a.publishState("notify_mode", m)
 }

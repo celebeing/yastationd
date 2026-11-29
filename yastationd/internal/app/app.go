@@ -683,7 +683,7 @@ func (a *App) restoreVolume() {
 		if err := a.mixer.Set(a.prof.Audio.Volume, v); err == nil {
 			a.restoreBluetoothVolume()
 			a.log.Info("volume restored", "master", v, "pct", a.percentFromRaw(v))
-			a.publish(a.topics.State("volume"), strconv.Itoa(a.percentFromRaw(v)))
+			a.publishState("volume", strconv.Itoa(a.percentFromRaw(v)))
 			return
 		}
 		time.Sleep(500 * time.Millisecond)
@@ -817,35 +817,35 @@ func (a *App) onMQTTConnect() {
 // publishAllState publishes every state object (on connect, and at start for the web's mirror).
 func (a *App) publishAllState() {
 	s := a.store.get()
-	a.publish(a.topics.State("ring"), ringStateJSON(s))
+	a.publishState("ring", ringStateJSON(s))
 	if a.ambilight != nil {
-		a.publish(a.topics.State("ambilight"), ambilightStateJSON(s))
+		a.publishState("ambilight", ambilightStateJSON(s))
 	}
-	a.publish(a.topics.State("display_mode"), a.displayMode())
-	a.publish(a.topics.State("display_message"), s.Message)
-	a.publish(a.topics.State("ring_animation"), animOff)
-	a.publish(a.topics.State("expression"), animOff)
-	a.publish(a.topics.State("display_caps"), a.displayCaps())
+	a.publishState("display_mode", a.displayMode())
+	a.publishState("display_message", s.Message)
+	a.publishState("ring_animation", animOff)
+	a.publishState("expression", animOff)
+	a.publishState("display_caps", a.displayCaps())
 	a.publishVersion()
 	a.publishAmbilightFx()
-	a.publish(a.topics.State("follow_up"), s.FollowUp)
-	a.publish(a.topics.State("text_duration"), strconv.Itoa(s.TextSecs))
-	a.publish(a.topics.State("animation_duration"), strconv.Itoa(s.AnimSecs))
+	a.publishState("follow_up", s.FollowUp)
+	a.publishState("text_duration", strconv.Itoa(s.TextSecs))
+	a.publishState("animation_duration", strconv.Itoa(s.AnimSecs))
 	a.publishBrightness()
-	a.publish(a.topics.State("health"), a.hmon.State().String())
-	a.publish(a.topics.State("pipeline_ok"), onOff(a.hmon.State() == health.Online))
+	a.publishState("health", a.hmon.State().String())
+	a.publishState("pipeline_ok", onOff(a.hmon.State() == health.Online))
 	if v, err := a.mixer.Get(a.prof.Audio.Volume); err == nil {
-		a.publish(a.topics.State("volume"), strconv.Itoa(a.percentFromRaw(v)))
+		a.publishState("volume", strconv.Itoa(a.percentFromRaw(v)))
 	}
 	a.publishMicMute()
 	if a.vid != nil {
-		a.publish(a.topics.State("voice_ignore_guests"), onOff(s.VoiceIgnoreGuests))
+		a.publishState("voice_ignore_guests", onOff(s.VoiceIgnoreGuests))
 	}
 	if a.alertsOn() {
-		a.publish(a.topics.State("alerts_mode"), a.alertsMode())
+		a.publishState("alerts_mode", a.alertsMode())
 		a.publishAlerts()
 	}
-	a.publish(a.topics.State("notify_mode"), a.notifyMode())
+	a.publishState("notify_mode", a.notifyMode())
 }
 
 // telemetryLoop publishes the uptime, and the light level when it moved enough (luxGate).
@@ -858,11 +858,11 @@ func (a *App) telemetryLoop(stop <-chan struct{}) {
 		case <-stop:
 			return
 		case <-t.C:
-			a.publish(a.topics.State("uptime"), strconv.Itoa(int(time.Since(a.start).Seconds())))
+			a.publishState("uptime", strconv.Itoa(int(time.Since(a.start).Seconds())))
 			if a.luxPath != "" {
 				if b := a.luxSmooth.Load(); a.luxKnown.Load() && lux.due(math.Float64frombits(b), time.Now()) {
-					a.publish(a.topics.State("lux"), strconv.FormatFloat(math.Float64frombits(b), 'f', 2, 64))
-					a.publish(a.topics.State("lux_attr"), a.luxAttrs())
+					a.publishState("lux", strconv.FormatFloat(math.Float64frombits(b), 'f', 2, 64))
+					a.publishState("lux_attr", a.luxAttrs())
 				}
 			}
 		}
@@ -871,8 +871,8 @@ func (a *App) telemetryLoop(stop <-chan struct{}) {
 
 func (a *App) onHealthChange(s health.State) {
 	a.log.Info("health", "state", s) // the ring indication follows in statusLoop
-	a.publish(a.topics.State("health"), s.String())
-	a.publish(a.topics.State("pipeline_ok"), onOff(s == health.Online))
+	a.publishState("health", s.String())
+	a.publishState("pipeline_ok", onOff(s == health.Online))
 }
 
 func (a *App) onPlayState(playing bool) {
@@ -881,7 +881,7 @@ func (a *App) onPlayState(playing bool) {
 	if playing {
 		st = "playing"
 	}
-	a.publish(a.topics.State("speaker"), st) // with no broker too: the web app reads the mirror
+	a.publishState("speaker", st) // with no broker too: the web app reads the mirror
 }
 
 // parseProbe parses a probes entry, "name=host:port@role"; role in broker|pipeline|lan (default
@@ -922,8 +922,8 @@ func (a *App) publishVersion() {
 		info["sendspin_host"] = v
 	}
 	b, _ := json.Marshal(info)
-	a.publish(a.topics.State("version_info"), string(b))
-	a.publish(a.topics.State("version"), version.Version)
+	a.publishState("version_info", string(b))
+	a.publishState("version", version.Version)
 }
 
 func ringStateJSON(s persistState) string {

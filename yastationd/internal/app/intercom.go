@@ -214,7 +214,7 @@ func (a *App) publishIntercomDiscovery() {
 	if target == "" {
 		target = icCallTargetNA
 	}
-	a.publish(a.topics.State("intercom_target"), target)
+	a.publishState("intercom_target", target)
 }
 
 // cmdIntercom: {"action":"call","to":"<device id or room name>"}, {"action":"answer"},
@@ -247,7 +247,7 @@ func (a *App) cmdIntercomTarget(payload []byte) {
 	a.ic.mu.Lock()
 	a.ic.target = p.ID
 	a.ic.mu.Unlock()
-	a.publish(a.topics.State("intercom_target"), p.Name)
+	a.publishState("intercom_target", p.Name)
 }
 
 // icCallOrAnswer answers a ringing call, or calls `to` (a device id or name; "" = the HA
@@ -284,12 +284,12 @@ func (a *App) publishIntercom(st intercom.Status) {
 	if a.mqtt == nil {
 		return
 	}
-	a.publish(a.topics.State("intercom"), string(st.State))
+	a.publishState("intercom", string(st.State))
 	attr, _ := json.Marshal(map[string]any{
 		"peer": st.Peer, "peer_name": st.PeerName, "incoming": st.Incoming,
 		"since": st.Since.Format(time.RFC3339), "ended": st.Ended,
 	})
-	a.publish(a.topics.State("intercom_attr"), string(attr))
+	a.publishState("intercom_attr", string(attr))
 }
 
 // ---- states: the ring, the audio ----

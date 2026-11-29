@@ -282,8 +282,8 @@ func (a *App) cmdClockBrightness(payload []byte) {
 
 func (a *App) publishBrightness() {
 	s := a.store.get()
-	a.publish(a.topics.State("auto_brightness"), onOff(s.ClockAuto))
-	a.publish(a.topics.State("clock_brightness"), strconv.Itoa(s.ClockBright))
+	a.publishState("auto_brightness", onOff(s.ClockAuto))
+	a.publishState("clock_brightness", strconv.Itoa(s.ClockBright))
 }
 
 // luxGate keeps the Illuminance sensor from writing a row to HA's recorder every 30 s: the

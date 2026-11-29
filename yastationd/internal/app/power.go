@@ -37,8 +37,8 @@ func (a *App) powerLoop(stop <-chan struct{}) {
 			continue
 		}
 		bad := powerProblem(pd, a.prof.Power.MinMilliVolts)
-		a.publish(a.topics.State("supply_voltage"), strconv.FormatFloat(float64(pd.MilliVolts)/1000, 'f', 1, 64))
-		a.publish(a.topics.State("power_problem"), onOff(bad))
+		a.publishState("supply_voltage", strconv.FormatFloat(float64(pd.MilliVolts)/1000, 'f', 1, 64))
+		a.publishState("power_problem", onOff(bad))
 		if bad {
 			a.powerAlert(pd)
 		}
