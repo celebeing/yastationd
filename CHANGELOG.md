@@ -3,7 +3,7 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
-## Unreleased
+## v0.34.0 — 2026-11-29
 
 **Display**
 - Station 3: a new display mode `clock_weather`, the time over the weather: an icon of the
@@ -12,6 +12,12 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   ESPHome API, the way it feeds ESPHome devices: add the speaker in HA's ESPHome integration
   ([docs/guides/weather-on-display.md](docs/guides/weather-on-display.md)). Rain and hail are told
   apart by how they fall, snow is falling flakes. Offered only with a weather entity.
+
+**Moments**
+- `goodnight` is a moment: HA's `scenario/set goodnight` fires it, and a pack can change it or give
+  it a sound. Its default is the scenario it was (a blink, then the sleep face), silent.
+- A new `goodmorning` moment and scenario for a morning routine (`scenario/set goodmorning`): the
+  sleep face, the eyes open, happy; silent by default.
 
 ## v0.33.0 — 2026-11-18
 
