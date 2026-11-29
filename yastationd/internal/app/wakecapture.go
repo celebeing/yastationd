@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/binary"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -10,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 	"github.com/celebeing/yastationd/yastationd/internal/wake"
 )
 
@@ -96,7 +96,7 @@ func (a *App) captureWake(ev wake.Event) {
 }
 
 // saveCapture writes <name>.wav and <name>.json to dir and keeps the newest captureKeep pairs.
-func saveCapture(dir, name string, pcm []byte, meta wakeCapture) error {
+func saveCapture(dir, name string, audio []byte, meta wakeCapture) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func saveCapture(dir, name string, pcm []byte, meta wakeCapture) error {
 	if err := os.WriteFile(filepath.Join(dir, name+".json"), append(j, '\n'), 0o600); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, name+".wav"), wavFile(pcm, meta.Rate), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, name+".wav"), pcm.WAV(audio, meta.Rate), 0o600); err != nil {
 		return err
 	}
 	names, _ := filepath.Glob(filepath.Join(dir, "*.wav"))
@@ -115,25 +115,4 @@ func saveCapture(dir, name string, pcm []byte, meta wakeCapture) error {
 		names = names[1:]
 	}
 	return nil
-}
-
-// wavHeaderLen is the canonical PCM WAV header (RIFF + fmt + data chunk headers).
-const wavHeaderLen = 44
-
-// wavFile wraps 16-bit mono PCM in a WAV header.
-func wavFile(pcm []byte, rate int) []byte {
-	h := make([]byte, wavHeaderLen, wavHeaderLen+len(pcm))
-	copy(h, "RIFF")
-	binary.LittleEndian.PutUint32(h[4:], uint32(36+len(pcm)))
-	copy(h[8:], "WAVEfmt ")
-	binary.LittleEndian.PutUint32(h[16:], 16)
-	binary.LittleEndian.PutUint16(h[20:], 1) // PCM
-	binary.LittleEndian.PutUint16(h[22:], 1) // mono
-	binary.LittleEndian.PutUint32(h[24:], uint32(rate))
-	binary.LittleEndian.PutUint32(h[28:], uint32(rate*2))
-	binary.LittleEndian.PutUint16(h[32:], 2)
-	binary.LittleEndian.PutUint16(h[34:], 16)
-	copy(h[36:], "data")
-	binary.LittleEndian.PutUint32(h[40:], uint32(len(pcm)))
-	return append(h, pcm...)
 }

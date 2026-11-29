@@ -11,6 +11,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // packZip builds a pack archive from path -> content.
@@ -44,7 +45,7 @@ func packTestApp(t *testing.T) *App {
 	return a
 }
 
-var tick = string(wavFile(make([]byte, 320), 16000))
+var tick = string(pcm.WAV(make([]byte, 320), 16000))
 
 func TestPackInstallApplyRemove(t *testing.T) {
 	a := packTestApp(t)

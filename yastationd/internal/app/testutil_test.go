@@ -10,6 +10,7 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/mqtt"
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 )
 
@@ -80,7 +81,7 @@ func withSounds(names ...string) appOpt {
 			t.Fatal(err)
 		}
 		for _, s := range names {
-			os.WriteFile(filepath.Join(dir, s+".wav"), wavFile(make([]byte, 3200), 16000), 0o644)
+			os.WriteFile(filepath.Join(dir, s+".wav"), pcm.WAV(make([]byte, 3200), 16000), 0o644)
 		}
 	}
 }

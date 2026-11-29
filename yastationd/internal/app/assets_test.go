@@ -12,6 +12,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 func assetsReq(t *testing.T, method, url, tok string, body []byte) (int, string) {
@@ -64,7 +65,7 @@ func TestAssetsVideos(t *testing.T) {
 	if code, _ := assetsReq(t, "PUT", u+"/videos/clip/audio", tok, []byte("ID3 not a wav file")); code != 422 {
 		t.Fatalf("a non-WAV: %d", code)
 	}
-	wav := wavFile(make([]byte, 400), 48000)
+	wav := pcm.WAV(make([]byte, 400), 48000)
 	if code, body := assetsReq(t, "PUT", u+"/videos/clip/audio", tok, wav); code != 200 {
 		t.Fatalf("audio: %d %s", code, body)
 	}

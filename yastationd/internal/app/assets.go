@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // Assets (docs/assets.md): the owner's own media on the speaker, by kind. Only one kind exists so
@@ -242,7 +243,7 @@ func (a *App) putVideoAudio(name string, r *http.Request) error {
 		_, err = io.ReadFull(f, head)
 		f.Close()
 	}
-	if err != nil || string(head[:4]) != "RIFF" || string(head[8:12]) != "WAVE" {
+	if err != nil || !pcm.IsWAV(head) {
 		os.Remove(tmp)
 		return errors.New("not a WAV file")
 	}

@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // A picture-only pack's call keeps the built-in ring tone and ring (Station 3, 2026-11-11: a
@@ -11,8 +13,8 @@ import (
 // silently); a pack that empties a surface on purpose gets it empty.
 func TestLayersPerSurface(t *testing.T) {
 	a := pixelPackApp(t)
-	os.WriteFile(filepath.Join(a.cfg().SysRoot, "cfw/sounds/calls_ringing_incoming.wav"), wavFile(make([]byte, 3200), 16000), 0o644)
-	os.WriteFile(filepath.Join(a.cfg().SysRoot, "cfw/sounds/calls_connected.wav"), wavFile(make([]byte, 3200), 16000), 0o644)
+	os.WriteFile(filepath.Join(a.cfg().SysRoot, "cfw/sounds/calls_ringing_incoming.wav"), pcm.WAV(make([]byte, 3200), 16000), 0o644)
+	os.WriteFile(filepath.Join(a.cfg().SysRoot, "cfw/sounds/calls_connected.wav"), pcm.WAV(make([]byte, 3200), 16000), 0o644)
 	dir := filepath.Join(a.packDir("faces"), "anims", "pixels-21x12")
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "ringing.led"), []byte(ledFrame()), 0o644)

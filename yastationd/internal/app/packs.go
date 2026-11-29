@@ -22,6 +22,7 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/frametap"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // Asset packs and the theme stack (docs/asset-packs.md). A pack is <cfw>/packs/<id>/: pack.json
@@ -483,7 +484,7 @@ func checkPackFile(name string, b []byte) error {
 		if !ok || !packFileName.MatchString(n) {
 			return errors.New("a sound is sounds/<name>.wav: lower-case letters, digits, - and _")
 		}
-		return checkWAV(b)
+		return pcm.CheckWAV(b)
 	case len(parts) == 3 && parts[0] == "anims":
 		m := packAnimDir.FindStringSubmatch(parts[1])
 		if m == nil {
@@ -507,19 +508,6 @@ func checkPackFile(name string, b []byte) error {
 		return err
 	}
 	return errors.New("not a file a pack carries (pack.json, sounds/, anims/)")
-}
-
-// checkWAV: b is a PCM WAV aplay plays (RIFF/WAVE, format 1, 8 or 16 bit).
-func checkWAV(b []byte) error {
-	if len(b) < wavHeaderLen || string(b[:4]) != "RIFF" || string(b[8:12]) != "WAVE" {
-		return errors.New("not a WAV file")
-	}
-	if string(b[12:16]) == "fmt " {
-		if f := int(b[20]) | int(b[21])<<8; f != 1 {
-			return errors.New("not PCM (compressed WAV)")
-		}
-	}
-	return nil
 }
 
 // removePack deletes a pack (an installed one, or one of the owner's) and takes it out of the

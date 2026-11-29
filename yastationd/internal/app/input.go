@@ -1,9 +1,6 @@
 package app
 
 import (
-	"encoding/binary"
-	"fmt"
-	"io"
 	"math"
 	"os"
 	"strconv"
@@ -304,29 +301,6 @@ func (a *App) announceChime() time.Duration {
 	}
 	_, d := a.fire("announce")
 	return d
-}
-
-// wavDuration estimates a PCM wav's length from its byte rate and file size (ffmpeg's few extra
-// header bytes add microseconds).
-func wavDuration(path string) (time.Duration, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return 0, err
-	}
-	defer f.Close()
-	h := make([]byte, wavHeaderLen)
-	if _, err := io.ReadFull(f, h); err != nil {
-		return 0, err
-	}
-	fi, err := f.Stat()
-	if err != nil {
-		return 0, err
-	}
-	byteRate := binary.LittleEndian.Uint32(h[28:32])
-	if string(h[:4]) != "RIFF" || byteRate == 0 {
-		return 0, fmt.Errorf("%s: not a PCM wav", path)
-	}
-	return time.Duration(fi.Size()-wavHeaderLen) * time.Second / time.Duration(byteRate), nil
 }
 
 // volume_max scales the board's curve: a percentage goes through the curve first, and the raw

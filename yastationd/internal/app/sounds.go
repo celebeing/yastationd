@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // Sounds by name (docs/asset-packs.md): a moment's step plays a sound named, not a file. A name
@@ -53,7 +55,7 @@ func (a *App) soundLen(name string) time.Duration {
 	if p == "" {
 		return 0
 	}
-	d, err := wavDuration(p)
+	d, err := pcm.WAVDuration(p)
 	if err != nil {
 		return 0
 	}
