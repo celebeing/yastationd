@@ -22,6 +22,8 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   lock did not apply and exits 1.
 - A setting changed in the minute a restart setting was on trial replaced the backup: a failed
   trial then "rolled back" to the config that had failed. The backup now stays until the trial ends.
+- When the voice front-end or the music player crashes, the log now has the last lines it wrote
+  (they were thrown away); a race at start that could drop the first microphone frames is gone.
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Development**

@@ -6,6 +6,7 @@ package sendspin
 import (
 	"bufio"
 	"fmt"
+	"github.com/celebeing/yastationd/yastationd/internal/child"
 	"io"
 	"log/slog"
 	"os/exec"
@@ -44,8 +45,9 @@ type Host struct {
 	// OnStart is called after each (re)start, before any event: resend state (duck level).
 	OnStart func()
 
-	mu    sync.Mutex
-	stdin io.WriteCloser
+	mu     sync.Mutex
+	stdin  io.WriteCloser
+	stderr *child.Tail // the current child's stderr (Run's goroutine only)
 
 	now   func() time.Time
 	after func(time.Duration) <-chan time.Time
@@ -91,7 +93,7 @@ func (h *Host) Run(stop <-chan struct{}) {
 		default:
 		}
 		delay := retryDelay(backoff, start, h.clock())
-		h.Log.Warn("music: sendspin-host exited, restarting", "err", err, "in", delay)
+		h.Log.Warn("music: sendspin-host exited, restarting", "err", err, "in", delay, "stderr", h.stderr.String())
 		select {
 		case <-stop:
 			return
@@ -103,6 +105,8 @@ func (h *Host) Run(stop <-chan struct{}) {
 
 func (h *Host) runOnce(stop <-chan struct{}) error {
 	cmd := exec.Command(h.Bin, h.Args()...)
+	h.stderr = child.NewTail(1024) // logged when the child exits
+	cmd.Stderr = h.stderr
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return err

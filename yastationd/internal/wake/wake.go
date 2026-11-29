@@ -7,6 +7,7 @@ package wake
 
 import (
 	"bufio"
+	"github.com/celebeing/yastationd/yastationd/internal/child"
 	"io"
 	"log/slog"
 	"os"
@@ -44,7 +45,8 @@ type Spotter struct {
 	Log     *slog.Logger
 	OnEvent func(Event)
 
-	feed chan []byte
+	feed   atomic.Pointer[chan []byte] // set by Run; Feed (the mic's goroutine) drops frames before that
+	stderr *child.Tail                 // the current child's stderr (Run's goroutine only)
 
 	mu       sync.Mutex
 	vqeSubs  map[int]func([]byte)
@@ -64,7 +66,8 @@ type Spotter struct {
 
 // Run supervises the child until stop closes, restarting it with backoff.
 func (s *Spotter) Run(stop <-chan struct{}) {
-	s.feed = make(chan []byte, feedQueue)
+	feed := make(chan []byte, feedQueue)
+	s.feed.Store(&feed)
 	backoff := time.Second
 	for {
 		start := time.Now()
@@ -77,7 +80,7 @@ func (s *Spotter) Run(stop <-chan struct{}) {
 		if time.Since(start) > time.Minute {
 			backoff = time.Second
 		}
-		s.Log.Warn("wake: spotter exited, restarting", "err", err, "in", backoff)
+		s.Log.Warn("wake: spotter exited, restarting", "err", err, "in", backoff, "stderr", s.stderr.String())
 		select {
 		case <-stop:
 			return
@@ -92,6 +95,12 @@ func (s *Spotter) Run(stop <-chan struct{}) {
 func (s *Spotter) runOnce(stop <-chan struct{}) error {
 	cmd := exec.Command(s.Bin, s.Args...)
 	cmd.Env = append(os.Environ(), s.Env...)
+	s.stderr = child.NewTail(1024) // logged when the child exits: the vendor library's last words
+	cmd.Stderr = s.stderr
+	var feed chan []byte // nil (never ready) for a child run without Run
+	if f := s.feed.Load(); f != nil {
+		feed = *f
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -133,7 +142,7 @@ func (s *Spotter) runOnce(stop <-chan struct{}) error {
 		defer stdin.Close()
 		for {
 			select {
-			case b := <-s.feed:
+			case b := <-feed:
 				if _, err := stdin.Write(b); err != nil {
 					return
 				}
@@ -245,11 +254,12 @@ func parseEvent(kind string, f []string) (Event, bool) {
 // Feed queues raw mic frames for the child; drops them (counted) if it lags, so the mic never
 // stalls on it. Call from the mic's capture goroutine.
 func (s *Spotter) Feed(raw []byte) {
-	if s.feed == nil {
+	feed := s.feed.Load()
+	if feed == nil {
 		return
 	}
 	select {
-	case s.feed <- raw:
+	case *feed <- raw:
 	default:
 		s.mu.Lock()
 		s.drops++

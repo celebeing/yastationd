@@ -4,12 +4,12 @@ import (
 	"bufio"
 	"encoding/binary"
 	"fmt"
+	"github.com/celebeing/yastationd/yastationd/internal/child"
 	"io"
 	"log/slog"
 	"math"
 	"os/exec"
 	"strconv"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -138,29 +138,6 @@ func (m *Mic) restart() {
 	}
 }
 
-// tailBuffer keeps the last max bytes written to it (arecord's stderr, for the log).
-type tailBuffer struct {
-	mu  sync.Mutex
-	max int
-	b   []byte
-}
-
-func (t *tailBuffer) Write(p []byte) (int, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.b = append(t.b, p...)
-	if over := len(t.b) - t.max; over > 0 {
-		t.b = append(t.b[:0], t.b[over:]...)
-	}
-	return len(p), nil
-}
-
-func (t *tailBuffer) String() string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return string(t.b)
-}
-
 // start launches arecord; m.mu held.
 func (m *Mic) start() {
 	// The default hw:0,1 buffer (~43 ms) overruns constantly on this SoC (853 in 12 min under
@@ -168,7 +145,7 @@ func (m *Mic) start() {
 	cmd := exec.Command("arecord", "-q", "-D", m.Device, "-c", strconv.Itoa(m.Channels),
 		"-r", strconv.Itoa(m.Rate), "-f", "S16_LE", "-t", "raw",
 		"--buffer-time=1000000", "--period-time=20000")
-	stderr := &tailBuffer{max: 512}
+	stderr := child.NewTail(512)
 	cmd.Stderr = stderr
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -185,7 +162,7 @@ func (m *Mic) start() {
 	go m.read(cmd, out, stderr, done)
 }
 
-func (m *Mic) read(cmd *exec.Cmd, out io.Reader, stderr *tailBuffer, done chan struct{}) {
+func (m *Mic) read(cmd *exec.Cmd, out io.Reader, stderr *child.Tail, done chan struct{}) {
 	r := bufio.NewReaderSize(out, 64<<10)
 	fsz := 2 * m.Channels
 	block := make([]byte, micReadFrames(m.Rate)*fsz)
@@ -207,7 +184,7 @@ func (m *Mic) read(cmd *exec.Cmd, out io.Reader, stderr *tailBuffer, done chan s
 			if m.cmd == cmd { // died on its own, not stopped by the last unsubscribe
 				m.cmd, m.done = nil, nil
 				m.Log.Warn("mic: capture ended, restarting", "err", err, "exit", werr,
-					"stderr", strings.TrimSpace(stderr.String()))
+					"stderr", stderr.String())
 				time.AfterFunc(micRestart, m.restart)
 			}
 			m.mu.Unlock()

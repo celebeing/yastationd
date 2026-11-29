@@ -44,10 +44,13 @@ func TestVQEReaderKeepsRingAndFeedsSubscribers(t *testing.T) {
 }
 
 func TestFeedDropsWhenSpotterLagsAndCallModeNeedsChild(t *testing.T) {
-	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), feed: make(chan []byte, 1)}
+	s := &Spotter{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s.Feed([]byte{0}) // before Run: dropped, not counted
+	queue := make(chan []byte, 1)
+	s.feed.Store(&queue)
 	s.Feed([]byte{1})
 	s.Feed([]byte{2})
-	if got := <-s.feed; !bytes.Equal(got, []byte{1}) {
+	if got := <-queue; !bytes.Equal(got, []byte{1}) {
 		t.Fatalf("queued frame = %v", got)
 	}
 	s.mu.Lock()
