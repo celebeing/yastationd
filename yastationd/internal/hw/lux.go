@@ -43,7 +43,10 @@ func ReadLux(path string) (float64, error) {
 // ("" = leave the driver's value). Attribute names follow the channel's (in_intensity_* etc.).
 func ConfigureLux(path, gain, integration string) error {
 	dir, base := filepath.Dir(path), filepath.Base(path)
-	ch := base[:strings.LastIndex(base, "_")] // in_intensity_input -> in_intensity
+	ch := base // in_intensity_input -> in_intensity; a name with no "_" (a lux_path of the owner's) as it is
+	if i := strings.LastIndex(base, "_"); i > 0 {
+		ch = base[:i]
+	}
 	for attr, v := range map[string]string{"_hardwaregain": gain, "_integration_time": integration} {
 		if v == "" {
 			continue

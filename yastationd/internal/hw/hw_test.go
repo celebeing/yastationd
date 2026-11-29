@@ -475,3 +475,26 @@ func TestOrionAmbilightFBRGBW(t *testing.T) {
 		t.Fatalf("white trigger %q", w)
 	}
 }
+
+// The gain and integration time go to the attributes named after the channel; a sensor file whose
+// name has no "_" (a lux_path set by hand) must not crash the daemon.
+func TestConfigureLux(t *testing.T) {
+	dir := t.TempDir()
+	if err := ConfigureLux(filepath.Join(dir, "in_intensity_input"), "8", "0.1"); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"in_intensity_hardwaregain": "8", "in_intensity_integration_time": "0.1"} {
+		if b, _ := os.ReadFile(filepath.Join(dir, name)); string(b) != want {
+			t.Errorf("%s = %q, want %q", name, b, want)
+		}
+	}
+	if err := ConfigureLux(filepath.Join(dir, "lux"), "8", ""); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "lux_hardwaregain")); string(b) != "8" {
+		t.Errorf("a name with no underscore: lux_hardwaregain = %q", b)
+	}
+	if err := ConfigureLux(filepath.Join(dir, "lux"), "", ""); err != nil {
+		t.Fatal(err)
+	}
+}
