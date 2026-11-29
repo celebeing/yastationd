@@ -45,8 +45,6 @@ const (
 type satellite struct {
 	a *App
 
-	eventMu sync.Mutex // serializes HA events with follow-up cancellation
-
 	mu     sync.Mutex
 	cur    *sndStream
 	main   *wyoming.Conn // HA's satellite connection (sent run-satellite, not paused)
@@ -101,10 +99,8 @@ func (s *satellite) OnDisconnect(c *wyoming.Conn) {
 }
 
 func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
-	s.eventMu.Lock()
-	defer s.eventMu.Unlock()
 	if c != nil && c.Discarded() {
-		return
+		return // a connection we dropped: what it still delivers belongs to the run we cancelled
 	}
 	a := s.a
 	switch ev.Type {
@@ -142,8 +138,8 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 		if ev.Type != wyoming.TypeDetection {
 			s.sttStarted(c)
 		}
-		if ev.Type == wyoming.TypeVoiceStarted && !s.speechStarted(c) {
-			break
+		if ev.Type == wyoming.TypeVoiceStarted {
+			s.speechStarted(c)
 		}
 		s.voiceStage("listening")
 	case wyoming.TypeVoiceStopped, wyoming.TypeTranscript, wyoming.TypeSynthesize:

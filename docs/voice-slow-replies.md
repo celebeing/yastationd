@@ -45,8 +45,12 @@ Assist sentence that replies after a set delay).
 - **Follow-up speech deadline:** `follow_up_listen_timeout` optionally limits the wait for speech
   after a spoken reply. 0 keeps the usual wait; 1–15 seconds sets the limit. HA can end it sooner.
   Once HA signals `voice-started`, this deadline no longer applies. It does not limit wake words,
-  the voice key or the intercom. A timeout closes the HA connection to cancel the pipeline cleanly;
-  HA normally reconnects in about 3 seconds.
+  the voice key or the intercom. A timeout ends the session as «стоп» does: it drops the HA
+  connection, the only clean cancel of its run, and HA reconnects in about 3 seconds (a wake word
+  in those seconds finds no HA). The web app shows the key beside the follow-up option.
+- **A dropped connection is done with:** whatever HA still delivers on a connection we dropped
+  (a cancel, a timeout, «стоп», a wake word interrupting a reply) is ignored, so a late
+  transcript or reply of the cancelled run changes nothing.
 - **HA drops us** (ping timeout) with a reply pending: the wait ends with an error indication.
 
 Code: `yastationd/internal/app/voice.go` (pending reply, cancel, interrupt, watchdog),
