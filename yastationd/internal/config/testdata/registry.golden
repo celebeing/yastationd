@@ -1,0 +1,655 @@
+sections:
+  display | Display | page general
+  theme | Theme | page general
+  ambilight | Ambilight | page general
+  sound | Sound | page general
+  video | Video | page general
+  initial | A new speaker's first values | page general
+  voice | Voice | page voice
+  voice_id | Voice ID | page voice
+  identity | Identity | page home
+  ha | Home Assistant | page home
+  web | Web app | page home
+  time | Time | page home
+  logs | Logs | page home
+  esphome | Bluetooth proxy (ESPHome) | page home
+  music | Music Assistant | page music
+  sources | Music sources | page music
+  bluetooth | Bluetooth audio | page bluetooth
+  intercom | Intercom | page intercom
+  alerts | Grafana alerts | page alerts
+  notify | Notifications | page alerts
+  wifi_setup | Wi-Fi setup mode | page wifi
+  network | When the connection is lost | page wifi
+  calibration | Mic | page calibration
+
+keys:
+led_held_brightness
+  group=display kind=int label="Ring brightness: lasting"
+  range 5..100 unit="%"
+  flags [runtime sync]
+  default ["75"]
+led_moment_brightness
+  group=display kind=int label="Ring brightness: short"
+  range 5..100 unit="%"
+  flags [runtime sync]
+  default ["100"]
+led_auto_brightness
+  group=display kind=bool label="Rings follow the light sensor"
+  flags [runtime sync]
+  default ["true"]
+auto_brightness_min
+  group=display kind=int label="Auto brightness: dimmest"
+  range 0..255 unit=""
+  flags [runtime sync]
+  default ["0"]
+text_lines
+  group=display kind=enum label="Lines of text"
+  options auto 1 2
+  needs pixels
+  flags [sync]
+  default ["auto"]
+weather_entity
+  group=display kind=text label="Weather"
+  needs pixels
+  flags [sync]
+  default [""]
+weather_temperature_entity
+  group=display kind=text label="Weather: temperature from"
+  needs pixels
+  flags [advanced sync]
+  default [""]
+marquee_speed
+  group=display kind=float label="Running text speed"
+  range 0.25..4 unit=""
+  flags [runtime sync]
+  default ["1"]
+auto_brightness_curve
+  group=display kind=text label="Auto brightness curve"
+  flags [advanced runtime sync]
+  default ["0.7:4, 9:128, 150:255"]
+lux_path
+  group=display kind=text label="Light sensor file"
+  flags [advanced]
+  default [""]
+lux_calibration
+  group=display kind=text label="Light sensor calibration"
+  flags [hidden]
+  default [""]
+clips_dir
+  group=display kind=text label="Clips"
+  flags [advanced]
+  default ["/data/cfw/clips"]
+scenarios_dir
+  group=display kind=text label="Scenarios"
+  flags [advanced]
+  default ["/data/cfw/scenarios"]
+ambilight_fx_white
+  group=ambilight kind=bool label="Ambilight effects: white LED"
+  needs ambilight
+  flags [runtime sync]
+  default ["true"]
+ambilight_white
+  group=ambilight kind=text label="Ambilight white"
+  needs ambilight
+  flags [runtime sync]
+  default ["srgb"]
+ambilight_calibration
+  group=ambilight kind=text label="Ambilight calibration (this speaker)"
+  needs ambilight
+  flags [advanced runtime]
+  default [""]
+ddp_port
+  group=ambilight kind=int label="DDP port"
+  range 0..65535 unit=""
+  needs ambilight
+  flags [advanced sync]
+  default ["4048"]
+volume_step
+  group=sound kind=int label="Volume step"
+  range 1..4 unit=""
+  flags [runtime sync]
+  default ["1"]
+volume_max
+  group=sound kind=int label="Maximum volume"
+  range 5..100 unit="%"
+  flags [runtime sync]
+  default ["100"]
+volume_beep
+  group=sound kind=bool label="Volume key tick"
+  flags [runtime sync]
+  default ["true"]
+announce_chime
+  group=sound kind=bool label="Announcement chime"
+  flags [runtime sync]
+  default ["true"]
+amixer_card
+  group=sound kind=text label="Mixer card"
+  flags [advanced]
+  default [""]
+aplay_device
+  group=sound kind=text label="Playback device"
+  flags [advanced]
+  default [""]
+unmute
+  group=sound kind=list label="Unmute controls"
+  flags [advanced]
+  default []
+video_frames
+  group=video kind=text label="Video frames"
+  needs pixels
+  flags [advanced runtime]
+  default ["/data/cfw/media/video.led"]
+video_audio
+  group=video kind=text label="Video sound"
+  needs pixels
+  flags [advanced runtime]
+  default ["/data/cfw/media/video.wav"]
+video_av_offset_ms
+  group=video kind=int label="Picture offset"
+  range -2000..2000 unit="ms"
+  needs pixels
+  flags [advanced runtime]
+  default ["0"]
+clock_brightness
+  group=initial kind=int label="Clock brightness"
+  range 0..255 unit=""
+  flags [advanced]
+  default ["255"]
+auto_brightness
+  group=initial kind=bool label="Auto brightness"
+  flags [advanced]
+  default ["true"]
+theme
+  group=theme kind=list label="Theme packs"
+  flags [runtime]
+  default []
+theme_here
+  group=theme kind=list label="Theme packs on this speaker"
+  flags [advanced runtime]
+  default []
+ring_brightness
+  group=initial kind=int label="Ring brightness"
+  range 0..255 unit=""
+  flags [advanced]
+  default ["128"]
+ambilight_brightness
+  group=initial kind=int label="Ambilight brightness"
+  range 0..255 unit=""
+  needs ambilight
+  flags [advanced]
+  default ["128"]
+wake_enabled
+  group=voice kind=bool label="Wake word"
+  flags [sync]
+  default ["true"]
+wake_word_in_stream
+  group=voice kind=bool label="Send the wake word too"
+  flags [runtime sync]
+  default ["false"]
+wake_lead_in_ms
+  group=voice kind=int label="Room sound before the request"
+  range 0..1000 unit="ms"
+  flags [advanced runtime sync]
+  default ["400"]
+preroll_ms
+  group=voice kind=int label="Audio before the wake word"
+  range 0..2000 unit="ms"
+  flags [advanced runtime]
+  default ["0"]
+follow_up_listen_timeout
+  group=voice kind=int label="Follow-up speech deadline"
+  range 0..15 unit="s"
+  flags [runtime sync]
+  default ["0"]
+reply_timeout
+  group=voice kind=int label="Reply deadline"
+  range 10..600 unit="s"
+  flags [runtime sync]
+  default ["90"]
+wake_while_waiting
+  group=voice kind=enum label="Wake word while waiting"
+  options interrupt ignore
+  flags [runtime sync]
+  default ["interrupt"]
+arbitration
+  group=voice kind=bool label="Nearest speaker answers"
+  flags [sync]
+  default ["true"]
+arbitration_wait_ms
+  group=voice kind=int label="Arbitration wait"
+  range 100..3000 unit="ms"
+  flags [advanced runtime sync]
+  default ["300"]
+wake_capture
+  group=voice kind=bool label="Save audio around wake words"
+  flags [advanced runtime sync]
+  default ["false"]
+spotter_bin
+  group=voice kind=text label="Spotter binary"
+  flags [advanced]
+  default ["/data/cfw/bin/spotter-host"]
+mic_device
+  group=voice kind=text label="Mic device"
+  flags [advanced]
+  default [""]
+mic_channels
+  group=voice kind=int label="Mic channels"
+  range 1..16 unit=""
+  flags [advanced]
+  default [""]
+mic_rate
+  group=voice kind=int label="Mic rate"
+  range 16000..96000 unit=""
+  flags [advanced]
+  default [""]
+mic_channel
+  group=voice kind=int label="Mic channel"
+  range 0..15 unit=""
+  flags [advanced]
+  default [""]
+mic_pdm_gain
+  group=voice kind=int label="Mic PDM gain"
+  range -1..48 unit=""
+  flags [advanced]
+  default [""]
+spotter_libs
+  group=voice kind=text label="Vendor libraries"
+  flags [advanced]
+  default [""]
+wake_model
+  group=voice kind=text label="Wake word model"
+  flags [advanced]
+  default [""]
+command_model
+  group=voice kind=text label="Command model"
+  flags [advanced]
+  default [""]
+voice_id
+  group=voice_id kind=bool label="Recognise voices"
+  flags [sync]
+  default ["false"]
+timer_follow
+  group=voice_id kind=bool label="Timers follow the person"
+  flags [runtime sync]
+  default ["true"]
+voice_store
+  group=voice_id kind=bool label="Keep the voices here"
+  flags []
+  default ["false"]
+voice_guest_threshold
+  group=voice_id kind=float label="Guest threshold"
+  range 0.4..0.9 unit=""
+  flags [runtime sync]
+  default ["0.66"]
+voice_guest_margin
+  group=voice_id kind=float label="Margin over the runner-up"
+  range 0..0.2 unit=""
+  flags [advanced runtime sync]
+  default ["0.02"]
+voice_hold_ms
+  group=voice_id kind=int label="Check before sending"
+  range 0..2000 unit="ms"
+  flags [advanced runtime sync]
+  default ["800"]
+voice_unsure
+  group=voice_id kind=enum label="When unsure"
+  options allow drop
+  flags [advanced runtime sync]
+  default ["allow"]
+voice_bio_dir
+  group=voice_id kind=text label="Voice models"
+  flags [advanced]
+  default [""]
+device_id
+  group=identity kind=text label="Device ID"
+  flags []
+  default ["mini3"]
+device_name
+  group=identity kind=text label="Name"
+  flags []
+  default ["Yandex Station Mini 3"]
+board
+  group=identity kind=text label="Board"
+  flags [advanced]
+  default ["auto"]
+board_file
+  group=identity kind=text label="Board overrides file"
+  flags [advanced]
+  default ["/data/cfw/board.conf"]
+mqtt_host
+  group=ha kind=text label="MQTT broker"
+  flags []
+  default [""]
+mqtt_port
+  group=ha kind=int label="MQTT port"
+  range 1..65535 unit=""
+  flags []
+  default ["1883"]
+mqtt_user
+  group=ha kind=text label="MQTT user"
+  flags []
+  default [""]
+mqtt_pass
+  group=ha kind=secret label="MQTT password"
+  flags []
+room_sound
+  group=ha kind=bool label="Room sound sensors"
+  flags [sync]
+  default ["true"]
+ha_ring_light
+  group=ha kind=bool label="Ring as a light in Home Assistant"
+  flags [advanced sync]
+  default ["false"]
+wyoming_port
+  group=ha kind=int label="Wyoming port"
+  range 0..65535 unit=""
+  flags [advanced]
+  default ["10700"]
+boot_connect_timeout
+  group=ha kind=int label="First connection deadline"
+  range 1..600 unit="s"
+  flags [advanced sync]
+  default ["40"]
+topic_prefix
+  group=ha kind=text label="Topic prefix"
+  flags [advanced]
+  default ["yastation"]
+discovery_prefix
+  group=ha kind=text label="Discovery prefix"
+  flags [advanced]
+  default ["homeassistant"]
+probe
+  group=ha kind=list label="Health probes"
+  flags [advanced sync]
+  default []
+http_addr
+  group=web kind=text label="Web server address"
+  flags [advanced]
+  default [":80"]
+web_user
+  group=web kind=text label="Login"
+  flags [hidden]
+  default ["admin"]
+web_password
+  group=web kind=secret label="Password"
+  flags [hidden]
+led_preview
+  group=web kind=bool label="LED preview"
+  flags [sync]
+  default ["true"]
+frametap_addr
+  group=web kind=text label="Frame tap address"
+  flags [advanced]
+  default [""]
+tz
+  group=time kind=text label="Time zone"
+  flags [sync]
+  default ["Europe/Moscow"]
+time_sync
+  group=time kind=bool label="Clock sync"
+  flags [advanced sync]
+  default ["true"]
+ntp_server
+  group=time kind=list label="NTP servers"
+  flags [sync]
+  default []
+chrony_conf
+  group=time kind=text label="chrony config"
+  flags [advanced]
+  default ["/etc/chrony.conf"]
+log_remote
+  group=logs kind=text label="Syslog server"
+  flags [sync]
+  default [""]
+log_spool_kb
+  group=logs kind=int label="Log spool size"
+  range 64..65536 unit="KB"
+  flags [advanced sync]
+  default ["16384"]
+log_level
+  group=logs kind=enum label="Log level"
+  options debug info warn error
+  flags [advanced]
+  default ["info"]
+state_file
+  group=logs kind=text label="State file"
+  flags [hidden]
+  default ["/data/cfw/yastationd.state"]
+heartbeat_file
+  group=logs kind=text label="Heartbeat file"
+  flags [hidden]
+  default ["/tmp/yastationd.heartbeat"]
+sysroot
+  group=logs kind=text label="Sysroot"
+  flags [hidden]
+  default [""]
+sendspin
+  group=music kind=bool label="Music Assistant player"
+  flags [sync]
+  default ["false"]
+sendspin_name
+  group=music kind=text label="Player name"
+  flags []
+  default [""]
+sendspin_server
+  group=music kind=text label="Music Assistant address"
+  flags [sync]
+  default [""]
+sendspin_volume
+  group=music kind=enum label="Music volume"
+  options linked separate
+  flags [sync]
+  default ["linked"]
+bluetooth
+  group=bluetooth kind=bool label="Bluetooth audio"
+  needs bluetooth
+  flags [sync]
+  default ["true"]
+bluetooth_pairing
+  group=bluetooth kind=enum label="Pairing"
+  options confirmed
+  needs bluetooth
+  flags [sync]
+  default ["confirmed"]
+bluetooth_volume
+  group=bluetooth kind=enum label="Phone volume"
+  options separate linked
+  needs bluetooth
+  flags [sync]
+  default ["separate"]
+sendspin_unpaired
+  group=music kind=bool label="Unpaired servers may play"
+  flags [advanced sync]
+  default ["true"]
+bluetooth_proxy
+  group=esphome kind=bool label="Bluetooth proxy for Home Assistant"
+  needs ble_proxy
+  flags [sync]
+  default ["false"]
+bluetooth_proxy_connections
+  group=esphome kind=int label="Connections at once"
+  range 1..7 unit=""
+  needs ble_proxy
+  flags [advanced sync]
+  default ["3"]
+bluetooth_proxy_audio_pause
+  group=esphome kind=bool label="Pause the scan for phone audio"
+  needs ble_proxy
+  flags [advanced sync]
+  default ["true"]
+esphome_port
+  group=esphome kind=int label="ESPHome API port"
+  range 1..65535 unit=""
+  needs ble_proxy
+  flags [advanced]
+  default ["6053"]
+music_overlap
+  group=sources kind=enum label="Two at once"
+  options newest mix
+  flags [runtime sync]
+  default ["newest"]
+music_duck_db
+  group=sources kind=int label="Music under the assistant"
+  range -60..0 unit="dB"
+  flags [runtime sync]
+  default ["-26"]
+music_title
+  group=music kind=bool label="Track title"
+  flags [runtime sync]
+  default ["true"]
+music_clips
+  group=music kind=bool label="Pause and resume animations"
+  flags [runtime sync]
+  default ["true"]
+music_levels
+  group=music kind=bool label="Spectrum under the clock"
+  needs pixels
+  flags [sync]
+  default ["true"]
+sendspin_port
+  group=music kind=int label="Player port"
+  range 1..65535 unit=""
+  flags [advanced]
+  default ["8928"]
+sendspin_bin
+  group=music kind=text label="Player binary"
+  flags [advanced]
+  default ["/data/cfw/bin/sendspin-host"]
+sendspin_state
+  group=music kind=text label="Player identity file"
+  flags [advanced]
+  default ["/data/cfw/sendspin/state.json"]
+intercom
+  group=intercom kind=bool label="Intercom"
+  flags [sync]
+  default ["false"]
+intercom_secret
+  group=intercom kind=secret label="Intercom secret"
+  flags [sync]
+intercom_name
+  group=intercom kind=text label="Room name"
+  flags []
+  default [""]
+intercom_auto_answer
+  group=intercom kind=bool label="Answer by itself"
+  flags [sync]
+  default ["false"]
+intercom_ring_secs
+  group=intercom kind=int label="Ring for"
+  range 5..300 unit="s"
+  flags [sync]
+  default ["30"]
+intercom_max_secs
+  group=intercom kind=int label="Longest call"
+  range 0..86400 unit="s"
+  flags [sync]
+  default ["0"]
+intercom_jitter_ms
+  group=intercom kind=int label="Jitter buffer"
+  range 20..160 unit="ms"
+  flags [advanced sync]
+  default ["40"]
+intercom_gain_db
+  group=intercom kind=int label="Uplink gain"
+  range 0..50 unit="dB"
+  flags [advanced]
+  default ["0"]
+intercom_port
+  group=intercom kind=int label="Media port"
+  range 1..65535 unit=""
+  flags [advanced]
+  default ["10710"]
+vqe_models
+  group=intercom kind=text label="VQE models"
+  flags [advanced]
+  default [""]
+intercom_record_dir
+  group=intercom kind=text label="Record calls to"
+  flags [advanced]
+  default [""]
+alerts_topic
+  group=alerts kind=text label="Topic"
+  flags [sync]
+  default [""]
+alerts_match
+  group=alerts kind=text label="Alerts taken here"
+  flags [runtime]
+  default [""]
+alerts_speak
+  group=alerts kind=text label="Alerts said aloud"
+  flags [runtime sync]
+  default ["severity=critical"]
+alerts_hold
+  group=alerts kind=bool label="Keep an alert lit"
+  flags [runtime sync]
+  default ["true"]
+alerts_repeat
+  group=alerts kind=bool label="React to repeats"
+  flags [advanced runtime sync]
+  default ["false"]
+notify_topic
+  group=notify kind=text label="Topic for every speaker"
+  flags [sync]
+  default [""]
+notify_show_text
+  group=notify kind=bool label="Show the text"
+  flags [runtime sync]
+  default ["true"]
+wifi_setup
+  group=wifi_setup kind=bool label="Wi-Fi setup mode"
+  flags []
+  default ["true"]
+wifi_setup_ssid
+  group=wifi_setup kind=text label="Network name"
+  flags []
+  default [""]
+wifi_setup_psk
+  group=wifi_setup kind=secret label="Password"
+  flags [sync]
+wifi_setup_channel
+  group=wifi_setup kind=int label="Channel"
+  range 1..13 unit=""
+  flags [advanced sync]
+  default ["6"]
+wifi_setup_address
+  group=wifi_setup kind=text label="Address"
+  flags [advanced]
+  default ["10.42.0.1/24"]
+hostapd_bin
+  group=wifi_setup kind=text label="hostapd binary"
+  flags [advanced]
+  default ["/data/cfw/bin/hostapd"]
+wpa_conf
+  group=wifi_setup kind=text label="wpa_supplicant config"
+  flags [advanced]
+  default [""]
+net_watchdog_min
+  group=network kind=int label="Reboot when offline for"
+  range 0..1440 unit="min"
+  flags [sync]
+  default ["10"]
+net_wifi_recovery
+  group=network kind=bool label="Wi-Fi recovery"
+  flags [advanced sync]
+  default ["true"]
+net_wifi_reconfigure_min
+  group=network kind=int label="Reload Wi-Fi config after"
+  range 0..1440 unit="min"
+  flags [advanced sync]
+  default ["2"]
+net_wifi_reset_min
+  group=network kind=int label="Reset Wi-Fi after"
+  range 0..1440 unit="min"
+  flags [advanced sync]
+  default ["4"]
+net_wifi_reset_every_min
+  group=network kind=int label="Reset Wi-Fi again every"
+  range 0..1440 unit="min"
+  flags [advanced sync]
+  default ["10"]
+mic_spl_offset
+  group=calibration kind=float label="Mic calibration"
+  range -200..200 unit="dB"
+  flags []
+  default ["0"]

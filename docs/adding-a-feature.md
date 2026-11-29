@@ -203,6 +203,7 @@ They pin what other people's setups depend on, and what was tuned by eye:
 | `TestDiscoveryGolden` (`internal/mqtt`) | `discovery_min.golden`, `discovery_full.golden` | every HA discovery topic and config: entity ids, names, topics, options |
 | `TestContractCommandSet`, `TestContractCommandEffects` (`internal/app`) | `contract_commands.golden`, `contract_command_effects.golden` | the command objects per feature; what each command publishes, persists and shows |
 | `TestContractRingEffects`, `TestContractMoments`, `TestContractInitialState` (`internal/app`) | `contract_ring_effects.golden`, `contract_moments.golden`, `contract_initial_state.golden` | each ring effect by name with its colours and priority; the moment catalogue with where each shows and what it plays by default per display; the states a fresh speaker publishes |
+| `TestGoldenRegistry` (`internal/config`) | `registry.golden` | every setting in order: section, kind, range, options, flags, default (not the explaining texts) |
 | `TestGoldenProfiles` (`internal/board`) | `<board>.golden` | every built-in board profile as parsed |
 | `TestContractHTTPRoutes` (`internal/app`) | `contract_http_routes.golden` | the API's routes: login needed, methods refused, the error texts |
 | `TestGolden*` (`internal/display`) | `pixel_faces`, `pixel_weather`, `pixel_text`, `seg7_scenes`, `seg7_to_pixels`, `ring_effects` | every frame the clock faces, the weather icons, text, numbers, countdowns and the ring effects draw, with levels |
@@ -219,6 +220,7 @@ The rules:
 - **Extend them with the feature:** a new HA entity or builder flag → set the flag in
   `TestDiscoveryGolden`'s full speaker; a new command or a new payload form → a line in
   `TestContractCommandEffects`'s cases; a new API route → its path in `TestContractHTTPRoutes`; a
+  new config key shows in `registry.golden` (regenerate, check its flags are the ones decided); a
   new moment, ring effect name or board is picked up by its test on its own (regenerate, read); a
   new clock face, weather condition, glyph or ring effect → a picture in the matching `TestGolden*`.
 - **Keep them deterministic:** fixed times (`goldenAt`), no wall clock in what is compared, nothing
