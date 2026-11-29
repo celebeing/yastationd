@@ -1,0 +1,5 @@
+{"steps": [
+  {"express": "sleep", "ms": 1000},
+  {"express": "eyes", "ms": 1500},
+  {"express": "happy", "ms": 2500}
+]}

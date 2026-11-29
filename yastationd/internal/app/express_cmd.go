@@ -70,6 +70,10 @@ func (a *App) cmdExpress(payload []byte) {
 	}
 }
 
+// scenarioMoments are the scenarios HA runs by name that are moments too: scenario/set fires the
+// moment, whose default is the scenario (defaulttheme.go), so a pack can give it a sound.
+var scenarioMoments = map[string]bool{"goodnight": true, "goodmorning": true}
+
 // scenario/set: a bare name, {"name": …}, {"steps": [...]} (inline) or {"stop": true}.
 func (a *App) cmdScenario(payload []byte) {
 	var c struct {
@@ -85,6 +89,8 @@ func (a *App) cmdScenario(payload []byte) {
 		a.stopScenario()
 	case len(c.Steps) > 0:
 		a.runScenario(c.scenario)
+	case scenarioMoments[c.Name]: // a moment by the scenario's name: the packs may change it
+		a.hook(c.Name)
 	case c.Name != "":
 		s, err := a.loadScenario(c.Name)
 		if err != nil {

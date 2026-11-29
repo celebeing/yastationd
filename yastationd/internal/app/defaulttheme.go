@@ -80,6 +80,8 @@ var momentCatalog = []momentInfo{
 	{Name: "notify_good", When: "a notification with good news (HA, or Grafana's kind=notification, or an alert's resolved annotation); in the quiet mode without its sounds", slot: "notify"},
 	{Name: "notify_info", When: "a neutral notification (also one with no tone); in the quiet mode without its sounds", slot: "notify"},
 	{Name: "notify_bad", When: "a notification of something gone wrong, once (no state, unlike an alert); in the quiet mode without its sounds", slot: "notify"},
+	{Name: "goodnight", When: "HA asks for it (scenario/set goodnight): a bedtime routine says good night; plays in the scenario slot, so a scenario stop ends it", slot: scenarioSlot},
+	{Name: "goodmorning", When: "HA asks for it (scenario/set goodmorning): a morning routine says good morning; plays in the scenario slot, so a scenario stop ends it", slot: scenarioSlot},
 	{Name: "wifi_setup", When: "Wi-Fi setup mode is on (held until it ends)", slot: "wifisetup", prio: display.PrioSetup},
 	{Name: "wifi_setup_failed", When: "Wi-Fi setup mode could not start", slot: "voice", ttl: errorTTL},
 }
@@ -167,4 +169,9 @@ var defaultTheme = map[string][]show{
 	"timer_finished":    {held(scenarioStep{Ring: "alarm", Anim: "ringing", Else: "alarm"})},
 	"wifi_setup":        {held(scenarioStep{Ring: "setup", Anim: "setup", Else: "setup"})},
 	"wifi_setup_failed": {{Ref: "error"}},
+	// the built-in scenarios of the same names, no sound: HA's routines run them at bedtime and in
+	// the morning, so a sound is the owner's to add. goodnight: a blink, then the sleep face;
+	// goodmorning: the sleep face, the eyes open, happy.
+	"goodnight":   {{Ref: "scenario:goodnight"}},
+	"goodmorning": {{Ref: "scenario:goodmorning"}},
 }

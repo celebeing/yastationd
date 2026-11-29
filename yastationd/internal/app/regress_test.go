@@ -524,3 +524,42 @@ func TestRegressDuplicateWakeUpIsQuiet(t *testing.T) {
 		t.Fatal("a real pipeline error showed nothing")
 	}
 }
+
+// goodnight became a moment (packs give it a sound): with no packs, scenario/set goodnight shows
+// exactly what the built-in scenario did, in the scenario slot, silent, and a stop ends it.
+func TestRegressGoodnight(t *testing.T) { routineMoment(t, "goodnight", 50, 1000) }
+
+// goodmorning, a moment from the start, shows its scenario the same way.
+func TestGoodmorning(t *testing.T) { routineMoment(t, "goodmorning", 500, 1500) }
+
+func routineMoment(t *testing.T, name string, at ...int) {
+	old, now := newRegressApp(t), newRegressApp(t)
+	happy, err := os.ReadFile("../display/clips/happy.scled")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range []*regressApp{old, now} { // a blink clip (the minis' own is the firmware's)
+		os.WriteFile(filepath.Join(r.front.(display.Seg7Front).Clips.Dirs[0], "blink.scled"), happy, 0o644)
+	}
+	s, err := old.loadScenario(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.runScenario(s)
+	start := time.Now()
+	now.cmdScenario([]byte(name))
+	for _, ms := range at { // a moment in each step
+		time.Sleep(time.Until(start.Add(time.Duration(ms) * time.Millisecond)))
+		at := time.Now()
+		of, nf := old.matrixStack.Frame(at), now.matrixStack.Frame(at)
+		ot, nt := old.matrixStack.Top(), now.matrixStack.Top()
+		if nt.Name != scenarioSlot || nt.Name != ot.Name || nt.Prio != ot.Prio || nf.Seg != of.Seg {
+			t.Fatalf("at %d ms: %s/%d %v, the scenario showed %s/%d %v", ms, nt.Name, nt.Prio, nf.Seg, ot.Name, ot.Prio, of.Seg)
+		}
+	}
+	if b, _ := os.ReadFile(now.aplayLog); len(b) != 0 {
+		t.Errorf("%s played a sound: %s", name, b)
+	}
+	now.cmdScenario([]byte(`{"stop": true}`))
+	now.gone(t, scenarioSlot)
+}
