@@ -1,0 +1,250 @@
+startup
+  when: once per device boot
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["startup"]]
+  pixels (pixels-21x12): [["scenario:startup-pixel","scenario:startup"]]
+booting
+  when: from start until HA is reached (held)
+  slot="life" prio=5 ring_prio=0 ttl=0s yields=false indicator=true
+  seg7 (): [[{"steps":[{"anim":"booting","ring":"booting","else":"blank","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"booting","ring":"booting","else":"blank","hold":true}]}]]
+boot_failed
+  when: HA not reached within boot_connect_timeout (held until it is)
+  slot="life" prio=5 ring_prio=0 ttl=0s yields=false indicator=true
+  seg7 (): [[{"steps":[{"anim":"booting","ring":"boot_failed","else":"blank","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"booting","ring":"boot_failed","else":"blank","hold":true}]}]]
+listening
+  when: the wake word or the voice key: the speaker listens
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["listening"]]
+  pixels (pixels-21x12): [["listening"]]
+thinking
+  when: the request went to the assistant: waiting for the answer
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["thinking"]]
+  pixels (pixels-21x12): [["thinking"]]
+speaking
+  when: the answer plays
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["speaking"]]
+  pixels (pixels-21x12): [["speaking"]]
+waiting
+  when: the answer takes long: the speaker still waits for it
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["waiting"]]
+  pixels (pixels-21x12): [["waiting"]]
+dialog_end
+  when: an answer played and no follow-up comes
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["dialog_end"]]
+  pixels (pixels-21x12): [["blink","wink"]]
+arbitration_lost
+  when: another speaker heard the wake word louder and answers
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["arbitration_lost"]]
+  pixels (pixels-21x12): [["scenario_emotion/Deactivation_Output","sad"]]
+voice_error
+  when: the voice pipeline failed (HA's error, no STT, a wedged satellite)
+  slot="voice" prio=0 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [["error"]]
+  pixels (pixels-21x12): [["error"]]
+voice_muted
+  when: a voice attempt while the mic is muted
+  slot="voice" prio=0 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [["mute"]]
+  pixels (pixels-21x12): [["mute"]]
+voice_unavailable
+  when: a voice attempt finds no HA to talk to
+  slot="voice" prio=50 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"unavailable","phrase":"something_went_wrong","ms":2000}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"unavailable","phrase":"something_went_wrong","ms":2000}]}]]
+voice_cancelled
+  when: «стоп» cancelled the session or the pending reply
+  slot="voice" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["blink"]]
+  pixels (pixels-21x12): [["blink"]]
+reply_timeout
+  when: no reply within reply_timeout
+  slot="voice" prio=0 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [["sad"]]
+  pixels (pixels-21x12): [["sad"]]
+voice_guest
+  when: voice ID heard a voice the household doesn't know and ignores its request (ignore guests on)
+  slot="voice" prio=0 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [["angry","sad"]]
+  pixels (pixels-21x12): [["angry","sad"]]
+wake_busy
+  when: the wake word while a reply is pending (wake_while_waiting = ignore)
+  slot="busy" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["busy"]]
+  pixels (pixels-21x12): [["busy"]]
+media_pause
+  when: music paused
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["media_pause"]]
+  pixels (pixels-21x12): [["pause"]]
+media_resume
+  when: music resumed
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["media_resume"]]
+  pixels (pixels-21x12): [["resume"]]
+volume_change
+  when: a volume key moved the level (not over music; volume_beep)
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["sound:volume_sound"]]
+  pixels (pixels-21x12): [["sound:volume_sound"]]
+volume_edge
+  when: a volume key pushed past the bottom or the top
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[]]
+  pixels (pixels-21x12): [[]]
+announce
+  when: before an HA announcement (announce_chime); the announcement waits for its sounds
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["sound:notification_sound"]]
+  pixels (pixels-21x12): [["sound:notification_sound"]]
+mic_muted
+  when: the mic-mute switch is on (held until it is off)
+  slot="mute" prio=30 ring_prio=0 ttl=0s yields=false indicator=true
+  seg7 (): [[{"steps":[{"ring":"mute","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"mute","hold":true}]}]]
+mic_unmuted
+  when: the mic-mute switch turned off
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[]]
+  pixels (pixels-21x12): [[]]
+ha_lost
+  when: the link to HA or a probe is lost after start (held until back)
+  slot="degraded" prio=5 ring_prio=0 ttl=0s yields=false indicator=true
+  seg7 (): [[{"steps":[{"ring":"degraded","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"degraded","hold":true}]}]]
+ha_back
+  when: the link to HA is back
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[]]
+  pixels (pixels-21x12): [[]]
+power_problem
+  when: no healthy USB-C power contract (once per boot)
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["phrase:no_power"]]
+  pixels (pixels-21x12): [["phrase:no_power"]]
+bluetooth_connected
+  when: a phone connected over Bluetooth
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"anim":"bluetooth_connected","ring":"flash","color":[0,96,255]}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"bluetooth_connected","ring":"flash","color":[0,96,255]}]}]]
+bluetooth_disconnected
+  when: a phone's Bluetooth connection ended
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"anim":"bluetooth_disconnected"}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"bluetooth_disconnected"}]}]]
+call_outgoing
+  when: this speaker calls another (held until answered or ended)
+  slot="intercom" prio=27 ring_prio=45 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"anim":"call_outgoing","ring":"calling","sound":"calls_ringing_outgoing","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"call_outgoing","ring":"calling","sound":"calls_ringing_outgoing","hold":true}]}]]
+call_incoming
+  when: another speaker calls this one (held until answered or ended)
+  slot="intercom" prio=27 ring_prio=45 ttl=0s yields=true indicator=false
+  seg7 (): [[{"steps":[{"anim":"call_incoming","ring":"call_ringing","sound":"calls_ringing_incoming|notification_sound","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"call_incoming","ring":"call_ringing","sound":"calls_ringing_incoming|notification_sound","hold":true}]}]]
+call_connected
+  when: an intercom call is up (held until it ends); no sound here = the announce chime
+  slot="intercom" prio=27 ring_prio=45 ttl=0s yields=true indicator=false
+  seg7 (): [[{"steps":[{"ring":"in_call","sound":"calls_connected"},{"ring":"in_call","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"in_call","sound":"calls_connected"},{"ring":"in_call","hold":true}]}]]
+call_ended
+  when: an intercom call that was up ended
+  slot="intercom-end" prio=0 ring_prio=45 ttl=600ms yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"call_end","sound":"calls_ended","ms":600}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"call_end","sound":"calls_ended","ms":600}]}]]
+call_cancelled
+  when: a call ended before it was up (hung up while ringing)
+  slot="intercom-end" prio=0 ring_prio=45 ttl=600ms yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"call_end","ms":600}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"call_end","ms":600}]}]]
+call_missed
+  when: a call rang out here unanswered (the caller gave up, or the ring timed out)
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[]]
+  pixels (pixels-21x12): [[]]
+call_busy
+  when: a call did not happen: refused, no answer, no audio
+  slot="voice" prio=0 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [[{"steps":[{"express":"error","sound":"calls_busy|calls_ended","ms":2000}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"express":"error","sound":"calls_busy|calls_ended","ms":2000}]}]]
+call_failed
+  when: a call could not be placed (unknown room, a call already on)
+  slot="voice" prio=0 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [["error"]]
+  pixels (pixels-21x12): [["error"]]
+timer_started
+  when: an HA timer started on this speaker
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[]]
+  pixels (pixels-21x12): [[]]
+timer_finished
+  when: a timer rings (held until stopped or done); no sound here = the built-in beep
+  slot="alarm" prio=30 ring_prio=50 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"anim":"ringing","ring":"alarm","else":"alarm","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"ringing","ring":"alarm","else":"alarm","hold":true}]}]]
+alert_firing
+  when: a Grafana alert taken here fired (no severity, or another than warning and critical); in the quiet mode without its sounds
+  slot="alert-fire" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"alert_info","sound":"notification_sound","ms":2000}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"alert_info","sound":"notification_sound","ms":2000}]}]]
+alert_firing_warning
+  when: a Grafana alert of severity warning fired; in the quiet mode without its sounds
+  slot="alert-fire" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"alert_warning","sound":"notification_sound","ms":2000}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"alert_warning","sound":"notification_sound","ms":2000}]}]]
+alert_firing_critical
+  when: a Grafana alert of severity critical fired; in the quiet mode without its sounds
+  slot="alert-fire" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"alert_critical","sound":"notification_sound","ms":2500}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"alert_critical","sound":"notification_sound","ms":2500}]}]]
+alert_active
+  when: while a Grafana alert taken here is on (held until they all resolve, or they are acknowledged)
+  slot="alert" prio=5 ring_prio=0 ttl=0s yields=false indicator=true
+  seg7 (): [[{"steps":[{"ring":"alert","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"alert","hold":true}]}]]
+alert_resolved
+  when: a Grafana alert taken here resolved; in the quiet mode without its sounds
+  slot="alert-fire" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"success","ms":1500}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"success","ms":1500}]}]]
+notify_good
+  when: a notification with good news (HA, or Grafana's kind=notification, or an alert's resolved annotation); in the quiet mode without its sounds
+  slot="notify" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"success","sound":"notification_sound","ms":1500}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"success","sound":"notification_sound","ms":1500}]}]]
+notify_info
+  when: a neutral notification (also one with no tone); in the quiet mode without its sounds
+  slot="notify" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"notice","sound":"notification_sound","ms":1500}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"notice","sound":"notification_sound","ms":1500}]}]]
+notify_bad
+  when: a notification of something gone wrong, once (no state, unlike an alert); in the quiet mode without its sounds
+  slot="notify" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"ring":"notice_bad","sound":"notification_sound","ms":1500}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"ring":"notice_bad","sound":"notification_sound","ms":1500}]}]]
+goodnight
+  when: HA asks for it (scenario/set goodnight): a bedtime routine says good night; plays in the scenario slot, so a scenario stop ends it
+  slot="scenario" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["scenario:goodnight"]]
+  pixels (pixels-21x12): [["scenario:goodnight"]]
+goodmorning
+  when: HA asks for it (scenario/set goodmorning): a morning routine says good morning; plays in the scenario slot, so a scenario stop ends it
+  slot="scenario" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["scenario:goodmorning"]]
+  pixels (pixels-21x12): [["scenario:goodmorning"]]
+wifi_setup
+  when: Wi-Fi setup mode is on (held until it ends)
+  slot="wifisetup" prio=60 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[{"steps":[{"anim":"setup","ring":"setup","else":"setup","hold":true}]}]]
+  pixels (pixels-21x12): [[{"steps":[{"anim":"setup","ring":"setup","else":"setup","hold":true}]}]]
+wifi_setup_failed
+  when: Wi-Fi setup mode could not start
+  slot="voice" prio=0 ring_prio=0 ttl=2s yields=false indicator=false
+  seg7 (): [["error"]]
+  pixels (pixels-21x12): [["error"]]

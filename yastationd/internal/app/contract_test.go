@@ -33,10 +33,7 @@ func golden(t *testing.T, name string, got []byte) {
 		}
 		return
 	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("%v (run go test -update to make it)", err)
-	}
+	want := readGolden(t, name)
 	if bytes.Equal(got, want) {
 		return
 	}
@@ -54,6 +51,15 @@ func golden(t *testing.T, name string, got []byte) {
 				"If the change is meant: go test ./internal/app -run Contract -update", name, i+1, a, b)
 		}
 	}
+}
+
+func readGolden(t *testing.T, name string) []byte {
+	t.Helper()
+	want, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		t.Fatalf("%v (run go test -update to make it)", err)
+	}
+	return want
 }
 
 // contractApp is the regress app with topics, so published states reach the mirror.

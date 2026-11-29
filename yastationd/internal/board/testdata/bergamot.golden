@@ -1,0 +1,153 @@
+{
+  "Name": "bergamot",
+  "Model": "Station Mini 3",
+  "Match": [
+    "yandex,bergamot"
+  ],
+  "Platform": {
+    "CFWRoot": "/bkupgrade/cfw",
+    "UserlandArch": "armhf",
+    "StopInitd": null,
+    "RTCBacked": false,
+    "WifiReset": "/usr/bin/yandex-wifireset",
+    "BLEProxy": true
+  },
+  "Ring": {
+    "Kind": "sysfs-rgb",
+    "Pixels": 6,
+    "LED": "bergamot:{color}:logo{i}",
+    "Colors": [
+      "red",
+      "green",
+      "blue"
+    ],
+    "Rear": -1
+  },
+  "Outer": {
+    "Kind": "",
+    "Pixels": 0,
+    "LED": "",
+    "Colors": null,
+    "Rear": 0
+  },
+  "Ambilight": {
+    "Kind": "",
+    "Pixels": 0,
+    "LED": "",
+    "Colors": null,
+    "Dies": null,
+    "FB": "",
+    "FBFormat": "",
+    "FBCompatible": "",
+    "Primaries": null,
+    "Response": null
+  },
+  "Matrix": {
+    "Kind": "seg7",
+    "Dev": "",
+    "Digits": 4,
+    "Segment": "bergamot:white:clock{seg}{digit}",
+    "Colon": [
+      "bergamot:white:clockDH",
+      "bergamot:white:clockDL"
+    ],
+    "Dot": "bergamot:white:clockDM",
+    "Degree": "bergamot:white:clockDEGREE",
+    "Gamma": 0,
+    "DefaultMode": "",
+    "Backlight": "",
+    "MinBrightness": 4
+  },
+  "Input": {
+    "Devices": [
+      "aw933xx",
+      "gpio-keys"
+    ],
+    "Keys": {
+      "113": "mute_key",
+      "114": "volume_down",
+      "115": "volume_up",
+      "582": "voice"
+    },
+    "Switches": {
+      "14": "mic_mute"
+    },
+    "Absolute": null,
+    "AbsoluteRange": null
+  },
+  "Audio": {
+    "Playback": "default",
+    "Card": "0",
+    "Volume": "Master Playback Volume",
+    "VolumeMax": 255,
+    "VolumeDefault": 0,
+    "VolumeMap": [
+      {
+        "Level": 0,
+        "Raw": 0
+      },
+      {
+        "Level": 1,
+        "Raw": 33
+      },
+      {
+        "Level": 20,
+        "Raw": 255
+      }
+    ],
+    "Unmute": [
+      "name='main Acm8625 AMP mute status' 0"
+    ],
+    "Bluetooth": false,
+    "BluetoothVolume": "",
+    "BluetoothVolumeDefault": 0,
+    "MicGain": "PDM Gain",
+    "MicGainValue": 24
+  },
+  "Mic": {
+    "Device": "hw:0,1",
+    "Channels": 8,
+    "Rate": 48000,
+    "Voice": 0,
+    "RouteControl": "",
+    "RouteValue": 0,
+    "SPLOffset": 104
+  },
+  "Wake": {
+    "VQEPreset": "bergamot",
+    "Mics": [
+      0,
+      1,
+      2
+    ],
+    "Ref": 6,
+    "Refs": null,
+    "Model": "/data/quasar/data/spotter_model/8cf52356-a4f7-4ef5-9100-e95067abdc0a",
+    "CommandModel": "/data/quasar/data/spotter_model/a23e7ada-6e9e-4739-87a2-c31e04f088ea",
+    "Libs": "/system/vendor/quasar/libs",
+    "PrerollMs": 150
+  },
+  "Lux": {
+    "IIOPrefix": "ltr",
+    "Gain": "18",
+    "IntegrationTime": "0.4",
+    "Calibration": [
+      {
+        "Reading": 0.9686,
+        "Lux": 10
+      },
+      {
+        "Reading": 21.19,
+        "Lux": 200
+      }
+    ]
+  },
+  "Power": {
+    "PD": "ya_pd",
+    "MinMilliVolts": 9000
+  },
+  "Clips": {
+    "Dir": "/system/vendor/quasar/ledpatterns/clock"
+  },
+  "Moments": null
+}

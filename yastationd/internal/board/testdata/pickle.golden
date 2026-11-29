@@ -1,0 +1,157 @@
+{
+  "Name": "pickle",
+  "Model": "Station Mini 3 Pro",
+  "Match": [
+    "yandex,pickle"
+  ],
+  "Platform": {
+    "CFWRoot": "/data/cfw",
+    "UserlandArch": "aarch64",
+    "StopInitd": null,
+    "RTCBacked": false,
+    "WifiReset": "/usr/bin/yandex-wifireset",
+    "BLEProxy": false
+  },
+  "Ring": {
+    "Kind": "sysfs-rgb",
+    "Pixels": 6,
+    "LED": "pickle:{color}:logo{i}",
+    "Colors": [
+      "red",
+      "green",
+      "blue"
+    ],
+    "Rear": -1
+  },
+  "Outer": {
+    "Kind": "sysfs-rgb",
+    "Pixels": 16,
+    "LED": "pickle:{color}:ring{i}",
+    "Colors": [
+      "red",
+      "green",
+      "blue"
+    ],
+    "Rear": 0
+  },
+  "Ambilight": {
+    "Kind": "",
+    "Pixels": 0,
+    "LED": "",
+    "Colors": null,
+    "Dies": null,
+    "FB": "",
+    "FBFormat": "",
+    "FBCompatible": "",
+    "Primaries": null,
+    "Response": null
+  },
+  "Matrix": {
+    "Kind": "seg7",
+    "Dev": "",
+    "Digits": 4,
+    "Segment": "pickle:white:clock{seg}{digit}",
+    "Colon": [
+      "pickle:white:clockDH",
+      "pickle:white:clockDL"
+    ],
+    "Dot": "pickle:white:clockDM",
+    "Degree": "pickle:white:clockDEGREE",
+    "Gamma": 0,
+    "DefaultMode": "",
+    "Backlight": "",
+    "MinBrightness": 4
+  },
+  "Input": {
+    "Devices": [
+      "aw933xx",
+      "mute"
+    ],
+    "Keys": {
+      "113": "mute_key",
+      "114": "volume_down",
+      "115": "volume_up",
+      "582": "voice"
+    },
+    "Switches": {
+      "14": "mic_mute"
+    },
+    "Absolute": null,
+    "AbsoluteRange": null
+  },
+  "Audio": {
+    "Playback": "default",
+    "Card": "0",
+    "Volume": "Master Playback Volume",
+    "VolumeMax": 255,
+    "VolumeDefault": 90,
+    "VolumeMap": [
+      {
+        "Level": 0,
+        "Raw": 0
+      },
+      {
+        "Level": 1,
+        "Raw": 33
+      },
+      {
+        "Level": 20,
+        "Raw": 255
+      }
+    ],
+    "Unmute": [
+      "name='speaker Acm8625 AMP mute status' 0"
+    ],
+    "Bluetooth": true,
+    "BluetoothVolume": "Bluetooth Master Playback Volume",
+    "BluetoothVolumeDefault": 255,
+    "MicGain": "Loopback PDM Gain",
+    "MicGainValue": 24
+  },
+  "Mic": {
+    "Device": "hw:0,2",
+    "Channels": 4,
+    "Rate": 48000,
+    "Voice": 0,
+    "RouteControl": "",
+    "RouteValue": 0,
+    "SPLOffset": 106.5
+  },
+  "Wake": {
+    "VQEPreset": "pickle",
+    "Mics": [
+      0,
+      1,
+      2
+    ],
+    "Ref": 3,
+    "Refs": null,
+    "Model": "/system/vendor/quasar/spotter_models/activation/alisa",
+    "CommandModel": "/system/vendor/quasar/spotter_models/command",
+    "Libs": "/system/vendor/quasar/libs",
+    "PrerollMs": 0
+  },
+  "Lux": {
+    "IIOPrefix": "ltr",
+    "Gain": "18",
+    "IntegrationTime": "0.4",
+    "Calibration": [
+      {
+        "Reading": 5.624,
+        "Lux": 10
+      },
+      {
+        "Reading": 123.7,
+        "Lux": 200
+      }
+    ]
+  },
+  "Power": {
+    "PD": "ya_pd",
+    "MinMilliVolts": 9000
+  },
+  "Clips": {
+    "Dir": "/system/vendor/quasar/ledpatterns/clock"
+  },
+  "Moments": null
+}

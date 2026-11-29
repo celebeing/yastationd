@@ -1,0 +1,15 @@
+animation_duration = 10
+auto_brightness = OFF
+clock_brightness = 128
+display_caps = {"ambilight":false,"clips":["angry","eyes","glance","happy","listening","ringing","sad","setup","sleep","speaking","thinking","waiting","wink"],"expressions":["listening","thinking","speaking","happy","sad","angry","wink","eyes","sleep","ringing","error"],"front":"seg7","ring_pixels":0,"scenarios":["celebrate","goodmorning","goodnight","hello","startup-pixel","startup"]}
+display_message = 
+display_mode = clock
+expression = off
+follow_up = question
+health = offline
+mic_mute = OFF
+notify_mode = quiet
+pipeline_ok = OFF
+ring = {"brightness":128,"color":{"b":255,"g":255,"r":255},"color_mode":"rgb","effect":"none","state":"OFF"}
+ring_animation = off
+text_duration = 10

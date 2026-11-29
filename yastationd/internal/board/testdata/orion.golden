@@ -1,0 +1,287 @@
+{
+  "Name": "orion",
+  "Model": "Station 3",
+  "Match": [
+    "yandex,orion"
+  ],
+  "Platform": {
+    "CFWRoot": "/bkupgrade/cfw",
+    "UserlandArch": "aarch64",
+    "StopInitd": [
+      "S31animation"
+    ],
+    "RTCBacked": true,
+    "WifiReset": "/usr/bin/yandex-wifireset",
+    "BLEProxy": true
+  },
+  "Ring": {
+    "Kind": "sysfs-rgb",
+    "Pixels": 36,
+    "LED": "orion:{color}:ring{i}",
+    "Colors": [
+      "red",
+      "green",
+      "blue"
+    ],
+    "Rear": 0
+  },
+  "Outer": {
+    "Kind": "",
+    "Pixels": 0,
+    "LED": "",
+    "Colors": null,
+    "Rear": 0
+  },
+  "Ambilight": {
+    "Kind": "sysfs-rgbw",
+    "Pixels": 12,
+    "LED": "orion:{color}:ambilight{i}{die}",
+    "Colors": [
+      "red",
+      "green",
+      "blue",
+      "white"
+    ],
+    "Dies": [
+      "a",
+      "b"
+    ],
+    "FB": "ambilight",
+    "FBFormat": "rgbw64",
+    "FBCompatible": "yandex,ledfb-rgbw64",
+    "Primaries": [
+      [
+        1.1140650319113201,
+        0.4822,
+        0.02348639570036952
+      ],
+      [
+        0.7674711433115393,
+        1.6303,
+        0.4831265417918363
+      ],
+      [
+        0.47836305220883524,
+        0.3036,
+        3.282293975903614
+      ],
+      [
+        0.8890055103647336,
+        1,
+        0.7349776961427448
+      ]
+    ],
+    "Response": [
+      {
+        "Level": 1,
+        "Light": 0.0040702
+      },
+      {
+        "Level": 2,
+        "Light": 0.0078709
+      },
+      {
+        "Level": 3,
+        "Light": 0.011484
+      },
+      {
+        "Level": 4,
+        "Light": 0.014997
+      },
+      {
+        "Level": 6,
+        "Light": 0.022901
+      },
+      {
+        "Level": 8,
+        "Light": 0.031861
+      },
+      {
+        "Level": 12,
+        "Light": 0.045311
+      },
+      {
+        "Level": 16,
+        "Light": 0.060372
+      },
+      {
+        "Level": 24,
+        "Light": 0.095666
+      },
+      {
+        "Level": 32,
+        "Light": 0.12747
+      },
+      {
+        "Level": 48,
+        "Light": 0.18927
+      },
+      {
+        "Level": 64,
+        "Light": 0.25399
+      },
+      {
+        "Level": 96,
+        "Light": 0.37963
+      },
+      {
+        "Level": 128,
+        "Light": 0.50583
+      },
+      {
+        "Level": 192,
+        "Light": 0.75531
+      },
+      {
+        "Level": 255,
+        "Light": 1
+      }
+    ]
+  },
+  "Matrix": {
+    "Kind": "dotmatrix-fb",
+    "Dev": "",
+    "Digits": 0,
+    "Segment": "",
+    "Colon": null,
+    "Dot": "",
+    "Degree": "",
+    "Gamma": 2.2,
+    "DefaultMode": "clock_date",
+    "Backlight": "/sys/class/backlight/fb1/brightness",
+    "MinBrightness": 2
+  },
+  "Input": {
+    "Devices": [
+      "mute",
+      "aw933xx"
+    ],
+    "Keys": {
+      "113": "mute_key",
+      "581": "panel_gesture",
+      "582": "voice"
+    },
+    "Switches": {
+      "14": "mic_mute"
+    },
+    "Absolute": {
+      "0": "volume_ring"
+    },
+    "AbsoluteRange": {
+      "0": {
+        "Minimum": 0,
+        "Maximum": 1000
+      }
+    }
+  },
+  "Audio": {
+    "Playback": "default",
+    "Card": "0",
+    "Volume": "Master Playback Volume",
+    "VolumeMax": 255,
+    "VolumeDefault": 90,
+    "VolumeMap": [
+      {
+        "Level": 0,
+        "Raw": 0
+      },
+      {
+        "Level": 1,
+        "Raw": 8
+      },
+      {
+        "Level": 2,
+        "Raw": 14
+      },
+      {
+        "Level": 6,
+        "Raw": 102
+      },
+      {
+        "Level": 10,
+        "Raw": 163
+      },
+      {
+        "Level": 18,
+        "Raw": 240
+      },
+      {
+        "Level": 20,
+        "Raw": 255
+      }
+    ],
+    "Unmute": [
+      "name='fr1 Acm8625 AMP mute status' 0",
+      "name='fr2 Acm8625 AMP mute status' 0",
+      "name='wf Acm8625 AMP mute status' 0"
+    ],
+    "Bluetooth": true,
+    "BluetoothVolume": "Bluetooth Master Playback Volume",
+    "BluetoothVolumeDefault": 255,
+    "MicGain": "Loopback PDM Gain",
+    "MicGainValue": 24
+  },
+  "Mic": {
+    "Device": "mroute",
+    "Channels": 13,
+    "Rate": 96000,
+    "Voice": 0,
+    "RouteControl": "Loopback tdmin lb source",
+    "RouteValue": 1,
+    "SPLOffset": 113
+  },
+  "Wake": {
+    "VQEPreset": "orion",
+    "Mics": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "Ref": 0,
+    "Refs": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "Model": "/system/vendor/quasar/spotter_models/activation/alisa",
+    "CommandModel": "/system/vendor/quasar/spotter_models/command",
+    "Libs": "/system/vendor/quasar/libs",
+    "PrerollMs": 220
+  },
+  "Lux": {
+    "IIOPrefix": "light-sensor",
+    "Gain": "",
+    "IntegrationTime": "",
+    "Calibration": [
+      {
+        "Reading": 306,
+        "Lux": 10
+      },
+      {
+        "Reading": 6709,
+        "Lux": 200
+      }
+    ]
+  },
+  "Power": {
+    "PD": "ya_pd",
+    "MinMilliVolts": 15000
+  },
+  "Clips": {
+    "Dir": "/system/vendor/quasar/ledpatterns/screen"
+  },
+  "Moments": {
+    "announce": null,
+    "voice_unavailable": [
+      "ring:unavailable"
+    ],
+    "volume_change": null
+  }
+}
