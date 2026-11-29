@@ -400,7 +400,11 @@ func (a *App) icStartAudio() {
 	out, err := hw.StartLiveOut(a.prof.Audio.Playback, icPlayRate)
 	if err != nil {
 		a.log.Error("intercom: playout", "err", err)
-		ic.m.Hangup("playout failed")
+		if a.spot != nil {
+			a.spot.CallMode(false) // the switch above; nothing else would undo it
+		}
+		// not from here: the hang-up reports a state, and we are inside the state handler
+		go ic.m.Hangup("playout failed")
 		return
 	}
 	a.unmute()

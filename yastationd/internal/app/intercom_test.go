@@ -218,3 +218,44 @@ func freeUDPPort(t *testing.T) int {
 	defer c.Close()
 	return c.LocalAddr().(*net.UDPAddr).Port
 }
+
+// A call whose playout cannot open ends by itself: the hang-up from inside the state handler must
+// not wait for that handler (it did: the call stayed "in call" for ever, and the next state
+// change hung).
+func TestIntercomPlayoutFailureEndsTheCall(t *testing.T) {
+	dir := t.TempDir() // an arecord, and no aplay anywhere on PATH
+	if err := os.WriteFile(filepath.Join(dir, "arecord"), []byte("#!/bin/sh\nexec /bin/cat /dev/zero\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	office := testIntercomApp(t, "office", "Кабинет")
+	bedroom := testIntercomApp(t, "bedroom", "Спальня")
+	link := func(from, to *App) {
+		from.ic.m = intercom.NewManager(intercomOptions(from, func(dst string, b []byte) { go to.ic.m.Handle(b) }))
+		from.ic.peers[to.cfg().DeviceID] = intercom.Peer{ID: to.cfg().DeviceID, Name: to.ic.name}
+	}
+	link(office, bedroom)
+	link(bedroom, office)
+	office.sat.lastHeard.Store(time.Now().UnixNano())
+	office.cmdIntercomCall([]byte(`{"to":"bedroom"}`))
+	waitFor(t, "the call rings", func() bool { return bedroom.ic.m.Status().State == intercom.Ringing })
+	done := make(chan struct{})
+	go func() {
+		bedroom.onWakeEvent(wake.Event{Kind: "CMD", Phrase: "продолжи"}) // answers
+		close(done)
+	}()
+	waitFor(t, "both sides idle again", func() bool {
+		return office.ic.m.Status().State == intercom.Idle && bedroom.ic.m.Status().State == intercom.Idle
+	})
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("answering never returned")
+	}
+	// the state handler is free: a new call gets through
+	office.sat.lastHeard.Store(time.Now().UnixNano())
+	office.cmdIntercomCall([]byte(`{"to":"bedroom"}`))
+	waitFor(t, "the next call rings", func() bool { return bedroom.ic.m.Status().State == intercom.Ringing })
+	office.ic.m.Hangup("test")
+	bedroom.ic.m.Hangup("test")
+}
