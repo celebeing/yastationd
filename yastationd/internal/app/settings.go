@@ -420,6 +420,12 @@ func (a *App) configTrialLoop(stop <-chan struct{}) {
 	// Under the config's lock: a save that found the trial under way keeps this trial's backup
 	// and marker (saveConfigTrial), so the marker must not go between its look and its write.
 	a.confMu.Lock()
+	if a.restartPending.Load() {
+		// a restart key was saved into this trial a moment ago: the daemon restarts with it, and
+		// the marker stays for the next start to judge both
+		a.confMu.Unlock()
+		return
+	}
 	os.Remove(a.trialMarker())
 	a.confMu.Unlock()
 	a.syncAccepted()

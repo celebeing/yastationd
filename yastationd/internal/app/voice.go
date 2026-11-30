@@ -344,7 +344,8 @@ func (s *satellite) setAwaiting(on bool) {
 		return
 	}
 	timeout := s.a.cfg().ReplyTimeout
-	s.awaitUntil = time.Now().Add(timeout)
+	s.awaitSince = time.Now()
+	s.awaitUntil = s.awaitSince.Add(timeout)
 	s.mu.Unlock()
 	still := func() bool {
 		s.mu.Lock()
@@ -373,7 +374,7 @@ func (s *satellite) pendingStage() string {
 	if s.awaitUntil.IsZero() || !now.Before(s.awaitUntil) {
 		return ""
 	}
-	if since := s.a.cfg().ReplyTimeout - s.awaitUntil.Sub(now); since >= slowReplyAfter {
+	if now.Sub(s.awaitSince) >= slowReplyAfter {
 		return "waiting"
 	}
 	return "thinking"

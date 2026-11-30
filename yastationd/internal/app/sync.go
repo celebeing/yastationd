@@ -424,8 +424,7 @@ func readSyncMap(path string) map[string]int64 {
 }
 
 func writeSyncMap(path string, m map[string]int64) {
-	b, _ := json.Marshal(m)
-	fsutil.WriteAtomic(path, b, 0o644)
+	fsutil.WriteJSONAtomic(path, m, 0o644, false)
 }
 
 func (a *App) notePendingSync(key string, at int64) {

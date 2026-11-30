@@ -50,6 +50,7 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   wrote it into the newly chosen pack. Packs: a second sound added in a row took the first one's
   name and replaced it; a refused new-pack name was wiped. LED: "stream interrupted" stayed after
   the stream came back. Settings: a short "Applied" could wipe the message that followed it.
+- The light sensor's calibration darkens the outer ring too while it measures (a speaker with both).
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Boards**

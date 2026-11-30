@@ -25,20 +25,26 @@ type regressApp struct {
 	aplayLog string
 	plays    atomic.Int32 // interrupting plays (Player.Play: OnState); blips do not report
 	t0       time.Time    // when the reaction under test was triggered (mark)
+	release  func()       // lets the effects' clock go (display.HoldClock)
 }
 
-// mark notes the trigger time ringIs samples from.
-func (r *regressApp) mark() { r.t0 = time.Now() }
+// mark notes the trigger time ringIs samples from, and holds the effects' clock there: what the
+// reaction pushes and the copy the test builds start together (the same frame at any time), and
+// an effect that ends by itself (a flash) has its whole length from the trigger.
+func (r *regressApp) mark() {
+	r.t0 = time.Now()
+	r.release()
+	r.release = display.HoldClock(r.t0)
+}
 
 const ringPx = 12
 
 func newRegressApp(t *testing.T) *regressApp {
 	t.Helper()
-	// Every effect made in the test starts at one moment: the one a reaction pushes and the copy
-	// the test builds to compare with are then the same frame at any time.
-	t.Cleanup(display.HoldClock(time.Now()))
 	bin := testutil.BinDir(t) // a sound started at a test's end may log after the test returns
 	r := &regressApp{aplayLog: filepath.Join(bin, "aplay.log")}
+	r.release = display.HoldClock(time.Now()) // until the first mark
+	t.Cleanup(func() { r.release() })
 	testutil.FakeBin(t, bin, "aplay", "#!/bin/sh\nfor a; do last=$a; done\necho \"$last\" >> "+r.aplayLog+"\nexec cat > /dev/null\n")
 	testutil.FakeBin(t, bin, "amixer", "#!/bin/sh\nexit 0\n")
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))

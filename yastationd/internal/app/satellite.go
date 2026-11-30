@@ -55,6 +55,7 @@ type satellite struct {
 	follow bool          // the reply being played asked for a follow-up (dialog mode)
 
 	awaitUntil time.Time // a reply is pending until then (see setAwaiting); zero = none
+	awaitSince time.Time // when that wait began
 	awaitGen   int       // bumps on every setAwaiting, so stale timers do nothing
 	held       *heldWake // a wake word waiting for HA to reconnect
 
@@ -422,7 +423,7 @@ func (s *satellite) voiceStage(name string) {
 	playing := s.cur != nil
 	s.mu.Unlock()
 	ttl := stageTTL
-	if name == "thinking" { // lasts the whole wait: HA has no timeout, ours cancels it
+	if name == "thinking" || name == "waiting" { // last the whole wait: HA has no timeout, ours cancels it
 		ttl = s.a.cfg().ReplyTimeout
 	}
 	if !playing {
