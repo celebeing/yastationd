@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"math"
 	"os"
-	"strings"
 	"sync"
 	"time"
 
@@ -391,8 +390,6 @@ func (a *App) voiceFlush() {
 	}
 }
 
-func parseOnOff(p []byte) bool { return strings.EqualFold(strings.TrimSpace(string(p)), "ON") }
-
 // newEventID: a random id for a store event.
 func newEventID() string {
 	b := make([]byte, 8)
@@ -422,7 +419,5 @@ func unpackEmb(s string) []float32 {
 
 // cmdVoiceIgnoreGuests: the HA switch (and the web app's option).
 func (a *App) cmdVoiceIgnoreGuests(payload []byte) {
-	on := parseOnOff(payload)
-	a.store.update(func(s *persistState) { s.VoiceIgnoreGuests = on })
-	a.publishState("voice_ignore_guests", onOff(on))
+	a.setSwitch("voice_ignore_guests", payload, func(s *persistState) *bool { return &s.VoiceIgnoreGuests })
 }

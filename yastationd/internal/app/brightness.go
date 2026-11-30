@@ -5,7 +5,6 @@ import (
 	"math"
 	"sort"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/board"
@@ -264,17 +263,16 @@ func curveLevel(c []config.CurvePoint, lux float64) float64 {
 // HA: switch "Auto brightness" (ON/OFF) and number "Clock brightness" (1..255, manual; setting it
 // turns auto off, as you'd expect from touching a slider).
 func (a *App) cmdAutoBrightness(payload []byte) {
-	on := strings.EqualFold(strings.TrimSpace(string(payload)), "ON")
+	on := parseOnOff(payload)
 	a.store.update(func(s *persistState) { s.ClockAuto = on })
 	a.publishBrightness()
 }
 
 func (a *App) cmdClockBrightness(payload []byte) {
-	f, err := strconv.ParseFloat(strings.TrimSpace(string(payload)), 64)
-	if err != nil {
+	v, ok := parseNumber(payload, 1, 255)
+	if !ok {
 		return
 	}
-	v := clamp(int(f), 1, 255)
 	// the fixed level, and the auto maximum: setting it leaves auto brightness as it is
 	a.store.update(func(s *persistState) { s.ClockBright = v })
 	a.publishBrightness()

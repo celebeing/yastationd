@@ -29,11 +29,7 @@ type notice struct {
 
 // notifyMode is the persisted mode ("" in an old state file = quiet).
 func (a *App) notifyMode() string {
-	switch m := a.store.get().NotifyMode; m {
-	case alertsOff, alertsLoud:
-		return m
-	}
-	return alertsQuiet
+	return quietUnless(a.store.get().NotifyMode)
 }
 
 func (a *App) notifySubscribe() {

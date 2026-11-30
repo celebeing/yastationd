@@ -502,15 +502,7 @@ func (ts *timedSelect) chosen(a *App, obj, name string, d time.Duration) {
 
 // cmdDuration handles a persisted duration number (minDurationSecs..maxDurationSecs).
 func (a *App) cmdDuration(obj string, field func(*persistState) *int) func([]byte) {
-	return func(payload []byte) {
-		f, err := strconv.ParseFloat(strings.TrimSpace(string(payload)), 64)
-		if err != nil {
-			return
-		}
-		v := clamp(int(f), minDurationSecs, maxDurationSecs)
-		a.store.update(func(s *persistState) { *field(s) = v })
-		a.publishState(obj, strconv.Itoa(v))
-	}
+	return func(payload []byte) { a.setNumber(obj, payload, minDurationSecs, maxDurationSecs, field) }
 }
 
 func (a *App) cmdFollowUp(payload []byte) {

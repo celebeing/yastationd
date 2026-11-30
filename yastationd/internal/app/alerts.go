@@ -48,11 +48,7 @@ func (a *App) alertsOn() bool { return a.cfg().AlertsTopic != "" && a.cfg().MQTT
 
 // alertsMode is the persisted mode ("" in an old state file = quiet).
 func (a *App) alertsMode() string {
-	switch m := a.store.get().AlertsMode; m {
-	case alertsOff, alertsLoud:
-		return m
-	}
-	return alertsQuiet
+	return quietUnless(a.store.get().AlertsMode)
 }
 
 func (a *App) alertsSubscribe() {

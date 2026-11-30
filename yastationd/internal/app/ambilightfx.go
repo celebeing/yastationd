@@ -149,19 +149,11 @@ func (a *App) showAmbilight(now time.Time) {
 }
 
 func (a *App) cmdAmbilightFx(payload []byte) {
-	on := strings.EqualFold(strings.TrimSpace(string(payload)), "ON")
-	a.store.update(func(s *persistState) { s.AmbilightFx = on })
-	a.publishState("ambilight_fx", onOff(on))
+	a.setSwitch("ambilight_fx", payload, func(s *persistState) *bool { return &s.AmbilightFx })
 }
 
 func (a *App) cmdAmbilightFxBrightness(payload []byte) {
-	f, err := strconv.ParseFloat(strings.TrimSpace(string(payload)), 64)
-	if err != nil {
-		return
-	}
-	v := clamp(int(f), 1, 255)
-	a.store.update(func(s *persistState) { s.AmbilightFxBright = v })
-	a.publishState("ambilight_fx_brightness", strconv.Itoa(v))
+	a.setNumber("ambilight_fx_brightness", payload, 1, 255, func(s *persistState) *int { return &s.AmbilightFxBright })
 }
 
 func (a *App) cmdAmbilightFxEffect(payload []byte) {
