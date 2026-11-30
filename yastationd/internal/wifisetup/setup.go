@@ -47,6 +47,10 @@ type Options struct {
 	// ConfFile is yastationd.conf for the home settings ("" = no settings section); Restart is
 	// called after leaving setup mode when they were changed, so the daemon loads them.
 	ConfFile string
+	// ConfLock, when set, is held around every change of ConfFile: the daemon's own lock of its
+	// config file, so the page's edit and one of the daemon's (a setting saved, a shared one
+	// arriving) cannot undo each other.
+	ConfLock sync.Locker
 	Restart  func()
 	// AuthorizedKeys is the file the page adds SSH keys to ("" = no keys on the page).
 	AuthorizedKeys string

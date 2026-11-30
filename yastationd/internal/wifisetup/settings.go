@@ -124,6 +124,10 @@ func (m *Mode) postSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	confMu.Lock()
 	defer confMu.Unlock()
+	if l := m.o.ConfLock; l != nil {
+		l.Lock()
+		defer l.Unlock()
+	}
 	old, _, err := m.readSettings()
 	if err != nil {
 		httpErr(w, http.StatusInternalServerError, err)

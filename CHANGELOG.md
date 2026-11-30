@@ -43,6 +43,8 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   the display went on.
 - `marquee_speed` applied to a message on the display only after the text changed.
 - With no MQTT broker the web app never saw whether the speaker was playing.
+- A setting saved on the Wi-Fi setup page and one saved by the daemon at the same moment could
+  undo each other (two locks for one file).
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Development**

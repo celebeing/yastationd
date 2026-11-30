@@ -59,6 +59,7 @@ func (a *App) newWifiSetup() *wifisetup.Mode {
 		Log:            a.log,
 		OnExit:         func() { a.showSetup(false) },
 		ConfFile:       c.File,
+		ConfLock:       &a.confMu,
 		AuthorizedKeys: authorizedKeys,
 		SharedHTTP:     c.HTTPAddr != "",
 		Restart:        a.restart,
