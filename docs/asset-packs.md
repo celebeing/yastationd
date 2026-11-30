@@ -231,7 +231,7 @@ packs (any audio the browser decodes, converted to WAV there) or remove one from
 Moments: "Edit in" one of the owner's packs; per moment the layer it comes from (a pack, or
 built-in), Play, Customize / Edit; a note when the moment comes from a pack above the one edited.
 
-The LED page's animation browser (`AnimBrowser` in `web/src/extra.tsx`, a column view) walks the
+The LED page's animation browser (`AnimBrowser` in `web/src/led.tsx`, a column view) walks the
 animations as folders: "In force" (the firmware's and the worn theme's, by the names moments use;
 the stock ones are paths like `oknix/…`, so subfolders) and one folder per installed pack; a click
 plays it on the speaker, and a search box finds across all of them. Its open folder is kept in the

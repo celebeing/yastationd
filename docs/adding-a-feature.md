@@ -31,9 +31,11 @@ card), `api.ts` (every API call and its types), `controls.tsx` (`Switch`, `Contr
 entity, the controls tab), `settings.tsx` (the Configuration pages, `SettingRows`, `ShareSwitch`),
 `moments.tsx` (the moments editor), `packs.tsx` (packs, sounds, the import, the previews),
 `assets.tsx` (videos, the browser-side audio and video conversion), `voices.tsx` (the People tab),
-`extra.tsx` (the LED page and its animation browser, the log, Wi-Fi, About), `ledframe.ts` (the
-front display painter), `seg7.ts` (the 7-segment shapes), `style.css` (every style; tokens on
-top). The only check is the type check in the build (`tools/build.sh web`); there are no web
+`led.tsx` (the LED page, its playground and animation browser), `ledglass.ts` (the preview's
+canvas: ring, strip, the glass), `log.tsx` (the log, the diagnostics archive), `wifi.tsx`,
+`calibration.tsx` (the light sensor, the acoustic measurement), `ledframe.ts` (the front display
+painter), `seg7.ts` (the 7-segment shapes), `util.ts` (`errText`, `plural`, `saveBlob`),
+`style.css` (every style; tokens on top). The only check is the type check in the build (`tools/build.sh web`); there are no web
 tests, so look at the page in a browser.
 
 ## Settings: a key in the registry

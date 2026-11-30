@@ -78,7 +78,7 @@ Review of 2026-10-28 (whole repo).
 - **Light-sensor "source" logic twice** — `app/lightcal.go:46` and `brightness.go:209`; and two
   medians of different kinds (`measureLight` takes v[n/2], `median()` averages the middle pair).
   S.
-- **The LED renderer twice** — `drawRing` / `seg7Shapes` in `web/src/extra.tsx` and
+- **The LED renderer twice** — `drawRing` in `web/src/ledglass.ts` / `seg7Shapes` and
   `internal/frametap/viewer.html` (hand-copied, not drifted yet; different scales). A shared
   module embedded in both, or retire the viewer for the app's LED tab. M.
 - **Web: formatters and error handling** — `fmtBytes`/`fmtPair` (app.tsx) vs `fmtMB`
@@ -111,8 +111,7 @@ Review of 2026-10-28 (whole repo).
 - **`board/board.go` `set`** — a 169-line switch; the file mixes specs, the volume curve,
   parsing, validation. Split files, consider a key→setter table. M.
 - **Web files** — `app.tsx` (~680 lines): `SpeakerCard`/`VitalsStrip`/`VolumeSlider` to
-  `speakercard.tsx`, Login/Account to `account.tsx`; the `{tab === …}` chain as a table.
-  `extra.tsx` (~800): split into `led.tsx`, `log.tsx`, `calibration.tsx`, `wifi.tsx`. M (moves).
+  `speakercard.tsx`, Login/Account to `account.tsx`; the `{tab === …}` chain as a table. M (moves).
 - **Web CSS** — `.steps` serves the calibration list and the sequence editor (rename the editor's
   `.seq`); `.row > button:first-child` makes the first button of any row primary implicitly
   (make it explicit, drop `.medit .row > button.ghost`); the switch knob `#fff` is not a token.
