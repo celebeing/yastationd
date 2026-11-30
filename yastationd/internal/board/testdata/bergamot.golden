@@ -10,6 +10,7 @@
     "StopInitd": null,
     "RTCBacked": false,
     "WifiReset": "/usr/bin/yandex-wifireset",
+    "WifiIface": "wlan0",
     "BLEProxy": true
   },
   "Ring": {

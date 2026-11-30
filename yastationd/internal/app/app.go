@@ -490,7 +490,7 @@ func (a *App) Run(ctx context.Context) error {
 		Manufacturer: "Yandex (de-Yandexed)",
 		SWVersion:    version.Version,
 	}
-	if mac := wifiMAC(); mac != "" && (a.bluetoothProxyOn() || a.weatherOn()) {
+	if mac := a.wifiMAC(); mac != "" && (a.bluetoothProxyOn() || a.weatherOn()) {
 		// The ESPHome entry (the proxy, the weather) names its device by this MAC: with it here too, Home
 		// Assistant links the two devices as one piece of hardware (docs/esphome-api.md).
 		dev.Connections = [][2]string{{"mac", strings.ToLower(mac)}}

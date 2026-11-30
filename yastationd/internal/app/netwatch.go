@@ -142,7 +142,7 @@ func (a *App) netWatchLoop(stop <-chan struct{}) {
 			a.log.Warn("network: gateway unreachable", "wifi_reset_after", w.resetAfter, "reboot_after", w.limit)
 		case netReconfigure:
 			a.log.Warn("network: still down, reloading the Wi-Fi configuration")
-			a.netCommand("wpa_cli", "-i", "wlan0", "reconfigure")
+			a.netCommand("wpa_cli", "-i", a.wifiIface(), "reconfigure")
 		case netWifiResetAction:
 			a.log.Warn("network: still down, resetting the Wi-Fi controller", "cmd", a.prof.Platform.WifiReset,
 				"down", now.Sub(w.downSince).Round(time.Second))

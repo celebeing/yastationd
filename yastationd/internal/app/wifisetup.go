@@ -61,11 +61,7 @@ func (a *App) newWifiSetup() *wifisetup.Mode {
 		ConfFile:       c.File,
 		AuthorizedKeys: authorizedKeys,
 		SharedHTTP:     c.HTTPAddr != "",
-		Restart: func() {
-			if a.quit != nil {
-				a.quit() // Run returns, the daemon exits 0 and the supervisor starts it again in 1 s
-			}
-		},
+		Restart: a.restart,
 		Reboot: func() {
 			a.log.Info("wifi setup: rebooting on request from the page")
 			exec.Command("reboot").Run()

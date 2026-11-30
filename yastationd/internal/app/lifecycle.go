@@ -158,3 +158,12 @@ var rtcSaneAfter = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 func (a *App) rtcTimeTrusted(now time.Time) bool {
 	return a.prof.Platform.RTCBacked && now.After(rtcSaneAfter)
 }
+
+// restart ends Run: the daemon exits 0 and the supervisor starts it again within a second (a
+// config that needs a restart, a rolled-back trial, the Wi-Fi setup page). Nothing in tests,
+// which have no Run.
+func (a *App) restart() {
+	if a.quit != nil {
+		a.quit()
+	}
+}

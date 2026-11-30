@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"os"
 	"strconv"
@@ -19,9 +20,12 @@ import (
 // device's firmware; with a project name set it does not nag about updating it).
 const esphomeVersion = "2026.10.0"
 
+// wifiIface is the Wi-Fi interface's name (the board profile's; "wlan0" for a profile made by hand).
+func (a *App) wifiIface() string { return cmp.Or(a.prof.Platform.WifiIface, "wlan0") }
+
 // wifiMAC is the speaker's Wi-Fi MAC, upper case ("" when unknown).
-func wifiMAC() string {
-	b, err := os.ReadFile("/sys/class/net/wlan0/address")
+func (a *App) wifiMAC() string {
+	b, err := os.ReadFile(a.cfg().Path("/sys/class/net/" + a.wifiIface() + "/address"))
 	if err != nil {
 		return ""
 	}
@@ -63,7 +67,7 @@ func (a *App) startESPHome(ctx context.Context) {
 	if len(comps) == 0 {
 		return
 	}
-	mac := wifiMAC()
+	mac := a.wifiMAC()
 	srv := &esphome.Server{Addr: ":" + strconv.Itoa(c.ESPHomePort), Components: comps, Log: a.log,
 		Info: func() esphome.DeviceInfo {
 			c := a.cfg()
@@ -86,7 +90,7 @@ func (a *App) startESPHome(ctx context.Context) {
 			a.log.Warn("esphome api: stopped", "err", err)
 		}
 	}()
-	mdns := &esphome.MDNS{Name: c.DeviceID, Port: c.ESPHomePort, Iface: "wlan0", Log: a.log, TXT: map[string]string{
+	mdns := &esphome.MDNS{Name: c.DeviceID, Port: c.ESPHomePort, Iface: a.wifiIface(), Log: a.log, TXT: map[string]string{
 		"friendly_name": c.DeviceName, "version": esphomeVersion, "mac": strings.ToLower(strings.ReplaceAll(mac, ":", "")),
 		"platform": "linux", "board": a.prof.Name, "network": "wifi",
 		"project_name": "Yandex (de-Yandexed)." + a.prof.Model + " (" + a.prof.Name + ")", "project_version": version.Version,

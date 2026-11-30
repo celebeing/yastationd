@@ -63,9 +63,7 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 		}
 		go func() {
 			time.Sleep(500 * time.Millisecond) // the reply goes out first
-			if a.quit != nil {
-				a.quit() // exits 0; the supervisor starts us again with the new config
-			}
+			a.restart() // the supervisor starts us again with the new config
 		}()
 		return true, changed, nil
 	}
@@ -458,7 +456,5 @@ func (a *App) trialFailed(why string) {
 		fsutil.WriteAtomic(a.cfg().File, old, 0o600)
 	}
 	os.Remove(a.trialMarker())
-	if a.quit != nil {
-		a.quit()
-	}
+	a.restart()
 }

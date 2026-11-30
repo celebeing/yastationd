@@ -75,6 +75,9 @@ type PlatformSpec struct {
 	StopInitd    []string // e.g. S31animation
 	RTCBacked    bool
 	WifiReset    string // e.g. /usr/bin/yandex-wifireset
+	// WifiIface: the Wi-Fi network interface (its MAC is the speaker's identity for HA; mDNS
+	// answers on it; the network watchdog reconfigures it). "wlan0" unless the profile says.
+	WifiIface string
 	// BLEProxy: the board's BlueZ can act as Home Assistant's Bluetooth proxy (LE scan and
 	// central connections checked on a unit, docs/esphome-api.md)
 	BLEProxy bool
@@ -294,7 +297,7 @@ type LuxSpec struct {
 
 // Parse reads a profile, starting from an empty one.
 func Parse(r io.Reader) (Profile, error) {
-	p := Profile{Ring: RingSpec{Rear: -1}}
+	p := Profile{Ring: RingSpec{Rear: -1}, Platform: PlatformSpec{WifiIface: "wlan0"}}
 	return p, p.apply(r)
 }
 
@@ -343,6 +346,8 @@ func (p *Profile) set(k, v string, cleared map[string]bool) error {
 		list(&p.Platform.StopInitd)
 	case k == "platform.wifi_reset":
 		p.Platform.WifiReset = v
+	case k == "platform.wifi_iface":
+		p.Platform.WifiIface = v
 	case k == "platform.ble_proxy":
 		p.Platform.BLEProxy, err = strconv.ParseBool(v)
 	case k == "platform.rtc_backed":
