@@ -93,14 +93,14 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 		mixer:     hw.NewMixer(prof.Audio.Card),
 		topics:    mqtt.NewTopics(cfg.TopicPrefix, cfg.DiscoveryPrefix, cfg.DeviceID),
 		store:     newStateStore(cfg.Path(cfg.StateFile), initialState(cfg, prof)),
-		luxPath:   cfg.LuxPath,
 	}
 	a.conf.Store(&cfg)
 	if screen != nil && prof.Matrix.Backlight != "" {
-		a.backlight = hw.NewBacklight(cfg.Path(prof.Matrix.Backlight))
+		a.bright.backlight = hw.NewBacklight(cfg.Path(prof.Matrix.Backlight))
 	}
-	if a.luxPath == "" {
-		a.luxPath = hw.FindLux(cfg.SysRoot, prof.Lux.IIOPrefix)
+	a.light.path = cfg.LuxPath
+	if a.light.path == "" {
+		a.light.path = hw.FindLux(cfg.SysRoot, prof.Lux.IIOPrefix)
 	}
 	a.pdDir = hw.FindPD(cfg.SysRoot, prof.Power.PD)
 	a.player = &hw.Player{Device: prof.Audio.Playback, OnState: a.onPlayState,

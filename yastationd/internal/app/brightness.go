@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/board"
@@ -12,6 +13,27 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/luxcal"
 )
+
+// lightSensor is the ambient light sensor as the daemon reads it: one goroutine measures
+// (luxLoop), the render loop and the web API read.
+type lightSensor struct {
+	path    string                         // the sensor's sysfs file ("" = no sensor)
+	reading atomicFloat                    // the last reading, before the calibration
+	lux     atomicFloat                    // the same smoothed and in lux, published to HA
+	known   atomic.Bool                    // lux holds a reading (0 lux in the dark is one)
+	unitCal atomic.Pointer[[]luxcal.Point] // this unit's calibration, set from the web app (lightcal.go); nil = the config's
+	calBusy atomic.Bool                    // a calibration measurement is running
+}
+
+// dimmer is the front display's level: where the light says it should be, where it is now on
+// its way there, and the backlight that carries most of it on a screen that has one.
+type dimmer struct {
+	target    atomicFloat   // auto brightness's target (0 = no reading yet)
+	shown     atomicFloat   // the level shown now, gliding to the target
+	at        time.Time     // the last step of the glide; render goroutine only
+	backlight *hw.Backlight // the front screen's backlight; nil = dim the frames
+	blPrev    int           // the backlight of the frame written last; render goroutine only
+}
 
 // Clock auto-brightness: the light sensor is read every second; a median of the last few
 // readings drops short spikes (a hand over the sensor, a passing shadow, a TV's flash), and an
@@ -46,8 +68,8 @@ func (a *App) brightnessTarget() float64 {
 	s := a.store.get()
 	lo := float64(a.autoMin())
 	hi := math.Max(float64(s.ClockBright), lo)
-	if s.ClockAuto && a.luxPath != "" {
-		if v := a.autoBright.Load(); v > 0 {
+	if s.ClockAuto && a.light.path != "" {
+		if v := a.bright.target.Load(); v > 0 {
 			c := brightnessCurve(*a.cfg(), a.prof)
 			l0 := 0.0
 			if len(c) > 0 {
@@ -87,11 +109,11 @@ func brightnessCurve(cfg config.Config, prof board.Profile) []config.CurvePoint 
 // tick, before drawing.
 func (a *App) stepBrightness(now time.Time) {
 	target := math.Max(a.brightnessTarget(), 1)
-	cur := a.shownBright.Load()
-	if cur <= 0 || a.brightAt.IsZero() {
+	cur := a.bright.shown.Load()
+	if cur <= 0 || a.bright.at.IsZero() {
 		cur = target
 	} else {
-		dt := now.Sub(a.brightAt)
+		dt := now.Sub(a.bright.at)
 		k := 1 - math.Exp(-float64(dt)/float64(brightGlide))
 		step := (math.Log(target) - math.Log(cur)) * min(max(k, 0), 1)
 		lim := brightMaxRate * dt.Seconds()
@@ -100,12 +122,12 @@ func (a *App) stepBrightness(now time.Time) {
 			cur = target
 		}
 	}
-	a.brightAt = now
-	a.shownBright.Store(cur)
+	a.bright.at = now
+	a.bright.shown.Store(cur)
 }
 
 func (a *App) shownLevel() float64 {
-	if v := a.shownBright.Load(); v > 0 {
+	if v := a.bright.shown.Load(); v > 0 {
 		return v
 	}
 	return math.Max(a.brightnessTarget(), 1)
@@ -123,7 +145,7 @@ func splitLevel(level float64) (backlight, drive int) {
 // a backlight its frame part.
 func (a *App) brightness() int {
 	l := a.shownLevel()
-	if a.backlight != nil {
+	if a.bright.backlight != nil {
 		_, d := splitLevel(l)
 		return d
 	}
@@ -137,10 +159,10 @@ func (a *App) backlightFor() int {
 }
 
 func (a *App) luxLoop(stop <-chan struct{}) {
-	if a.luxPath == "" {
+	if a.light.path == "" {
 		return
 	}
-	if err := hw.ConfigureLux(a.luxPath, a.prof.Lux.Gain, a.prof.Lux.IntegrationTime); err != nil {
+	if err := hw.ConfigureLux(a.light.path, a.prof.Lux.Gain, a.prof.Lux.IntegrationTime); err != nil {
 		a.log.Warn("lux: configure", "err", err)
 	}
 	alpha := 1 - math.Exp(-float64(luxEvery)/float64(luxTau))
@@ -155,7 +177,7 @@ func (a *App) luxLoop(stop <-chan struct{}) {
 			return
 		case <-t.C:
 		}
-		lx, err := hw.ReadLux(a.luxPath)
+		lx, err := hw.ReadLux(a.light.path)
 		if err != nil {
 			continue
 		}
@@ -173,14 +195,14 @@ func (a *App) luxLoop(stop <-chan struct{}) {
 		if reading <= luxMinReading*1.0001 {
 			reading = 0
 		}
-		a.luxReading.Store(reading)
+		a.light.reading.Store(reading)
 		lux := luxcal.Lux(a.luxCalibration(), reading) // read each time: the web app may set it
-		a.luxSmooth.Store(lux)
-		a.luxKnown.Store(true)
+		a.light.lux.Store(lux)
+		a.light.known.Store(true)
 		target := curveLevel(brightnessCurve(*a.cfg(), a.prof), math.Max(lux, 1e-6)) // the curve may change live
-		cur := a.autoBright.Load()
-		if cur == 0 || moveBrightness(cur, target, a.backlight != nil) {
-			a.autoBright.Store(target)
+		cur := a.bright.target.Load()
+		if cur == 0 || moveBrightness(cur, target, a.bright.backlight != nil) {
+			a.bright.target.Store(target)
 		}
 	}
 }
@@ -196,7 +218,7 @@ func (a *App) luxCalibration() []luxcal.Point {
 
 // unitLuxCalibration: this speaker's own calibration, nil without one.
 func (a *App) unitLuxCalibration() []luxcal.Point {
-	if p := a.luxUnitCal.Load(); p != nil {
+	if p := a.light.unitCal.Load(); p != nil {
 		if len(*p) == 0 {
 			return nil // removed from the web app
 		}
@@ -216,7 +238,7 @@ func (a *App) luxAttrs() string {
 		src = "board: " + luxcal.String(a.prof.Lux.Calibration)
 	}
 	b, _ := json.Marshal(map[string]any{
-		"reading":     math.Round(a.luxReading.Load()*10000) / 10000,
+		"reading":     math.Round(a.light.reading.Load()*10000) / 10000,
 		"calibration": src,
 	})
 	return string(b)

@@ -26,10 +26,10 @@ func TestWebAcousticGates(t *testing.T) {
 		}
 	}
 	// A cancelled run must cancel (not 404 the DELETE) while active; simulate the running state.
-	a.acousticMu.Lock()
-	a.acoustic = acousticCalView{Supported: true, Running: true}
-	a.acousticStop = func() {}
-	a.acousticMu.Unlock()
+	a.acoustic.mu.Lock()
+	a.acoustic.view = acousticCalView{Supported: true, Running: true}
+	a.acoustic.stop = func() {}
+	a.acoustic.mu.Unlock()
 	if code, _ = call(t, "POST", srv.URL+"/api/calibrate/acoustic", tok, `{"level_dbfs": -40}`); code != 409 {
 		t.Fatalf("second run accepted: %d", code)
 	}

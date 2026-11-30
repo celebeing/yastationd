@@ -3,10 +3,17 @@ package app
 import (
 	"math"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
+
+// volumeView is the front display's volume indication, made on first use.
+type volumeView struct {
+	scene display.VolumeScene
+	once  sync.Once
+}
 
 // The volume: the keys' and the ring's nudges, the cap (volume_max), the mixer, the sounds that go
 // with a change, and announcements.
@@ -197,7 +204,7 @@ func (a *App) setMaster(v, edge int, report bool) {
 		a.log.Warn("volume set", "err", err)
 		return
 	}
-	if !a.bluetoothVolumeReady.Load() {
+	if !a.bluetooth.volumeReady.Load() {
 		a.restoreBluetoothVolume()
 	}
 	a.store.update(func(s *persistState) { s.Volume = v })
@@ -212,12 +219,12 @@ func (a *App) setMaster(v, edge int, report bool) {
 	if a.front == nil {
 		return
 	}
-	a.volOnce.Do(func() { a.vol = a.front.Volume(a.brightness) })
-	a.vol.Set(pct, edge)
+	a.volume.once.Do(func() { a.volume.scene = a.front.Volume(a.brightness) })
+	a.volume.scene.Set(pct, edge)
 	// Extend the bubble that is up rather than push it again: a new layer is a new top, and the
 	// screen would fade it in from black on every step of the ring.
 	if !a.stage.front.Keep(slotVolume, volumeBubbleTTL) {
-		a.stage.front.Push(slotVolume, display.PrioLocal, volumeBubbleTTL, a.vol.Render)
+		a.stage.front.Push(slotVolume, display.PrioLocal, volumeBubbleTTL, a.volume.scene.Render)
 	}
 }
 

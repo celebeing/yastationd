@@ -49,7 +49,7 @@ func (*fakeBluetooth) Close() {}
 func TestBluetoothAPIRequiresLoginAndBoundsPairing(t *testing.T) {
 	a, srv := newWebApp(t)
 	b := &fakeBluetooth{v: bluetooth.View{Available: true, Devices: []bluetooth.Device{{ID: "dev_01", Name: "Phone", Connected: true}}}}
-	a.bt = b
+	a.bluetooth.ctl = b
 	if code, _ := call(t, "GET", srv.URL+"/api/bluetooth", "", ""); code != 401 {
 		t.Fatalf("unauthed bluetooth: %d", code)
 	}

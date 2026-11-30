@@ -35,8 +35,8 @@ func TestWebLightCalibration(t *testing.T) {
 	lightCalSamples, lightCalEvery = 3, time.Millisecond
 	a.stage.front = display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} })
 	a.stage.ring = display.NewStack(func(time.Time) display.RingFrame { return nil })
-	a.luxPath = filepath.Join(t.TempDir(), "in_intensity_input")
-	os.WriteFile(a.luxPath, []byte("12.5\n"), 0o644)
+	a.light.path = filepath.Join(t.TempDir(), "in_intensity_input")
+	os.WriteFile(a.light.path, []byte("12.5\n"), 0o644)
 	_, out := call(t, "POST", srv.URL+"/api/login", "", `{"user":"admin","password":"yastation"}`)
 	tok := out["token"].(string)
 

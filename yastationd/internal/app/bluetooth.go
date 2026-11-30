@@ -4,11 +4,24 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/bluetooth"
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
+
+// btState is Bluetooth audio's state on the speaker: the controller (nil without Bluetooth), and
+// the softvol control the phone's stream plays through, which is restored only after the capped
+// Master volume is written (restoreBluetoothVolume) and lowered while the speaker ducks.
+type btState struct {
+	mu          sync.RWMutex // guards ctl
+	ctl         bluetoothControl
+	volumeReady atomic.Bool
+	duckMu      sync.Mutex // guards duckRaw
+	duckRaw     int
+}
 
 // currentVolumePercent: the speaker's volume now (100 when the mixer can't be read).
 func (a *App) currentVolumePercent() int {
@@ -79,14 +92,14 @@ func (a *App) startBluetooth(ctx context.Context) {
 	if a.cfg().BluetoothVolume == "linked" {
 		b.LinkVolume(a.currentVolumePercent, a.onPhoneVolume)
 	}
-	a.btMu.Lock()
-	a.bt = b
-	a.btMu.Unlock()
+	a.bluetooth.mu.Lock()
+	a.bluetooth.ctl = b
+	a.bluetooth.mu.Unlock()
 }
 func (a *App) bluetoothControl() bluetoothControl {
-	a.btMu.RLock()
-	defer a.btMu.RUnlock()
-	return a.bt
+	a.bluetooth.mu.RLock()
+	defer a.bluetooth.mu.RUnlock()
+	return a.bluetooth.ctl
 }
 func (a *App) bluetoothChanged(v bluetooth.View) {
 	if a.front == nil {

@@ -83,10 +83,11 @@ func TestBrightnessCurveMinimum(t *testing.T) {
 // Auto brightness spans the dimmest (the config's, else the board's) to the clock brightness:
 // the curve's darkest level maps to the first, 255 to the second.
 func TestAutoBrightnessRange(t *testing.T) {
-	a := &App{luxPath: "x", store: newStateStore("", defaultState(128, 128, 200, true))}
+	a := &App{store: newStateStore("", defaultState(128, 128, 200, true))}
+	a.light.path = "x"
 	a.prof.Matrix.MinBrightness = 4
 	at := func(curveLevel float64) float64 {
-		a.autoBright.Store(curveLevel)
+		a.bright.target.Store(curveLevel)
 		return a.brightnessTarget()
 	}
 	if got := at(4); got != 4 {

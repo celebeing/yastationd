@@ -2,11 +2,25 @@ package app
 
 import (
 	"math"
+	"sync"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/ledcolor"
 	"github.com/celebeing/yastationd/yastationd/internal/mqtt"
 )
+
+// stripLight is the ambilight's light as last computed: the solid frame of the HA state (rebuilt
+// only when that changes), and the colour renderer for the current calibration and white.
+type stripLight struct {
+	frame      []hw.RGBW
+	frameKey   ambilightVisual
+	frameKnown bool
+
+	colorMu    sync.Mutex // guards the three below
+	colorKnown bool
+	colorKey   string
+	renderer   *ledcolor.Renderer
+}
 
 // The ambilight's colour (docs/ambilight-color.md): HA asks for a hue and saturation or a colour
 // temperature; with the board's calibration (or the unit's own) the strip is driven to exactly
@@ -84,12 +98,12 @@ func hsToRGB(h, s float64) (r, g, b float64) {
 func (a *App) ambilightRenderer() *ledcolor.Renderer {
 	p := a.prof.Ambilight
 	key := a.cfg().AmbilightCalibration + "|" + a.cfg().AmbilightWhite
-	a.colorMu.Lock()
-	defer a.colorMu.Unlock()
-	if a.colorKnown && key == a.colorKey {
-		return a.colorRenderer
+	a.strip.colorMu.Lock()
+	defer a.strip.colorMu.Unlock()
+	if a.strip.colorKnown && key == a.strip.colorKey {
+		return a.strip.renderer
 	}
-	a.colorKnown, a.colorKey, a.colorRenderer = true, key, nil
+	a.strip.colorKnown, a.strip.colorKey, a.strip.renderer = true, key, nil
 	cal := ledcolor.Calibration{Response: p.Response}
 	switch {
 	case a.cfg().AmbilightCalibration != "":
@@ -109,10 +123,10 @@ func (a *App) ambilightRenderer() *ledcolor.Renderer {
 		a.log.Warn("ambilight_white", "err", err)
 		w, _ = ledcolor.White("srgb", cal)
 	}
-	if a.colorRenderer, err = ledcolor.NewRenderer(cal, w); err != nil {
+	if a.strip.renderer, err = ledcolor.NewRenderer(cal, w); err != nil {
 		a.log.Warn("ambilight calibration", "err", err)
 	}
-	return a.colorRenderer
+	return a.strip.renderer
 }
 
 // ambilightDrive is the strip's drive for the HA light's colour at full brightness 0..255

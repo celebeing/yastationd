@@ -8,9 +8,18 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
+
+// packStore is the asset packs on the speaker as last scanned.
+type packStore struct {
+	installed atomic.Pointer[map[string]*pack] // by id
+	seen      atomic.Value                     // packsStamp of the last scan (string)
+	previews  sync.Map                         // pack id -> its animation library, for "@<pack>/<name>"
+}
 
 // Asset packs and the theme stack (docs/asset-packs.md). A pack is <cfw>/packs/<id>/: pack.json
 // (its manifest and, optionally, moments) with sounds/<name>.wav and anims/<display>/<name>.led
@@ -85,7 +94,7 @@ func animExt(kind string) string {
 func (a *App) loadPacks() {
 	m := map[string]*pack{}
 	ents, _ := os.ReadDir(a.cfwFile(packsDir))
-	a.packsSeen.Store(a.packsStamp(ents))
+	a.packs.seen.Store(a.packsStamp(ents))
 	for _, e := range ents {
 		if !e.IsDir() || !packID.MatchString(e.Name()) {
 			continue
@@ -104,8 +113,8 @@ func (a *App) loadPacks() {
 		}
 		m[p.ID] = &p
 	}
-	a.packs.Store(&m)
-	a.packPreviews.Range(func(k, _ any) bool { a.packPreviews.Delete(k); return true })
+	a.packs.installed.Store(&m)
+	a.packs.previews.Range(func(k, _ any) bool { a.packs.previews.Delete(k); return true })
 	a.refreshPackAnims()
 }
 
@@ -126,7 +135,7 @@ func (a *App) packsStamp(ents []os.DirEntry) string {
 // rescanPacks reloads the packs when the directory changed since the last load.
 func (a *App) rescanPacks() {
 	ents, _ := os.ReadDir(a.cfwFile(packsDir))
-	if seen, _ := a.packsSeen.Load().(string); seen != a.packsStamp(ents) {
+	if seen, _ := a.packs.seen.Load().(string); seen != a.packsStamp(ents) {
 		a.loadPacks()
 	}
 }
@@ -141,17 +150,17 @@ func (a *App) packAnim(ref string) (display.Anim, bool) {
 	dir := filepath.Join(a.packDir(id), "anims", a.packDisplay())
 	switch f := a.front.(type) {
 	case display.PixelFront:
-		l, _ := a.packPreviews.LoadOrStore(id, &display.PixelLibrary{Dirs: []string{dir}, W: f.W, H: f.H, Gamma: f.Gamma})
+		l, _ := a.packs.previews.LoadOrStore(id, &display.PixelLibrary{Dirs: []string{dir}, W: f.W, H: f.H, Gamma: f.Gamma})
 		return l.(*display.PixelLibrary).Load(name)
 	case display.Seg7Front:
-		l, _ := a.packPreviews.LoadOrStore(id, &display.ClipLibrary{Dirs: []string{dir}, NoBuiltin: true})
+		l, _ := a.packs.previews.LoadOrStore(id, &display.ClipLibrary{Dirs: []string{dir}, NoBuiltin: true})
 		return l.(*display.ClipLibrary).Load(name)
 	}
 	return nil, false
 }
 
 func (a *App) installedPacks() map[string]*pack {
-	if m := a.packs.Load(); m != nil {
+	if m := a.packs.installed.Load(); m != nil {
 		return *m
 	}
 	return nil

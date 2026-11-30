@@ -21,7 +21,6 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/ledcolor"
 	"github.com/celebeing/yastationd/yastationd/internal/logship"
-	"github.com/celebeing/yastationd/yastationd/internal/luxcal"
 	"github.com/celebeing/yastationd/yastationd/internal/mqtt"
 	"github.com/celebeing/yastationd/yastationd/internal/timesync"
 	"github.com/celebeing/yastationd/yastationd/internal/version"
@@ -58,48 +57,51 @@ type App struct {
 	loc            *time.Location
 	start          time.Time
 
-	ring                 *hw.Ring
-	outer                *hw.Ring // the outer ring (pickle's big one); nil on boards without
-	ambilight            *hw.Ambilight
-	fx                   ambilightFx   // streamed effects on it (ambilightfx.go)
-	matrix               *hw.Matrix    // seg7 sysfs display
-	screen               *hw.DotMatrix // fbdev pixel display
-	mixer                *hw.Mixer
-	player               *hw.Player
-	mic                  *hw.Mic
-	spot                 *wake.Spotter              // nil when the wake word is off
-	vid                  *voiceID                   // voice ID (voiceid.go); nil when off
-	vstore               *voiceStore                // the voices' store (voicestore.go); nil unless voice_store
-	lastSubhit           atomic.Pointer[wake.Event] // the spotter's last near miss of the wake word (wakecapture.go)
-	diagBusy             atomic.Bool                // a diagnostics archive is being made (diag.go)
-	lifeState            atomic.Int32               // lifecycle (lifecycle.go)
-	front                display.Front              // the front display's scenes and animations; nil = no front display
-	seqs                 sequences
-	music                musicState  // Music Assistant player; music.host nil when off
-	playing              atomic.Bool // our aplay is running
-	sat                  *satellite
-	muted                atomic.Bool      // mic-mute switch latch
-	clock                *timesync.Syncer // nil when time_sync is off
-	setup                *wifisetup.Mode  // Wi-Fi setup mode; nil when off
-	cpu                  cpuMeter         // /proc/stat between two reads
-	combo                keyCombo
-	ic                   *icState         // intercom; nil when off
-	alerts               alertState       // Grafana alerts on here (alerts.go)
-	ship                 *logship.Shipper // logs to the LAN syslog server; nil when off
-	room                 *roomSound       // mic levels (room sensors, arbitration); nil when not needed
-	arb                  arbiter
-	states               stateMirror // the last value of every state object (statemirror.go)
-	web                  webServer
-	btMu                 sync.RWMutex
-	bt                   bluetoothControl
-	bluetoothVolumeReady atomic.Bool
-	bluetoothDuckMu      sync.Mutex
-	bluetoothDuckRaw     int
-	media                mediaState                 // the music sources (media.go)
-	voiceGates           atomic.Int64               // wake words put through voice ID's gate so far (voiceGate)
-	lastVoice            atomic.Pointer[heardVoice] // the latest voice verdict here (sharedtimers.go)
+	ring       *hw.Ring
+	outer      *hw.Ring // the outer ring (pickle's big one); nil on boards without
+	ambilight  *hw.Ambilight
+	fx         ambilightFx   // streamed effects on it (ambilightfx.go)
+	matrix     *hw.Matrix    // seg7 sysfs display
+	screen     *hw.DotMatrix // fbdev pixel display
+	mixer      *hw.Mixer
+	player     *hw.Player
+	mic        *hw.Mic
+	spot       *wake.Spotter              // nil when the wake word is off
+	vid        *voiceID                   // voice ID (voiceid.go); nil when off
+	vstore     *voiceStore                // the voices' store (voicestore.go); nil unless voice_store
+	lastSubhit atomic.Pointer[wake.Event] // the spotter's last near miss of the wake word (wakecapture.go)
+	diagBusy   atomic.Bool                // a diagnostics archive is being made (diag.go)
+	lifeState  atomic.Int32               // lifecycle (lifecycle.go)
+	front      display.Front              // the front display's scenes and animations; nil = no front display
+	seqs       sequences
+	music      musicState  // Music Assistant player; music.host nil when off
+	playing    atomic.Bool // our aplay is running
+	sat        *satellite
+	muted      atomic.Bool      // mic-mute switch latch
+	clock      *timesync.Syncer // nil when time_sync is off
+	setup      *wifisetup.Mode  // Wi-Fi setup mode; nil when off
+	cpu        cpuMeter         // /proc/stat between two reads
+	combo      keyCombo
+	ic         *icState         // intercom; nil when off
+	alerts     alertState       // Grafana alerts on here (alerts.go)
+	ship       *logship.Shipper // logs to the LAN syslog server; nil when off
+	room       *roomSound       // mic levels (room sensors, arbitration); nil when not needed
+	arb        arbiter
+	states     stateMirror // the last value of every state object (statemirror.go)
+	web        webServer
+	media      mediaState                 // the music sources (media.go)
+	voiceGates atomic.Int64               // wake words put through voice ID's gate so far (voiceGate)
+	lastVoice  atomic.Pointer[heardVoice] // the latest voice verdict here (sharedtimers.go)
 
-	stage stage // what shows where: the layers on the ring, the outer ring and the front display (stage.go)
+	bluetooth btState     // Bluetooth audio: the controller, the softvol's restore and duck (bluetooth.go)
+	packs     packStore   // the asset packs on the speaker (packs.go)
+	acoustic  acousticCal // the acoustic measurement, one at a time (acousticcal.go)
+	base      baseLayers  // what the render loop keeps of the surfaces' bottom layers (render.go)
+	strip     stripLight  // the ambilight's solid frame and colour renderer, cached (ambilightcolor.go)
+	volume    volumeView  // the front display's volume indication (volume.go)
+	light     lightSensor // the ambient light sensor's readings (brightness.go, lightcal.go)
+	bright    dimmer      // the front display's level and its backlight (brightness.go)
+	stage     stage       // what shows where: the layers on the ring, the outer ring and the front display (stage.go)
 
 	topics  mqtt.Topics
 	mqtt    *mqtt.Client
@@ -108,51 +110,15 @@ type App struct {
 	hmon  *health.Monitor
 	store *stateStore
 
-	luxPath string
-	pdDir   string // USB-C PD sink in sysfs ("" = none)
+	pdDir string // USB-C PD sink in sysfs ("" = none)
 
-	autoBright   atomicFloat                      // auto clock brightness target (0 = no reading yet)
-	shownBright  atomicFloat                      // the level shown now, gliding to the target
-	brightAt     time.Time                        // last stepBrightness; render goroutine only
-	backlight    *hw.Backlight                    // the front screen's backlight; nil = dim the frames
-	blPrev       int                              // the backlight of the frame written last; render goroutine only
-	luxSmooth    atomicFloat                      // smoothed light in lux, published to HA
-	luxKnown     atomic.Bool                      // luxSmooth holds a reading (0 lux in the dark is one)
-	packs        atomic.Pointer[map[string]*pack] // the installed asset packs (packs.go)
-	packsSeen    atomic.Value                     // packsStamp of the last load (string)
-	packPreviews sync.Map                         // pack id -> its animation library, for "@<pack>/<name>"
-	luxReading   atomicFloat                      // the same reading before the calibration
-	luxUnitCal   atomic.Pointer[[]luxcal.Point]   // set from the web app (lightcal.go); nil = the config's
-	luxCalBusy   atomic.Bool                      // a calibration measurement is running
-	acousticMu   sync.Mutex
-	acoustic     acousticCalView
-	acousticStop context.CancelFunc
-
-	baseFx    display.RenderFunc[display.RingFrame] // ring effect layer; render goroutine only
-	baseFxKey string
-
-	ambilightFrame      []hw.RGBW // cached solid frame; rebuilt only when the HA state changes
-	ambilightFrameKey   ambilightVisual
-	ambilightFrameKnown bool
-	// The ambilight's colour renderer for the current calibration and white (ambilightcolor.go).
-	colorMu       sync.Mutex
-	colorKnown    bool
-	colorKey      string
-	colorRenderer *ledcolor.Renderer
-	timers        timers
-	animSel       timedSelect // the ring_animation select's return to "off"
-	exprSel       timedSelect // the expression select's
+	timers  timers
+	animSel timedSelect // the ring_animation select's return to "off"
+	exprSel timedSelect // the expression select's
 
 	quit context.CancelFunc // ends Run: a deliberate restart (the supervisor starts us again)
 
-	marquee     display.RenderFunc[display.FrontFrame] // message-mode layer; render goroutine only
-	marqueeText string
-	marqueeAt   time.Duration // the marquee's step (marquee_speed) when it was built
-
 	tap *frametap.Tap // the LED preview stream; nil when frametap_addr is off
-
-	vol     display.VolumeScene // the front display's volume indication, made on first use
-	volOnce sync.Once
 
 	video videoState // the video display mode (video.go)
 }
@@ -408,10 +374,10 @@ func (a *App) restoreBluetoothVolume() {
 		a.log.Warn("set Bluetooth volume", "control", g.BluetoothVolume, "err", err)
 		return
 	}
-	a.bluetoothDuckMu.Lock()
-	a.bluetoothDuckRaw = g.BluetoothVolumeDefault
-	a.bluetoothDuckMu.Unlock()
-	a.bluetoothVolumeReady.Store(true)
+	a.bluetooth.duckMu.Lock()
+	a.bluetooth.duckRaw = g.BluetoothVolumeDefault
+	a.bluetooth.duckMu.Unlock()
+	a.bluetooth.volumeReady.Store(true)
 }
 
 // Front-display transitions: a layer coming on top fades in fast, a lower one coming back slowly;
@@ -480,8 +446,8 @@ func (a *App) telemetryLoop(stop <-chan struct{}) {
 			return
 		case <-t.C:
 			a.publishState("uptime", strconv.Itoa(int(time.Since(a.start).Seconds())))
-			if a.luxPath != "" {
-				if b := a.luxSmooth.Load(); a.luxKnown.Load() && lux.due(b, time.Now()) {
+			if a.light.path != "" {
+				if b := a.light.lux.Load(); a.light.known.Load() && lux.due(b, time.Now()) {
 					a.publishState("lux", strconv.FormatFloat(b, 'f', 2, 64))
 					a.publishState("lux_attr", a.luxAttrs())
 				}

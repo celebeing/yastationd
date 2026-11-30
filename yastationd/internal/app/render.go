@@ -9,6 +9,17 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
 
+// baseLayers is what the render loop keeps of the bottom layers between frames, so an effect and
+// a scrolling message keep their phase: rebuilt only when what they show changes. Render
+// goroutine only.
+type baseLayers struct {
+	ringFx      display.RenderFunc[display.RingFrame] // the HA light's effect
+	ringFxKey   string
+	marquee     display.RenderFunc[display.FrontFrame] // the message mode's line
+	marqueeText string
+	marqueeAt   time.Duration // its step (marquee_speed) when it was built
+}
+
 // What the surfaces show at the bottom of their stacks (the HA lights, the display mode) and the
 // loop that draws the stacks onto the hardware.
 
@@ -43,10 +54,10 @@ func (a *App) matrixBase(now time.Time) display.FrontFrame {
 	case "message":
 		// Long messages scroll; keep the marquee's phase across frames until the text changes.
 		// (marquee_speed is a runtime key: a new speed starts the line over too.)
-		if step := a.marqueeStep(); s.Message != a.marqueeText || step != a.marqueeAt || a.marquee == nil {
-			a.marqueeText, a.marqueeAt, a.marquee = s.Message, step, a.front.Marquee(s.Message, step, a.brightness)
+		if step := a.marqueeStep(); s.Message != a.base.marqueeText || step != a.base.marqueeAt || a.base.marquee == nil {
+			a.base.marqueeText, a.base.marqueeAt, a.base.marquee = s.Message, step, a.front.Marquee(s.Message, step, a.brightness)
 		}
-		f, _ := a.marquee(now, display.FrontFrame{})
+		f, _ := a.base.marquee(now, display.FrontFrame{})
 		return f
 	default:
 		// Until the first sync the time is nonsense (a stale or zero clock): no digits, only a
@@ -70,22 +81,22 @@ func (a *App) ringBase(now time.Time) display.RingFrame {
 	s := a.store.get()
 	if !s.RingOn {
 		a.stage.unfollowRing(followBaseSlot)
-		a.baseFxKey = ""
+		a.base.ringFxKey = ""
 		return display.Blank(n)
 	}
 	c := s.RingRGB.Scale(s.RingBright)
 	// Animated effects keep their phase across frames: rebuild only when the selection changes.
 	key := s.RingEffect + "/" + c.Hex() + "/" + strconv.Itoa(s.RingBright)
-	if key != a.baseFxKey {
-		a.baseFxKey, a.baseFx = key, baseEffect(s.RingEffect, c, s.RingBright)
+	if key != a.base.ringFxKey {
+		a.base.ringFxKey, a.base.ringFx = key, baseEffect(s.RingEffect, c, s.RingBright)
 		if stripFollows(s.RingEffect) {
-			a.stage.followRing(followBaseSlot, a.baseFx)
+			a.stage.followRing(followBaseSlot, a.base.ringFx)
 		} else {
 			a.stage.unfollowRing(followBaseSlot)
 		}
 	}
-	if a.baseFx != nil {
-		f, _ := a.baseFx(now, display.Blank(n))
+	if a.base.ringFx != nil {
+		f, _ := a.base.ringFx(now, display.Blank(n))
 		return f
 	}
 	return display.Solid(n, c)
@@ -97,19 +108,19 @@ func (a *App) ambilightBase() []hw.RGBW {
 	r := a.ambilightRenderer()
 	key := ambilightVisual{On: s.AmbilightOn, Mode: s.AmbilightMode, Hue: s.AmbilightHue,
 		Sat: s.AmbilightSat, Kelvin: s.AmbilightKelvin, Brightness: s.AmbilightBright, Renderer: r}
-	if a.ambilightFrameKnown && key == a.ambilightFrameKey {
-		return a.ambilightFrame
+	if a.strip.frameKnown && key == a.strip.frameKey {
+		return a.strip.frame
 	}
-	a.ambilightFrameKnown = true
-	a.ambilightFrameKey = key
-	a.ambilightFrame = make([]hw.RGBW, a.ambilight.Pixels())
+	a.strip.frameKnown = true
+	a.strip.frameKey = key
+	a.strip.frame = make([]hw.RGBW, a.ambilight.Pixels())
 	if key.On {
 		color := ambilightDrive(r, s)
-		for i := range a.ambilightFrame {
-			a.ambilightFrame[i] = color
+		for i := range a.strip.frame {
+			a.strip.frame[i] = color
 		}
 	}
-	return a.ambilightFrame
+	return a.strip.frame
 }
 
 // renderLoop drives every light and display from the layer stacks, each on its own tick, until
@@ -181,18 +192,18 @@ func (a *App) showScreen(frame display.FrontFrame, k float64) error {
 		return fmt.Errorf("dot-matrix %dx%d is too small for display font", w, h)
 	}
 	bl := 0
-	if a.backlight != nil {
+	if a.bright.backlight != nil {
 		bl = a.backlightFor()
 	}
 	a.tap.Screen(display.ScalePixels(px, bl))
 	err := a.screen.Show(px)
-	if a.backlight != nil {
+	if a.bright.backlight != nil {
 		// The screen shows a frame one write late: this write put the previous frame up, so its
 		// backlight goes with it now.
-		if a.blPrev > 0 {
-			a.backlight.Set(a.blPrev)
+		if a.bright.blPrev > 0 {
+			a.bright.backlight.Set(a.bright.blPrev)
 		}
-		a.blPrev = bl
+		a.bright.blPrev = bl
 	}
 	return err
 }

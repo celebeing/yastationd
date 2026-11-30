@@ -109,9 +109,11 @@ budget. The budgets are what the code is now, with a little room.
 
 Do not copy these; they are next ([backlog.md](backlog.md)):
 
-- `App` is still 94 fields and about 480 methods: the light sensor and brightness, the ambilight,
-  Bluetooth and the acoustic measurement are groups of loose fields; most handlers are `App`
-  methods.
+- `App` is still 66 fields and about 480 methods. The light sensor, the dimmer, the ambilight's
+  cache, Bluetooth, the packs and the acoustic measurement have their state in types of their own
+  now (`lightSensor`, `dimmer`, `stripLight`, `btState`, `packStore`, `acousticCal`), but the code
+  that works on that state is still methods on `App`: move a method onto its type when you touch
+  it. Most HTTP handlers are `App` methods.
 - An HA option is described in five places (`persistState`, `mqtt/discovery.go`, `commands()`,
   `publishAllState`, `syncOptions`) and a sixth in the web app.
 - `satellite` (voice sessions, the reply player, the awaited reply under one lock), the intercom's

@@ -46,7 +46,7 @@ type lightCalView struct {
 
 func (a *App) lightCalView() lightCalView {
 	v := lightCalView{Source: "none",
-		Reading: a.luxReading.Load(), Lux: a.luxSmooth.Load()}
+		Reading: a.light.reading.Load(), Lux: a.light.lux.Load()}
 	switch {
 	case a.unitLuxCalibration() != nil:
 		v.Source, v.Calibration = "unit", luxcal.String(a.unitLuxCalibration())
@@ -59,7 +59,7 @@ func (a *App) lightCalView() lightCalView {
 // apiLightCal: GET the state; POST {"lux": N} measures and stores a point; DELETE drops the unit's
 // calibration (back to the board's).
 func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
-	if a.luxPath == "" {
+	if a.light.path == "" {
 		writeErr(w, http.StatusNotFound, "this speaker has no light sensor")
 		return
 	}
@@ -76,11 +76,11 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusUnprocessableEntity, fmt.Sprintf("too dark: calibrate in a well-lit room (%g lx or more)", lightCalMinLux))
 			return
 		}
-		if !a.luxCalBusy.CompareAndSwap(false, true) {
+		if !a.light.calBusy.CompareAndSwap(false, true) {
 			writeErr(w, http.StatusConflict, "a measurement is already running")
 			return
 		}
-		defer a.luxCalBusy.Store(false)
+		defer a.light.calBusy.Store(false)
 		// The speaker's own front display and ring light the sensor a little: dark while measuring.
 		dark := time.Duration(lightCalSamples)*lightCalEvery + time.Second
 		a.stage.front.Push(slotLightCal, display.PrioSetup, dark, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
@@ -130,7 +130,7 @@ func (a *App) measureLight() (float64, error) {
 		if i > 0 {
 			time.Sleep(lightCalEvery)
 		}
-		x, err := hw.ReadLux(a.luxPath)
+		x, err := hw.ReadLux(a.light.path)
 		if err != nil {
 			last = err
 			continue
@@ -195,6 +195,6 @@ func (a *App) saveLuxCalibration(pts []luxcal.Point) error {
 	if pts == nil {
 		pts = []luxcal.Point{}
 	}
-	a.luxUnitCal.Store(&pts)
+	a.light.unitCal.Store(&pts)
 	return nil
 }

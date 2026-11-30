@@ -35,7 +35,7 @@ func (s *btSource) pause() bool   { return s.bt.Pause() }
 // a second, so the music does not jump back in).
 func (s *btSource) setDuck(level float32) {
 	a, g := s.a, s.a.prof.Audio
-	if g.BluetoothVolume == "" || g.BluetoothVolumeDefault == 0 || !a.bluetoothVolumeReady.Load() {
+	if g.BluetoothVolume == "" || g.BluetoothVolumeDefault == 0 || !a.bluetooth.volumeReady.Load() {
 		return
 	}
 	target := softvolRaw(level, g.BluetoothVolumeDefault)
@@ -91,22 +91,22 @@ func (s *btSource) onPlayer(p bluetooth.Player) {
 }
 
 func (a *App) bluetoothDuckLevel() int {
-	a.bluetoothDuckMu.Lock()
-	defer a.bluetoothDuckMu.Unlock()
-	return a.bluetoothDuckRaw
+	a.bluetooth.duckMu.Lock()
+	defer a.bluetooth.duckMu.Unlock()
+	return a.bluetooth.duckRaw
 }
 
 func (a *App) setBluetoothDuck(level int) bool {
 	g := a.prof.Audio
-	a.bluetoothDuckMu.Lock()
-	defer a.bluetoothDuckMu.Unlock()
-	if a.bluetoothDuckRaw == level {
+	a.bluetooth.duckMu.Lock()
+	defer a.bluetooth.duckMu.Unlock()
+	if a.bluetooth.duckRaw == level {
 		return true
 	}
 	if err := a.mixer.Set(g.BluetoothVolume, level); err != nil {
 		a.log.Warn("set Bluetooth duck", "control", g.BluetoothVolume, "err", err)
 		return false
 	}
-	a.bluetoothDuckRaw = level
+	a.bluetooth.duckRaw = level
 	return true
 }

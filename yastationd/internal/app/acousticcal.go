@@ -13,11 +13,20 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
+
+// acousticCal is the acoustic measurement's state: what the web app sees of it, and how to stop
+// the run under way.
+type acousticCal struct {
+	mu   sync.Mutex
+	view acousticCalView
+	stop context.CancelFunc
+}
 
 // Acoustic calibration is deliberately limited to the one measured topology. It records no raw
 // audio: each direct LOOPBACK-A capture is analysed and discarded before the next one begins.
@@ -55,9 +64,9 @@ type acousticCalView struct {
 func (a *App) acousticSupported() bool { return a.prof.Name == "orion" }
 
 func (a *App) acousticView() acousticCalView {
-	a.acousticMu.Lock()
-	defer a.acousticMu.Unlock()
-	v := a.acoustic
+	a.acoustic.mu.Lock()
+	defer a.acoustic.mu.Unlock()
+	v := a.acoustic.view
 	v.Supported = a.acousticSupported()
 	v.Captures = append([]acousticCaptureView(nil), v.Captures...)
 	return v
@@ -86,26 +95,26 @@ func (a *App) apiAcousticCal(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusConflict, "the speaker is playing sound; stop music, calls and speech first")
 			return
 		}
-		a.acousticMu.Lock()
-		if a.acoustic.Running {
-			a.acousticMu.Unlock()
+		a.acoustic.mu.Lock()
+		if a.acoustic.view.Running {
+			a.acoustic.mu.Unlock()
 			writeErr(w, http.StatusConflict, "an acoustic measurement is already running")
 			return
 		}
 		ctx, cancel := context.WithCancel(context.Background())
-		a.acoustic = acousticCalView{Supported: true, Running: true, Stage: "Preparing voice and wake capture", LevelDBFS: in.LevelDBFS, Updated: time.Now().Unix()}
-		a.acousticStop = cancel
-		a.acousticMu.Unlock()
+		a.acoustic.view = acousticCalView{Supported: true, Running: true, Stage: "Preparing voice and wake capture", LevelDBFS: in.LevelDBFS, Updated: time.Now().Unix()}
+		a.acoustic.stop = cancel
+		a.acoustic.mu.Unlock()
 		go a.runAcousticCalibration(ctx, in.LevelDBFS)
 		writeJSON(w, http.StatusAccepted, a.acousticView())
 	case http.MethodDelete:
-		a.acousticMu.Lock()
-		if a.acousticStop != nil {
-			a.acoustic.Stage = "Cancelling"
-			a.acoustic.Updated = time.Now().Unix()
-			a.acousticStop()
+		a.acoustic.mu.Lock()
+		if a.acoustic.stop != nil {
+			a.acoustic.view.Stage = "Cancelling"
+			a.acoustic.view.Updated = time.Now().Unix()
+			a.acoustic.stop()
 		}
-		a.acousticMu.Unlock()
+		a.acoustic.mu.Unlock()
 		writeJSON(w, http.StatusOK, a.acousticView())
 	default:
 		writeErr(w, http.StatusMethodNotAllowed, "GET, POST or DELETE")
@@ -115,31 +124,31 @@ func (a *App) apiAcousticCal(w http.ResponseWriter, r *http.Request) {
 func acousticLevel(level int) bool { return level == -50 || level == -45 || level == -40 }
 
 func (a *App) setAcoustic(stage string, captures []acousticCaptureView, err error) {
-	a.acousticMu.Lock()
-	defer a.acousticMu.Unlock()
-	a.acoustic.Stage = stage
-	a.acoustic.Captures = append([]acousticCaptureView(nil), captures...)
-	a.acoustic.Error = ""
+	a.acoustic.mu.Lock()
+	defer a.acoustic.mu.Unlock()
+	a.acoustic.view.Stage = stage
+	a.acoustic.view.Captures = append([]acousticCaptureView(nil), captures...)
+	a.acoustic.view.Error = ""
 	if err != nil {
-		a.acoustic.Error = err.Error()
+		a.acoustic.view.Error = err.Error()
 	}
-	a.acoustic.Updated = time.Now().Unix()
+	a.acoustic.view.Updated = time.Now().Unix()
 }
 
 func (a *App) finishAcoustic(captures []acousticCaptureView, err error) {
-	a.acousticMu.Lock()
-	a.acoustic.Running = false
-	a.acousticStop = nil
-	a.acoustic.Captures = append([]acousticCaptureView(nil), captures...)
-	a.acoustic.Stage = ""
-	a.acoustic.Error = ""
+	a.acoustic.mu.Lock()
+	a.acoustic.view.Running = false
+	a.acoustic.stop = nil
+	a.acoustic.view.Captures = append([]acousticCaptureView(nil), captures...)
+	a.acoustic.view.Stage = ""
+	a.acoustic.view.Error = ""
 	if err != nil {
-		a.acoustic.Error = err.Error()
+		a.acoustic.view.Error = err.Error()
 	}
-	a.acoustic.Updated = time.Now().Unix()
-	v := a.acoustic
+	a.acoustic.view.Updated = time.Now().Unix()
+	v := a.acoustic.view
 	v.Captures = append([]acousticCaptureView(nil), v.Captures...)
-	a.acousticMu.Unlock()
+	a.acoustic.mu.Unlock()
 	a.saveAcousticReport(v)
 }
 

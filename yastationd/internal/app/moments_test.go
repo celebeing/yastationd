@@ -82,7 +82,7 @@ func TestOwnerMoments(t *testing.T) {
 		t.Fatalf("owner's candidates = %+v", c)
 	}
 	// it is on flash and loads back
-	a.packs.Store(nil)
+	a.packs.installed.Store(nil)
 	if a.loadPacks(); !reflect.DeepEqual(a.momentCandidates("dialog_end"), seq) {
 		t.Fatalf("reload: %+v", a.momentCandidates("dialog_end"))
 	}

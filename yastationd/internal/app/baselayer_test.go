@@ -132,15 +132,15 @@ func TestMessageTakesANewMarqueeSpeed(t *testing.T) {
 	a.store.update(func(s *persistState) { s.Mode, s.Message = "message", "a line long enough to scroll across" })
 	now := time.Now()
 	a.matrixBase(now)
-	if a.marqueeAt != a.marqueeStep() {
-		t.Fatalf("built with step %v, the setting says %v", a.marqueeAt, a.marqueeStep())
+	if a.base.marqueeAt != a.marqueeStep() {
+		t.Fatalf("built with step %v, the setting says %v", a.base.marqueeAt, a.marqueeStep())
 	}
 	c := *a.cfg()
 	c.MarqueeSpeed = 3
 	a.conf.Store(&c)
 	a.matrixBase(now.Add(time.Second))
-	if a.marqueeAt != a.marqueeStep() {
-		t.Fatalf("marquee_speed = 3: the line still steps every %v, want %v", a.marqueeAt, a.marqueeStep())
+	if a.base.marqueeAt != a.marqueeStep() {
+		t.Fatalf("marquee_speed = 3: the line still steps every %v, want %v", a.base.marqueeAt, a.marqueeStep())
 	}
 }
 
