@@ -17,7 +17,7 @@ func TestFrontBaseByMode(t *testing.T) {
 	a := weatherApp(t, "weather.home", "")
 	a.loc = time.UTC
 	a.weather.linked, a.weather.condition, a.weather.temp = true, "rainy", "-6.2"
-	f := a.front
+	f := a.front.(display.PixelFront) // the faces' own drawings, to compare with
 	b := a.brightness()
 	weather := display.Weather{Condition: "rainy", Temp: -6.2, Known: true}
 	for mode, want := range map[string]display.FrontFrame{

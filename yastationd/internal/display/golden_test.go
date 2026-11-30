@@ -192,7 +192,7 @@ func TestGoldenSeg7Scenes(t *testing.T) {
 	bright := func() int { return 200 }
 	for _, at := range []time.Time{goldenAt(12, 34, 30, 0), goldenAt(8, 5, 30, 0), goldenAt(0, 0, 30, 500)} {
 		picture(&b, "clock "+at.Format("15:04:05.0"), f.Clock(at, time.UTC, 200), 0)
-		picture(&b, "clock_date "+at.Format("15:04:05.0"), f.ClockDate(at, time.UTC, 200), 0)
+		picture(&b, "clock_date "+at.Format("15:04:05.0"), f.Face(FaceDate, at, time.UTC, FaceData{}, 200), 0)
 	}
 	picture(&b, "unsynced", f.Unsynced(goldenAt(12, 34, 30, 0), 200), 0)
 	for _, s := range []string{"", "Hi", "12:30", "23.5", "-5", "HELP", "Привет", "abcdefghijklmnopqrstuvwxyz", "0123456789"} {

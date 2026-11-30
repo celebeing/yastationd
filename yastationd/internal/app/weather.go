@@ -29,7 +29,7 @@ type weatherState struct {
 
 // weatherOn: the speaker shows weather (an entity is set and the screen draws the face).
 func (a *App) weatherOn() bool {
-	return a.cfg().WeatherEntity != "" && a.front != nil && a.front.HasClockWeather()
+	return a.faceOffered(display.FaceWeather)
 }
 
 // weatherStates are the subscriptions: a weather entity's state (the condition) and its

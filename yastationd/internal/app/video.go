@@ -185,51 +185,6 @@ func (a *App) videoFrame(now time.Time) (display.FrontFrame, bool) {
 	return display.FrontFrame{Px: make([]hw.RGB, w*h)}, true // loading, or past the last frame: dark
 }
 
-// displayMode is the mode HA sees: "video" while one plays, else the persisted mode.
-func (a *App) displayMode() string {
-	if a.videoActive() {
-		return videoMode
-	}
-	m := a.store.get().Mode
-	if !a.modeOffered(m) {
-		return "clock" // a state from a display that had it; this one shows the clock
-	}
-	return m
-}
-
-// modeOffered: the clock faces only some screens can draw (clock_date, clock_analog), or that
-// need what this speaker lacks (clock_weather: a weather entity set, docs/guides/weather-on-display.md); every other mode is offered.
-func (a *App) modeOffered(m string) bool {
-	switch m {
-	case "clock_date":
-		return a.front != nil && a.front.HasClockDate()
-	case "clock_analog":
-		return a.front != nil && a.front.HasClockAnalog()
-	case "clock_weather":
-		return a.weatherOn()
-	}
-	return true
-}
-
-func (a *App) publishDisplayMode() {
-	a.publishState("display_mode", a.displayMode())
-}
-
-// displayModes are the Display select's options on this speaker.
-func (a *App) displayModes() []string {
-	m := []string{"clock"}
-	for _, f := range []string{"clock_date", "clock_analog", "clock_weather"} {
-		if a.modeOffered(f) {
-			m = append(m, f)
-		}
-	}
-	m = append(m, "off", "message")
-	if a.videoPossible() {
-		m = append(m, videoMode)
-	}
-	return m
-}
-
 func fileExists(p string) bool {
 	st, err := os.Stat(p)
 	return err == nil && !st.IsDir()

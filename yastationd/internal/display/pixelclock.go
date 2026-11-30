@@ -60,27 +60,30 @@ func fadeClock(w, h int, now time.Time, loc *time.Location, face faceFunc) canva
 
 // bigClockFace: "H:MM" in the 4x9 digits, vertically centred.
 func bigClockFace(c canvas, t time.Time) {
-	c.center(bigDigits, hourMinute(t), (c.h-9)/2, 1)
+	c.center(bigDigits, hourMinute(t), (c.h-bigDigits.h)/2, 1)
 }
+
+// twoSmallLines is the height of two lines of the small digits with a row between them.
+var twoSmallLines = 2*smallDigits.h + 1
 
 // clockDateFace: "H:MM" over "DD.MM" (dimmer) in the 3x5 digits.
 func clockDateFace(c canvas, t time.Time) {
-	top := (c.h - 11) / 2
+	top := (c.h - twoSmallLines) / 2
 	c.center(smallDigits, hourMinute(t), top, 1)
-	c.center(smallDigits, twoDigits(t.Day())+"."+twoDigits(int(t.Month())), top+6, dateLevel)
+	c.center(smallDigits, twoDigits(t.Day())+"."+twoDigits(int(t.Month())), top+smallDigits.h+1, dateLevel)
 }
 
 // Clock is the pixel clock: square 4x9 digits, no leading zero, a cross-fade on minute changes.
 func (f PixelFront) Clock(now time.Time, loc *time.Location, brightness int) FrontFrame {
-	if f.W < bigDigits.width("00:00") || f.H < 9 {
+	if !f.fitsBig() {
 		return f.Seg7Front.Clock(now, loc, brightness)
 	}
-	return FrontFrame{Px: fadeClock(f.W, f.H, now, loc, bigClockFace).pixels(f.Gamma, brightness)}
+	return f.faceFrame(now, loc, bigClockFace, brightness)
 }
 
 // HasClockDate: the two lines fit.
 func (f PixelFront) HasClockDate() bool {
-	return f.W >= smallDigits.width("00:00") && f.H >= 11
+	return f.W >= smallDigits.width("00:00") && f.H >= twoSmallLines
 }
 
 // ClockDate is the two-line clock: the time over the date.
@@ -88,17 +91,17 @@ func (f PixelFront) ClockDate(now time.Time, loc *time.Location, brightness int)
 	if !f.HasClockDate() {
 		return f.Clock(now, loc, brightness)
 	}
-	return FrontFrame{Px: fadeClock(f.W, f.H, now, loc, clockDateFace).pixels(f.Gamma, brightness)}
+	return f.faceFrame(now, loc, clockDateFace, brightness)
 }
 
 // Unsynced: only the colon of the clock, blinking, until the time is confirmed.
 func (f PixelFront) Unsynced(now time.Time, brightness int) FrontFrame {
-	if f.W < bigDigits.width("00:00") || f.H < 9 {
+	if !f.fitsBig() {
 		return f.Seg7Front.Unsynced(now, brightness)
 	}
 	c := newCanvas(f.W, f.H)
 	if now.Second()%2 == 0 {
-		c.center(bigDigits, ":", (f.H-9)/2, 1)
+		c.center(bigDigits, ":", (f.H-bigDigits.h)/2, 1)
 	}
 	return FrontFrame{Px: c.pixels(f.Gamma, brightness)}
 }

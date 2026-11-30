@@ -254,5 +254,5 @@ func (f PixelFront) ClockWeather(now time.Time, loc *time.Location, w Weather, b
 	if !f.HasClockWeather() {
 		return f.Clock(now, loc, brightness)
 	}
-	return FrontFrame{Px: fadeClock(f.W, f.H, now, loc, clockWeatherFace(w, now)).pixels(f.Gamma, brightness)}
+	return f.faceFrame(now, loc, clockWeatherFace(w, now), brightness)
 }

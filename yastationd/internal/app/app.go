@@ -418,16 +418,7 @@ func (a *App) matrixBase(now time.Time) display.FrontFrame {
 				return a.front.ClockLevels(now, a.loc, bands, a.brightness())
 			}
 		}
-		if s.Mode == "clock_date" {
-			return a.front.ClockDate(now, a.loc, a.brightness())
-		}
-		if s.Mode == "clock_analog" {
-			return a.front.ClockAnalog(now, a.loc, a.brightness())
-		}
-		if s.Mode == "clock_weather" && a.weatherOn() {
-			return a.front.ClockWeather(now, a.loc, a.currentWeather(now), a.brightness())
-		}
-		return a.front.Clock(now, a.loc, a.brightness())
+		return a.faceFrame(s.Mode, now)
 	}
 }
 

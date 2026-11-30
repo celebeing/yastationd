@@ -50,19 +50,12 @@ type Front interface {
 	Kind() string
 
 	Clock(now time.Time, loc *time.Location, brightness int) FrontFrame
-	// ClockDate is the clock with the date (the clock_date display mode); a display without room
-	// for both shows the clock. HasClockDate tells whether it has the room (the mode is offered
-	// only then).
-	ClockDate(now time.Time, loc *time.Location, brightness int) FrontFrame
-	HasClockDate() bool
-	// ClockAnalog is the analog clock (the clock_analog display mode); offered only where
-	// HasClockAnalog, elsewhere it shows the clock.
-	ClockAnalog(now time.Time, loc *time.Location, brightness int) FrontFrame
-	HasClockAnalog() bool
-	// ClockWeather is the clock with the weather (the clock_weather display mode); offered only
-	// where HasClockWeather, elsewhere it shows the clock.
-	ClockWeather(now time.Time, loc *time.Location, w Weather, brightness int) FrontFrame
-	HasClockWeather() bool
+	// Faces are the clock faces this display has besides the plain clock, in the order the
+	// Display select lists them (FaceDate, FaceAnalog, FaceWeather: each is a display mode).
+	Faces() []string
+	// Face draws the clock face name with what it shows besides the time (d); a display that
+	// has no such face shows the clock.
+	Face(name string, now time.Time, loc *time.Location, d FaceData, brightness int) FrontFrame
 	// Unsynced is the clock before the first time sync: no digits, a blinking colon.
 	Unsynced(now time.Time, brightness int) FrontFrame
 	Text(s string, brightness int) FrontFrame
@@ -103,27 +96,11 @@ func (Seg7Front) Clock(now time.Time, loc *time.Location, brightness int) FrontF
 	return FrontFrame{Seg: Clock(now, loc, brightness)}
 }
 
-// HasClockDate: four digits have no room for the date as well.
-func (f Seg7Front) HasClockDate() bool { return false }
+// Faces: four digits are the clock and nothing else (no room for a date, no hands, no weather).
+func (Seg7Front) Faces() []string { return nil }
 
-// ClockDate: four digits have no room for the date as well.
-func (f Seg7Front) ClockDate(now time.Time, loc *time.Location, brightness int) FrontFrame {
-	return f.Clock(now, loc, brightness)
-}
-
-// HasClockAnalog: four digits cannot draw hands.
-func (f Seg7Front) HasClockAnalog() bool { return false }
-
-// ClockAnalog: four digits cannot draw hands; the clock instead.
-func (f Seg7Front) ClockAnalog(now time.Time, loc *time.Location, brightness int) FrontFrame {
-	return f.Clock(now, loc, brightness)
-}
-
-// HasClockWeather: four digits have no room for the time and the weather.
-func (f Seg7Front) HasClockWeather() bool { return false }
-
-// ClockWeather: the clock instead.
-func (f Seg7Front) ClockWeather(now time.Time, loc *time.Location, _ Weather, brightness int) FrontFrame {
+// Face: the clock, whatever the face.
+func (f Seg7Front) Face(_ string, now time.Time, loc *time.Location, _ FaceData, brightness int) FrontFrame {
 	return f.Clock(now, loc, brightness)
 }
 

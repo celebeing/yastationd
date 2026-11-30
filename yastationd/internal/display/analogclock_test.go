@@ -75,7 +75,7 @@ func TestAnalogFace(t *testing.T) {
 
 func TestClockAnalogFront(t *testing.T) {
 	f := PixelFront{W: 21, H: 12, Gamma: 2.2}
-	if !f.HasClockAnalog() || (Seg7Front{}).HasClockAnalog() {
+	if !f.HasClockAnalog() || len(Seg7Front{}.Faces()) != 0 {
 		t.Fatal("offered where it should not be, or not where it should")
 	}
 	fr := f.ClockAnalog(time.Date(2026, 1, 1, 15, 0, 30, 0, time.UTC), time.UTC, 255)

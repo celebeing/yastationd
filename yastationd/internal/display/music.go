@@ -46,7 +46,7 @@ func (f PixelFront) ClockLevels(now time.Time, loc *time.Location, bands []float
 	if !f.HasLevels() {
 		return f.Clock(now, loc, brightness)
 	}
-	top := max(0, (f.H-11)/2)
+	top := max(0, (f.H-twoSmallLines)/2)
 	c := fadeClock(f.W, f.H, now, loc, func(c canvas, t time.Time) {
 		c.center(smallDigits, hourMinute(t), top, 1)
 	})

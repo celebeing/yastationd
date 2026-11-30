@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -182,15 +183,15 @@ func (a *App) cmdAmbilight(payload []byte) {
 
 func (a *App) cmdDisplayMode(payload []byte) {
 	mode := strings.TrimSpace(string(payload))
-	switch mode {
-	case "clock_date", "clock_analog", "clock_weather":
-		if !a.modeOffered(mode) {
+	switch {
+	case slices.Contains(display.FaceNames(), mode): // a clock face: where the screen draws it
+		if !a.faceOffered(mode) {
 			a.log.Info("display mode not available on this display", "mode", mode)
 			a.publishDisplayMode() // puts HA's select back
 			return
 		}
-	case "clock", "off", "message":
-	case videoMode: // a one-off playback over the persisted mode (video.go)
+	case mode == "clock", mode == "off", mode == "message":
+	case mode == videoMode: // a one-off playback over the persisted mode (video.go)
 		if !a.startVideo() {
 			a.publishDisplayMode() // puts HA's select back
 			return

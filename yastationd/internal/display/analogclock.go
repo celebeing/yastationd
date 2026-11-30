@@ -42,7 +42,7 @@ func (f PixelFront) ClockAnalog(now time.Time, loc *time.Location, brightness in
 	if !f.HasClockAnalog() {
 		return f.Clock(now, loc, brightness)
 	}
-	return FrontFrame{Px: fadeClock(f.W, f.H, now, loc, analogFace).pixels(f.Gamma, brightness)}
+	return f.faceFrame(now, loc, analogFace, brightness)
 }
 
 // analogFace draws the marks, then the hands over them, at time t.
