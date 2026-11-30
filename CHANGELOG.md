@@ -3,6 +3,23 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.37.0 — 2026-12-01
+
+**Moments**
+- A step can say words: `"say": "Спокойной ночи."` (or the reference `say:<text>`). Home Assistant
+  says them in the assistant's voice, through the speaker's `Say aloud` event and the automation
+  of [the alerts guide](docs/guides/grafana-alerts.md), whatever the notifications' mode, and
+  without the announce chime. Words are on the sound surface of the layers: a pack with a sound of
+  its own on top plays that instead, a picture-only pack keeps the words of the layer below, and
+  `"say": "none"` empties them. So a moment gets a voice without a recorded file: an HA routine
+  answers with an empty response and fires the moment (`scenario/set goodnight`), and the theme
+  decides what is heard. The built-in theme has no words.
+- The moments editor has a "words" candidate and step, and a words field on every step.
+
+**Inside**
+- A test of the intercom's media timeout failed about once in thirty runs (it raced its own
+  hang-up message); it no longer does. The intercom itself did not change.
+
 ## v0.36.2 — 2026-11-30
 
 **Inside**
