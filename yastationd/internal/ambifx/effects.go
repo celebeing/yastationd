@@ -1,4 +1,7 @@
-package app
+// Package ambifx is the ambilight's music effects: what the rear strip draws from the spectrum of
+// the music playing (docs/ambilight-stream.md, "Music effects"). An effect is fed spectrum
+// frames and asked for strip frames; it knows nothing of the speaker.
+package ambifx
 
 import (
 	"math"
@@ -13,15 +16,18 @@ import (
 // spectrum frames sendspin-host sends (~25/s, bands 0..1, low to high) and draws the strip at the
 // render rate. Pixel 0 is the top of orion's strip: "bottom" below is the last pixel.
 
-type musicFx interface {
-	feed(bands []float64, now time.Time, pixels int)
-	frame(now time.Time, pixels int) []hw.RGBW
+// Effect is a music effect: Feed takes a spectrum frame (bands 0..1, low to high) for a strip of
+// pixels, Frame draws the strip at now. Safe for one feeder and one drawer at once.
+type Effect interface {
+	Feed(bands []float64, now time.Time, pixels int)
+	Frame(now time.Time, pixels int) []hw.RGBW
 }
 
-// musicFxNames is the effect select's options; "none" leaves the strip to its light state.
-var musicFxNames = []string{"none", "rain", "vu", "spectrum", "energy", "scroll", "pulse"}
+// Names is the effect select's options; "none" leaves the strip to its light state.
+var Names = []string{"none", "rain", "vu", "spectrum", "energy", "scroll", "pulse"}
 
-func newMusicFx(name string) musicFx {
+// New makes the effect name (nil for "none" and for a name that is not one).
+func New(name string) Effect {
 	switch name {
 	case "rain":
 		return newRainFx()
@@ -100,7 +106,7 @@ type vuFx struct {
 	ck          clock
 }
 
-func (f *vuFx) feed(bands []float64, now time.Time, _ int) {
+func (f *vuFx) Feed(bands []float64, now time.Time, _ int) {
 	l, m, h := lmh(bands)
 	e := math.Min(1, 0.5*l+0.35*m+0.15*h*1.2)
 	f.mu.Lock()
@@ -111,7 +117,7 @@ func (f *vuFx) feed(bands []float64, now time.Time, _ int) {
 	f.mu.Unlock()
 }
 
-func (f *vuFx) frame(now time.Time, n int) []hw.RGBW {
+func (f *vuFx) Frame(now time.Time, n int) []hw.RGBW {
 	f.mu.Lock()
 	dt := f.ck.dt(now)
 	if now.Sub(f.peakAt) > 300*time.Millisecond { // the peak hangs, then falls
@@ -143,7 +149,7 @@ type spectrumFx struct {
 	ck    clock
 }
 
-func (f *spectrumFx) feed(bands []float64, _ time.Time, n int) {
+func (f *spectrumFx) Feed(bands []float64, _ time.Time, n int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(f.bands) != n {
@@ -159,7 +165,7 @@ func (f *spectrumFx) feed(bands []float64, _ time.Time, n int) {
 	}
 }
 
-func (f *spectrumFx) frame(now time.Time, n int) []hw.RGBW {
+func (f *spectrumFx) Frame(now time.Time, n int) []hw.RGBW {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	out := make([]hw.RGBW, n)
@@ -184,14 +190,14 @@ type energyFx struct {
 	sh      float64
 }
 
-func (f *energyFx) feed(bands []float64, _ time.Time, _ int) {
+func (f *energyFx) Feed(bands []float64, _ time.Time, _ int) {
 	l, m, h := lmh(bands)
 	f.mu.Lock()
 	f.l, f.m, f.h = l, m, h
 	f.mu.Unlock()
 }
 
-func (f *energyFx) frame(now time.Time, n int) []hw.RGBW {
+func (f *energyFx) Frame(now time.Time, n int) []hw.RGBW {
 	f.mu.Lock()
 	dt := f.ck.dt(now)
 	f.sl, f.sm, f.sh = follow(f.sl, f.l, 2, dt), follow(f.sm, f.m, 2, dt), follow(f.sh, f.h, 2, dt)
@@ -226,7 +232,7 @@ type scrollFx struct {
 
 const scrollSpeed = 20.0 // pixels per second
 
-func (f *scrollFx) feed(bands []float64, _ time.Time, _ int) {
+func (f *scrollFx) Feed(bands []float64, _ time.Time, _ int) {
 	l, m, h := lmh(bands)
 	sq := func(v float64) uint8 { return uint8(255 * math.Min(1, v*v*1.6)) }
 	f.mu.Lock()
@@ -234,7 +240,7 @@ func (f *scrollFx) feed(bands []float64, _ time.Time, _ int) {
 	f.mu.Unlock()
 }
 
-func (f *scrollFx) frame(now time.Time, n int) []hw.RGBW {
+func (f *scrollFx) Frame(now time.Time, n int) []hw.RGBW {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(f.line) != n {
@@ -258,7 +264,7 @@ type pulseFx struct {
 	last time.Time
 }
 
-func (f *pulseFx) feed(bands []float64, now time.Time, _ int) {
+func (f *pulseFx) Feed(bands []float64, now time.Time, _ int) {
 	l, _, _ := lmh(bands)
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -271,7 +277,7 @@ func (f *pulseFx) feed(bands []float64, now time.Time, _ int) {
 	}
 }
 
-func (f *pulseFx) frame(now time.Time, n int) []hw.RGBW {
+func (f *pulseFx) Frame(now time.Time, n int) []hw.RGBW {
 	f.mu.Lock()
 	dt := f.fck.dt(now)
 	f.glow *= math.Exp(-dt / 0.18)

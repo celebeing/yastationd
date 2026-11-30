@@ -31,7 +31,7 @@ type persistState struct {
 	// Streamed effects on the ambilight (DDP): taken at all, and their brightness 1..255.
 	AmbilightFx       bool `json:"ambilight_fx"`
 	AmbilightFxBright int  `json:"ambilight_fx_bright"`
-	// The music effect drawn from the spectrum while music plays (musicFxNames).
+	// The music effect drawn from the spectrum while music plays (ambifx.Names).
 	AmbilightFxEffect string `json:"ambilight_fx_effect"`
 	Mode              string `json:"mode"` // the display mode: clock, clock_date, clock_analog, clock_weather, off, message (video is never persisted)
 	Message           string `json:"message"`

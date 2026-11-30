@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/ambifx"
 	"github.com/celebeing/yastationd/yastationd/internal/bluetooth"
 	"github.com/celebeing/yastationd/yastationd/internal/board"
 	"github.com/celebeing/yastationd/yastationd/internal/config"
@@ -499,7 +500,7 @@ func (a *App) Run(ctx context.Context) error {
 	b.FollowModes = followModes
 	b.HasAmbilight = a.ambilight != nil
 	b.HasAmbilightFx = a.ambilightFxOn()
-	b.AmbilightFx = musicFxNames
+	b.AmbilightFx = ambifx.Names
 	b.HARingLight = a.cfg().HARingLight
 	b.DisplayModes = a.displayModes()
 	b.Intercom = a.ic != nil

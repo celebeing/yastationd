@@ -45,8 +45,7 @@ coming), the selected effect draws the strip; otherwise it shows its HA light st
 settings (persisted, HA, the web app): `Ambilight music effects` (switch, on), `Ambilight music
 effect` (select, default `rain`) and `Ambilight music effects brightness` (1..255, default 64: the
 strip lights the wall like a floodlight). The effects are the usual audio-reactive strip set
-(LedFx, WLED's sound-reactive effects), written from scratch (`internal/app/ambilighteffects.go`,
-`ambilightrain.go`; LedFx is GPL-3.0, we take ideas, not code):
+(LedFx, WLED's sound-reactive effects), written from scratch (package `internal/ambifx`; LedFx is GPL-3.0, we take ideas, not code):
 
 | Effect | What it does |
 |---|---|

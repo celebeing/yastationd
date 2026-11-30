@@ -1,4 +1,4 @@
-package app
+package ambifx
 
 import (
 	"math"
@@ -58,7 +58,7 @@ func newRainFx() *rainFx {
 }
 
 // feed takes a spectrum frame (bands 0..1, low to high) and drops drops on attacks.
-func (r *rainFx) feed(bands []float64, now time.Time, pixels int) {
+func (r *rainFx) Feed(bands []float64, now time.Time, pixels int) {
 	if len(bands) == 0 || pixels == 0 {
 		return
 	}
@@ -86,7 +86,7 @@ func (r *rainFx) feed(bands []float64, now time.Time, pixels int) {
 }
 
 // frame draws the drops at now on pixels positions.
-func (r *rainFx) frame(now time.Time, pixels int) []hw.RGBW {
+func (r *rainFx) Frame(now time.Time, pixels int) []hw.RGBW {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	acc := make([][4]float64, pixels)

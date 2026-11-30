@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/ambifx"
 	"github.com/celebeing/yastationd/yastationd/internal/ddp"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
@@ -14,7 +15,7 @@ import (
 // Effects on the rear ambilight (docs/ambilight-stream.md): frames streamed over DDP (LedFx,
 // WLED tools, xLights) take the strip over while they keep coming, exactly as sent (whoever
 // streams wants that; ddp_port = 0 turns the receiver off), and the strip goes back to its HA
-// light state when they stop. Without a stream, the music effects (ambilighteffects.go) draw it
+// light state when they stop. Without a stream, the music effects (package ambifx) draw it
 // while music plays: the "Ambilight effects" switch, effect and brightness are runtime settings
 // (persisted, HA, the web app).
 
@@ -27,7 +28,7 @@ type ambilightFx struct {
 	at    time.Time
 	kick  chan struct{} // a new frame: the render loop shows it now, not on its next tick
 
-	music     musicFx // the music effect in use (ambilighteffects.go), nil = none
+	music     ambifx.Effect // the music effect in use (package ambifx), nil = none
 	musicName string
 }
 
@@ -35,12 +36,12 @@ type ambilightFx struct {
 const ambilightTick = 25 * time.Millisecond
 
 // musicEffect returns the selected music effect, made anew when the selection changed.
-func (a *App) musicEffect() musicFx {
+func (a *App) musicEffect() ambifx.Effect {
 	name := a.store.get().AmbilightFxEffect
 	a.fx.mu.Lock()
 	defer a.fx.mu.Unlock()
 	if name != a.fx.musicName {
-		a.fx.musicName, a.fx.music = name, newMusicFx(name)
+		a.fx.musicName, a.fx.music = name, ambifx.New(name)
 	}
 	return a.fx.music
 }
@@ -50,7 +51,7 @@ func (a *App) feedMusicFx(bands []float64, now time.Time) {
 		return
 	}
 	if fx := a.musicEffect(); fx != nil {
-		fx.feed(bands, now, a.ambilight.Pixels())
+		fx.Feed(bands, now, a.ambilight.Pixels())
 	}
 }
 
@@ -109,7 +110,7 @@ func (a *App) ambilightShown(now time.Time) []hw.RGBW {
 	s := a.store.get()
 	if s.AmbilightFx && a.ambilightFxOn() && a.musicLevelsFresh(now) {
 		if fx := a.musicEffect(); fx != nil {
-			f := fx.frame(now, a.ambilight.Pixels())
+			f := fx.Frame(now, a.ambilight.Pixels())
 			if r := a.ambilightRenderer(); r != nil {
 				return calibrateFx(r, f, s.AmbilightFxBright, a.cfg().AmbilightFxWhite)
 			}
@@ -165,7 +166,7 @@ func (a *App) cmdAmbilightFxBrightness(payload []byte) {
 
 func (a *App) cmdAmbilightFxEffect(payload []byte) {
 	name := strings.TrimSpace(string(payload))
-	if newMusicFx(name) == nil && name != "none" {
+	if ambifx.New(name) == nil && name != "none" {
 		return
 	}
 	a.store.update(func(s *persistState) { s.AmbilightFxEffect = name })
