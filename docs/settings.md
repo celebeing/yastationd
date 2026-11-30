@@ -28,7 +28,7 @@ them often, and the state file is written debounced, not the config with its com
 
 The config file stays the one place for settings: the settings pages, the config editor, the login,
 the light calibration and the sync all rewrite it (`config.EditNote`, comments kept, the old text as
-`.bak`). `App.applyConfigText` then compares the new config with the one in force
+`.bak`). `settingsFile.applyText` (`settings.go`) then compares the new config with the one in force
 (`config.Changed`, which also counts a key the file starts or stops setting):
 
 - **only runtime keys changed:** the new config is swapped in (`App.conf`, an atomic pointer; code
@@ -115,7 +115,7 @@ An item the owner shares lives in one retained topic, `<prefix>/shared/<kind>/<i
 | `option` | an HA option entity (clock brightness, auto brightness, durations, follow-up, faces, ambilight fx brightness, ignore guests) | its state, e.g. `"40"` |
 
 - **Sharing** an item publishes this speaker's value; every speaker takes it (a config key through
-  `applyConfigText`, so a restart key restarts each speaker on trial; an option through its command
+  `applyText`, so a restart key restarts each speaker on trial; an option through its command
   handler). **Unsharing** clears the topic; every speaker keeps the
   value it has.
 - **Defaults stay defaults.** A setting the owner left at the default (the file doesn't set it, or

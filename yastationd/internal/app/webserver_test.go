@@ -193,7 +193,7 @@ func TestWebConfigTrial(t *testing.T) {
 	}
 	// A failing trial (a server that cannot listen) puts the old config back.
 	a.quit = func() {}
-	a.trialFailed("test")
+	a.settings.trialFailed("test")
 	if b, _ := os.ReadFile(a.cfg().File); string(b) != "device_id = t1\n" {
 		t.Fatalf("rolled back: %q", b)
 	}

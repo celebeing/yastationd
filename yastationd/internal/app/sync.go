@@ -36,20 +36,20 @@ type sharedMsg struct {
 
 // syncHost is what the sync needs of the speaker: to apply what another speaker shared.
 type syncHost interface {
-	applyConfigKeys(changes map[string][]string, note, why string) (restart bool, changed []string, err error)
 	commands() map[string]func([]byte)
 	trialMarker() string
 }
 
 type shared struct {
-	host     syncHost
-	cfg      func() *config.Config
-	log      *slog.Logger
-	topics   func() mqtt.Topics
-	states   *stateMirror             // the options' values as published
-	file     func(name string) string // a file under the CFW's root
-	broker   func() publisher         // the broker while connected, else nil
-	subTopic func(filter string, fn func(topic string, payload []byte))
+	host      syncHost
+	applyKeys func(changes map[string][]string, note, why string) (restart bool, changed []string, err error) // settingsFile.applyKeys
+	cfg       func() *config.Config
+	log       *slog.Logger
+	topics    func() mqtt.Topics
+	states    *stateMirror             // the options' values as published
+	file      func(name string) string // a file under the CFW's root
+	broker    func() publisher         // the broker while connected, else nil
+	subTopic  func(filter string, fn func(topic string, payload []byte))
 
 	mu       sync.Mutex
 	items    map[string]sharedMsg // kind + "/" + item
@@ -264,7 +264,7 @@ func (sh *shared) apply(kind, item string, v json.RawMessage) error {
 		if err := json.Unmarshal(normShared(kind, item, v), &vals); err != nil {
 			return err
 		}
-		restart, _, err := sh.host.applyConfigKeys(map[string][]string{item: vals}, "shared by the other speakers", whySync)
+		restart, _, err := sh.applyKeys(map[string][]string{item: vals}, "shared by the other speakers", whySync)
 		if err == nil && restart {
 			m, _ := sh.get(kind, item)
 			sh.notePending(kind+"/"+item, m.At)

@@ -5,11 +5,14 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"os"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/config"
@@ -17,26 +20,50 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/health"
 )
 
+// settingsHost is what a change of the config does on the speaker.
+type settingsHost interface {
+	keysChanged(changed []string) // runtime keys changed: their consumers are told
+	adoptConfig(data []byte)      // the file was edited in place: take it without a trial
+	restart()
+}
+
+// settingsFile is the config file as the daemon changes it: one writer at a time, and a saved
+// config that needs a restart goes on trial (docs/settings.md).
+type settingsFile struct {
+	mu sync.Mutex // serialises writers of the config file
+	// restartPending: a config was saved on trial and the daemon is about to restart
+	restartPending atomic.Bool
+
+	host     settingsHost
+	conf     *atomic.Pointer[config.Config] // the config in force (App.conf)
+	cfg      func() *config.Config
+	log      *slog.Logger
+	health   func() health.State
+	marker   func() string                               // the trial's marker file
+	share    func(next *config.Config, changed []string) // a saved config's shared keys go to the other speakers
+	accepted func()                                      // a trial passed
+}
+
 // Settings (docs/settings.md): the config file stays the one place for settings. Every change —
 // the settings page, the config editor, the sync between speakers — rewrites it and is applied
 // at once when every changed key is a runtime one (config.Keys), else by a restart on trial.
 
-// applyConfigText makes data the config: written to the file (the old one kept as .bak), then
+// applyText makes data the config: written to the file (the old one kept as .bak), then
 // applied live, or by a trial restart when a changed key needs one (restart reports that; the
 // caller's reply goes out before the daemon quits). Changes in comments only are just written.
-func (a *App) applyConfigText(data []byte, why string) (restart bool, changed []string, err error) {
-	a.confMu.Lock()
-	defer a.confMu.Unlock()
-	return a.applyConfigLocked(data, why)
+func (sf *settingsFile) applyText(data []byte, why string) (restart bool, changed []string, err error) {
+	sf.mu.Lock()
+	defer sf.mu.Unlock()
+	return sf.applyLocked(data, why)
 }
 
-// whySync is applyConfigKeys's why for a value taken from the other speakers: it is not a local
+// whySync is applyKeys's why for a value taken from the other speakers: it is not a local
 // change, so it never goes out again.
 const whySync = "sync"
 
-// applyConfigLocked is applyConfigText with confMu held.
-func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed []string, err error) {
-	cur := a.cfg()
+// applyLocked is applyText with the lock held.
+func (sf *settingsFile) applyLocked(data []byte, why string) (restart bool, changed []string, err error) {
+	cur := sf.cfg()
 	if cur.File == "" {
 		return false, nil, errors.New("no config file")
 	}
@@ -54,29 +81,29 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 	}
 	changed = config.Changed(cur, &next)
 	if config.NeedsRestart(changed) {
-		if err := a.saveConfigTrial(old, data); err != nil {
+		if err := sf.saveTrial(old, data); err != nil {
 			return false, nil, err
 		}
-		a.log.Info("config: saved, restarting on trial", "why", why, "keys", changed)
+		sf.log.Info("config: saved, restarting on trial", "why", why, "keys", changed)
 		if why != whySync {
-			a.shared.shareSettings(&next, changed)
+			sf.share(&next, changed)
 		}
 		go func() {
 			time.Sleep(500 * time.Millisecond) // the reply goes out first
-			a.restart()                        // the supervisor starts us again with the new config
+			sf.host.restart()                  // the supervisor starts us again with the new config
 		}()
 		return true, changed, nil
 	}
-	if err := a.writeConfig(old, data); err != nil {
+	if err := sf.write(old, data); err != nil {
 		return false, nil, err
 	}
-	a.conf.Store(&next)
-	a.keysChanged(changed)
+	sf.conf.Store(&next)
+	sf.host.keysChanged(changed)
 	if len(changed) > 0 {
-		a.log.Info("config: applied live", "why", why, "keys", changed)
+		sf.log.Info("config: applied live", "why", why, "keys", changed)
 	}
 	if why != whySync {
-		a.shared.shareSettings(&next, changed)
+		sf.share(&next, changed)
 	}
 	return false, changed, nil
 }
@@ -101,18 +128,18 @@ func (a *App) keysChanged(changed []string) {
 	}
 }
 
-// applyConfigKeys sets keys in the config file (an empty list removes a key) with a note, and
-// applies the result as applyConfigText does. The read is under confMu: two edits at once must each
+// applyKeys sets keys in the config file (an empty list removes a key) with a note, and
+// applies the result as applyText does. The read is under the lock: two edits at once must each
 // see the other's result, or the second puts the first's key back, and that reads as a local change
 // (two shared keys arriving together made every speaker send old values back, without end).
-func (a *App) applyConfigKeys(changes map[string][]string, note, why string) (restart bool, changed []string, err error) {
-	a.confMu.Lock()
-	defer a.confMu.Unlock()
-	old, err := os.ReadFile(a.cfg().File)
+func (sf *settingsFile) applyKeys(changes map[string][]string, note, why string) (restart bool, changed []string, err error) {
+	sf.mu.Lock()
+	defer sf.mu.Unlock()
+	old, err := os.ReadFile(sf.cfg().File)
 	if err != nil {
 		return false, nil, err
 	}
-	return a.applyConfigLocked(config.EditNote(old, changes, note), why)
+	return sf.applyLocked(config.EditNote(old, changes, note), why)
 }
 
 // checkConfigEdit parses the new text of the config file. A bad line is refused unless it was
@@ -133,13 +160,13 @@ func checkConfigEdit(old, data []byte) (config.Config, error) {
 	return next, nil
 }
 
-// writeConfig replaces the config file with data, the old text kept as .bak. While a config is on
-// trial the .bak is what a failed trial goes back to (saveConfigTrial wrote it) and stays: a live
+// write replaces the config file with data, the old text kept as .bak. While a config is on
+// trial the .bak is what a failed trial goes back to (saveTrial wrote it) and stays: a live
 // change made in that minute is lost with a rollback, which beats rolling back to the config that
 // failed.
-func (a *App) writeConfig(old, data []byte) error {
-	path := a.cfg().File
-	if _, err := os.Stat(a.trialMarker()); err == nil {
+func (sf *settingsFile) write(old, data []byte) error {
+	path := sf.cfg().File
+	if _, err := os.Stat(sf.marker()); err == nil {
 		old = nil
 	}
 	return writeConfigFile(path, old, data)
@@ -283,9 +310,9 @@ func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 			writeApplied(w, false, nil)
 			return
 		}
-		// read and written under one lock (applyConfigKeys): an edit of the sync's arriving
+		// read and written under one lock (applyKeys): an edit of the sync's arriving
 		// meanwhile must not be undone by this one
-		restart, changed, err := a.applyConfigKeys(changes, "set from the web app", "settings")
+		restart, changed, err := a.settings.applyKeys(changes, "set from the web app", "settings")
 		var cannotRead *fs.PathError
 		if errors.As(err, &cannotRead) { // the config file itself: the speaker's trouble, not the request's
 			writeErr(w, http.StatusInternalServerError, err.Error())
@@ -301,14 +328,14 @@ func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// editConfig changes keys in the config file in place (validated, the old file kept as .bak).
-func (a *App) editConfig(changes map[string][]string, note string) error {
-	a.confMu.Lock()
-	defer a.confMu.Unlock()
-	if a.cfg().File == "" {
+// edit changes keys in the config file in place (validated, the old file kept as .bak).
+func (sf *settingsFile) edit(changes map[string][]string, note string) error {
+	sf.mu.Lock()
+	defer sf.mu.Unlock()
+	if sf.cfg().File == "" {
 		return errors.New("no config file")
 	}
-	old, err := os.ReadFile(a.cfg().File)
+	old, err := os.ReadFile(sf.cfg().File)
 	if err != nil {
 		return err
 	}
@@ -316,10 +343,10 @@ func (a *App) editConfig(changes map[string][]string, note string) error {
 	if _, err := checkConfigEdit(old, data); err != nil {
 		return err
 	}
-	if err := a.writeConfig(old, data); err != nil {
+	if err := sf.write(old, data); err != nil {
 		return err
 	}
-	a.adoptConfig(data)
+	sf.host.adoptConfig(data)
 	return nil
 }
 
@@ -359,7 +386,7 @@ func (a *App) apiConfig(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, "bad request")
 			return
 		}
-		restart, changed, err := a.applyConfigText([]byte(in.Text), "config editor")
+		restart, changed, err := a.settings.applyText([]byte(in.Text), "config editor")
 		if err != nil {
 			writeErr(w, http.StatusUnprocessableEntity, err.Error())
 			return
@@ -370,36 +397,36 @@ func (a *App) apiConfig(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *App) saveConfigTrial(old, data []byte) error {
+func (sf *settingsFile) saveTrial(old, data []byte) error {
 	// A trial already under way — a restart pending (several shared keys arriving at once), or the
 	// minute after it (a second restart key saved while the first is judged): the .bak and the
 	// marker keep the config and the health from before the first change, so a rollback goes all
 	// the way.
-	if _, err := os.Stat(a.trialMarker()); err == nil {
-		a.restartPending.Store(true)
-		return fsutil.WriteAtomic(a.cfg().File, data, 0o600)
+	if _, err := os.Stat(sf.marker()); err == nil {
+		sf.restartPending.Store(true)
+		return fsutil.WriteAtomic(sf.cfg().File, data, 0o600)
 	}
-	if err := fsutil.WriteAtomic(a.cfg().File+".bak", old, 0o600); err != nil {
+	if err := fsutil.WriteAtomic(sf.cfg().File+".bak", old, 0o600); err != nil {
 		return err
 	}
 	// The marker holds the health before the save: the new config must do at least as well.
-	if err := fsutil.WriteAtomic(a.trialMarker(), []byte(strconv.Itoa(int(a.hmon.State()))), 0o644); err != nil {
+	if err := fsutil.WriteAtomic(sf.marker(), []byte(strconv.Itoa(int(sf.health()))), 0o644); err != nil {
 		return err
 	}
-	a.restartPending.Store(true)
-	if err := fsutil.WriteAtomic(a.cfg().File, data, 0o600); err != nil {
+	sf.restartPending.Store(true)
+	if err := fsutil.WriteAtomic(sf.cfg().File, data, 0o600); err != nil {
 		// nothing changed: no trial to judge at the next start, no restart pending
-		os.Remove(a.trialMarker())
-		a.restartPending.Store(false)
+		os.Remove(sf.marker())
+		sf.restartPending.Store(false)
 		return err
 	}
 	return nil
 }
 
-// configTrialLoop judges a config on trial after configTrial: accepted when the speaker is at least
+// trialLoop judges a config on trial after configTrial: accepted when the speaker is at least
 // as healthy (broker, HA's pipeline) as before the save, else rolled back.
-func (a *App) configTrialLoop(stop <-chan struct{}) {
-	b, err := os.ReadFile(a.trialMarker())
+func (sf *settingsFile) trialLoop(stop <-chan struct{}) {
+	b, err := os.ReadFile(sf.marker())
 	if err != nil {
 		return
 	}
@@ -407,43 +434,43 @@ func (a *App) configTrialLoop(stop <-chan struct{}) {
 	if err != nil {
 		before = int(health.OfflineNoLAN) // no record: anything goes
 	}
-	a.log.Info("config: on trial", "for", configTrial, "health_before", health.State(before).String())
+	sf.log.Info("config: on trial", "for", configTrial, "health_before", health.State(before).String())
 	select {
 	case <-stop:
 		return
 	case <-time.After(configTrial):
 	}
-	if now := a.hmon.State(); int(now) > before {
-		a.trialFailed("health " + now.String() + ", was " + health.State(before).String())
+	if now := sf.health(); int(now) > before {
+		sf.trialFailed("health " + now.String() + ", was " + health.State(before).String())
 		return
 	}
 	// Under the config's lock: a save that found the trial under way keeps this trial's backup
-	// and marker (saveConfigTrial), so the marker must not go between its look and its write.
-	a.confMu.Lock()
-	if a.restartPending.Load() {
+	// and marker (saveTrial), so the marker must not go between its look and its write.
+	sf.mu.Lock()
+	if sf.restartPending.Load() {
 		// a restart key was saved into this trial a moment ago: the daemon restarts with it, and
 		// the marker stays for the next start to judge both
-		a.confMu.Unlock()
+		sf.mu.Unlock()
 		return
 	}
-	os.Remove(a.trialMarker())
-	a.confMu.Unlock()
-	a.shared.accepted()
-	a.log.Info("config: accepted")
+	os.Remove(sf.marker())
+	sf.mu.Unlock()
+	sf.accepted()
+	sf.log.Info("config: accepted")
 }
 
 // trialFailed rolls a config on trial back (no-op when none is): the .bak goes back, the marker
 // goes, the daemon restarts.
-func (a *App) trialFailed(why string) {
-	a.confMu.Lock() // no save in between: the rollback and a save write the same file
-	defer a.confMu.Unlock()
-	if _, err := os.Stat(a.trialMarker()); err != nil {
+func (sf *settingsFile) trialFailed(why string) {
+	sf.mu.Lock() // no save in between: the rollback and a save write the same file
+	defer sf.mu.Unlock()
+	if _, err := os.Stat(sf.marker()); err != nil {
 		return
 	}
-	a.log.Error("config: the config on trial fails, rolling back", "why", why)
-	if old, err := os.ReadFile(a.cfg().File + ".bak"); err == nil {
-		fsutil.WriteAtomic(a.cfg().File, old, 0o600)
+	sf.log.Error("config: the config on trial fails, rolling back", "why", why)
+	if old, err := os.ReadFile(sf.cfg().File + ".bak"); err == nil {
+		fsutil.WriteAtomic(sf.cfg().File, old, 0o600)
 	}
-	os.Remove(a.trialMarker())
-	a.restart()
+	os.Remove(sf.marker())
+	sf.host.restart()
 }

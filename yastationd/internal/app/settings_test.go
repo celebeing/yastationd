@@ -16,7 +16,7 @@ func TestApplyConfigText(t *testing.T) {
 	file := a.cfg().File
 
 	// A comment only: written, nothing to apply, no restart.
-	restart, changed, err := a.applyConfigText([]byte("# hello\ndevice_id = t1\n"), "test")
+	restart, changed, err := a.settings.applyText([]byte("# hello\ndevice_id = t1\n"), "test")
 	if err != nil || restart || len(changed) != 0 {
 		t.Fatalf("comment: %v %v %v", restart, changed, err)
 	}
@@ -25,21 +25,21 @@ func TestApplyConfigText(t *testing.T) {
 	}
 	// The same text: nothing at all.
 	os.Remove(file + ".bak")
-	if _, _, err := a.applyConfigText([]byte("# hello\ndevice_id = t1\n"), "test"); err != nil {
+	if _, _, err := a.settings.applyText([]byte("# hello\ndevice_id = t1\n"), "test"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(file + ".bak"); err == nil {
 		t.Fatal("rewritten without a change")
 	}
 	// Invalid: refused, the file and the config in force untouched.
-	if _, _, err := a.applyConfigText([]byte("volume_step = 9\n"), "test"); err == nil || a.cfg().VolumeStep != 1 {
+	if _, _, err := a.settings.applyText([]byte("volume_step = 9\n"), "test"); err == nil || a.cfg().VolumeStep != 1 {
 		t.Fatal("invalid accepted")
 	}
-	if _, _, err := a.applyConfigText([]byte("no_such_key = 1\n"), "test"); err == nil {
+	if _, _, err := a.settings.applyText([]byte("no_such_key = 1\n"), "test"); err == nil {
 		t.Fatal("unknown key accepted")
 	}
 	// Runtime keys only: live, with a .bak, the File kept.
-	restart, changed, _ = a.applyConfigText([]byte("device_id = t1\nvolume_step = 2\nmusic_duck_db = -10\n"), "test")
+	restart, changed, _ = a.settings.applyText([]byte("device_id = t1\nvolume_step = 2\nmusic_duck_db = -10\n"), "test")
 	if restart || strings.Join(changed, ",") != "volume_step,music_duck_db" || a.cfg().VolumeStep != 2 || a.cfg().MusicDuckDB != -10 {
 		t.Fatalf("runtime: %v %v", restart, changed)
 	}
@@ -50,7 +50,7 @@ func TestApplyConfigText(t *testing.T) {
 		t.Fatalf("bak: %q", b)
 	}
 	// Runtime and restart keys together: one restart, nothing applied live meanwhile.
-	restart, changed, _ = a.applyConfigText([]byte("device_id = t1\nvolume_step = 3\nwake_enabled = false\n"), "test")
+	restart, changed, _ = a.settings.applyText([]byte("device_id = t1\nvolume_step = 3\nwake_enabled = false\n"), "test")
 	if !restart || a.cfg().VolumeStep != 2 || len(changed) != 3 {
 		t.Fatalf("mixed: %v %v step %d", restart, changed, a.cfg().VolumeStep)
 	}
@@ -60,7 +60,7 @@ func TestApplyConfigText(t *testing.T) {
 	// A hardware override written with the default's value still counts as a change (Has).
 	a.adoptConfig([]byte("device_id = t1\n"))
 	os.WriteFile(file, []byte("device_id = t1\n"), 0o600)
-	if restart, _, _ := a.applyConfigText([]byte("device_id = t1\nmic_channel = 0\n"), "test"); !restart {
+	if restart, _, _ := a.settings.applyText([]byte("device_id = t1\nmic_channel = 0\n"), "test"); !restart {
 		t.Fatal("an override set to 0 must restart")
 	}
 }
@@ -72,10 +72,10 @@ func TestOldBadLineTolerated(t *testing.T) {
 	text := []byte("device_id = t1\ntz = Mars/Base\n")
 	os.WriteFile(a.cfg().File, text, 0o600)
 	a.adoptConfig(text)
-	if restart, _, err := a.applyConfigText([]byte("device_id = t1\ntz = Mars/Base\nvolume_step = 2\n"), "test"); err != nil || restart || a.cfg().VolumeStep != 2 {
+	if restart, _, err := a.settings.applyText([]byte("device_id = t1\ntz = Mars/Base\nvolume_step = 2\n"), "test"); err != nil || restart || a.cfg().VolumeStep != 2 {
 		t.Fatalf("blocked by the old line: %v %v", restart, err)
 	}
-	if _, _, err := a.applyConfigText([]byte("device_id = t1\ntz = Mars/Base\nvolume_step = 2\nvolume_max = 1\n"), "test"); err == nil {
+	if _, _, err := a.settings.applyText([]byte("device_id = t1\ntz = Mars/Base\nvolume_step = 2\nvolume_max = 1\n"), "test"); err == nil {
 		t.Fatal("a new bad line went through")
 	}
 }
@@ -207,14 +207,14 @@ func TestLiveEditDuringTrialKeepsTheRollback(t *testing.T) {
 	// the daemon restarted with the new config; a runtime key changes during the trial
 	text, _ := os.ReadFile(a.cfg().File)
 	a.adoptConfig(text)
-	a.restartPending.Store(false)
+	a.settings.restartPending.Store(false)
 	if setKey(t, a, "marquee_speed", "3") {
 		t.Fatal("marquee_speed asked for a restart")
 	}
-	if err := a.editConfig(map[string][]string{"web_user": {"someone"}}, "test"); err != nil {
+	if err := a.settings.edit(map[string][]string{"web_user": {"someone"}}, "test"); err != nil {
 		t.Fatal(err)
 	}
-	a.trialFailed("test")
+	a.settings.trialFailed("test")
 	got, _ := os.ReadFile(a.cfg().File)
 	if string(got) != string(before) {
 		t.Fatalf("rolled back to:\n%s\nwant the config from before the trial:\n%s", got, before)

@@ -298,7 +298,7 @@ func (a *App) apiPassword(w http.ResponseWriter, r *http.Request) {
 		user = in.User
 	}
 	hash := web.HashPassword(in.Password)
-	if err := a.editConfig(map[string][]string{"web_user": {user}, "web_password": {hash}}, "set from the web UI"); err != nil {
+	if err := a.settings.edit(map[string][]string{"web_user": {user}, "web_password": {hash}}, "set from the web UI"); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}

@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -44,18 +43,16 @@ const (
 
 type App struct {
 	// conf: the config in force. Keys marked runtime in the registry (config.Keys) change while
-	// the daemon runs (applyConfigText), so read it through cfg() at the point of use.
+	// the daemon runs (settingsFile.applyText), so read it through cfg() at the point of use.
 	conf      atomic.Pointer[config.Config]
-	weather   weatherState // the weather for the clock_weather display mode (weather.go)
-	confMu    sync.Mutex   // serialises writers of the config file
-	shared    shared       // the items shared with the other speakers (sync.go)
-	forgetBus retainedBus  // tests: the broker for forgetting a speaker (forget.go); nil = a.mqtt
-	// restartPending: a config was saved on trial and the daemon is about to restart
-	restartPending atomic.Bool
-	prof           board.Profile // this station's hardware
-	log            *slog.Logger
-	loc            *time.Location
-	start          time.Time
+	weather   weatherState  // the weather for the clock_weather display mode (weather.go)
+	settings  settingsFile  // the config file: its writers, the trial of a saved config (settings.go)
+	shared    shared        // the items shared with the other speakers (sync.go)
+	forgetBus retainedBus   // tests: the broker for forgetting a speaker (forget.go); nil = a.mqtt
+	prof      board.Profile // this station's hardware
+	log       *slog.Logger
+	loc       *time.Location
+	start     time.Time
 
 	ring       *hw.Ring
 	outer      *hw.Ring // the outer ring (pickle's big one); nil on boards without
@@ -221,7 +218,7 @@ func (a *App) Run(ctx context.Context) error {
 	if a.cfg().HTTPAddr != "" {
 		if err := a.startWeb(ctx); err != nil {
 			a.log.Warn("web: cannot listen", "addr", a.cfg().HTTPAddr, "err", err)
-			a.trialFailed("the web server cannot listen on " + a.cfg().HTTPAddr)
+			a.settings.trialFailed("the web server cannot listen on " + a.cfg().HTTPAddr)
 		}
 	}
 
@@ -264,7 +261,7 @@ func (a *App) Run(ctx context.Context) error {
 		go a.ship.Run(stop)
 	}
 	go a.netWatchLoop(stop)
-	go a.configTrialLoop(stop)
+	go a.settings.trialLoop(stop)
 	if a.micLevelsNeeded() {
 		p := a.prof.Mic
 		a.room = newRoomSound(p.Rate, p.Channels, p.Voice, func() bool { return a.speaking() || a.micMuted() })
@@ -293,7 +290,7 @@ func (a *App) Run(ctx context.Context) error {
 		go func() {
 			if err := wy.Serve(":" + strconv.Itoa(a.cfg().WyomingPort)); err != nil && ctx.Err() == nil {
 				a.log.Error("wyoming server", "err", err)
-				a.trialFailed("the Wyoming server cannot listen")
+				a.settings.trialFailed("the Wyoming server cannot listen")
 			}
 		}()
 	}

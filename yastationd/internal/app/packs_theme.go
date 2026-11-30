@@ -88,7 +88,7 @@ func (a *App) setThemes(ids []string, here bool) error {
 	if !here && slices.Equal(ids, []string{customPack}) {
 		ids = nil // the default: custom alone
 	}
-	_, _, err := a.applyConfigKeys(map[string][]string{key: ids}, "set from the Packs page", "packs")
+	_, _, err := a.settings.applyKeys(map[string][]string{key: ids}, "set from the Packs page", "packs")
 	a.refreshPackAnims()
 	return err
 }

@@ -442,13 +442,13 @@ func TestThemeSettingRepointsAnimations(t *testing.T) {
 	if slices.Contains(lib.Names(), "happy") {
 		t.Fatal("the pack's animation is known before the pack is worn")
 	}
-	if _, _, err := a.applyConfigKeys(map[string][]string{"theme": {"neco"}}, "test", "settings"); err != nil {
+	if _, _, err := a.settings.applyKeys(map[string][]string{"theme": {"neco"}}, "test", "settings"); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(lib.Names(), "happy") {
 		t.Fatalf("theme = neco set as a setting: the pack's animations are not in use (%v)", lib.Names())
 	}
-	if _, _, err := a.applyConfigKeys(map[string][]string{"theme": nil}, "test", "settings"); err != nil {
+	if _, _, err := a.settings.applyKeys(map[string][]string{"theme": nil}, "test", "settings"); err != nil {
 		t.Fatal(err)
 	}
 	if slices.Contains(lib.Names(), "happy") {

@@ -21,9 +21,9 @@ Review of 2026-10-28 (whole repo).
   peers arrive. Publish the options once the retained peer list is in, or keep the saved target
   in them meanwhile. S.
 - **Config edits can be lost (race)** — `internal/app/settings.go` `apiSettings` /
-  `applyConfigKeys` (sync, assets), `lightcal.go` `saveLuxCalibration`. Each reads the config
-  file outside `confMu`; `applyConfigText` takes the lock only to write. A web save and a sync
-  message at once can drop one change. Fix: `applyConfigText` (or a variant) takes
+  `applyKeys` (sync, assets), `lightcal.go` `saveLuxCalibration`. Each reads the config
+  file outside the settings lock; `applyText` takes the lock only to write. A web save and a sync
+  message at once can drop one change. Fix: `applyText` (or a variant) takes
   `edit func(old []byte) []byte` and runs it under the lock. S–M, low risk.
 - **`egress.sh lock` reports success on failure** — `yastationd/init.d/egress.sh:117`: prints
   "EGRESS LOCKED" even when `build`/`hook` failed; an unknown argument exits 0. Fix:

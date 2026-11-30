@@ -173,8 +173,8 @@ func mergeLightPoint(old []luxcal.Point, p luxcal.Point) []luxcal.Point {
 // saveLuxCalibration applies pts live and writes them into the config file as lux_calibration
 // (nil removes the key). No restart: the light loop reads the calibration on every reading.
 func (a *App) saveLuxCalibration(pts []luxcal.Point) error {
-	a.confMu.Lock()
-	defer a.confMu.Unlock()
+	a.settings.mu.Lock()
+	defer a.settings.mu.Unlock()
 	old, err := os.ReadFile(a.cfg().File)
 	if err != nil {
 		return err

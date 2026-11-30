@@ -95,7 +95,7 @@ func speaker(t *testing.T, id string) *App {
 func setKey(t *testing.T, a *App, key, val string) (restart bool) {
 	t.Helper()
 	old, _ := os.ReadFile(a.cfg().File)
-	restart, _, err := a.applyConfigText(configEdit(old, key, val), "test")
+	restart, _, err := a.settings.applyText(configEdit(old, key, val), "test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +255,7 @@ func TestSyncNewSpeakerTakesAll(t *testing.T) {
 	// After its restart the same retained values change nothing.
 	text, _ = os.ReadFile(s2.cfg().File)
 	s2.adoptConfig(text)
-	s2.restartPending.Store(false)
+	s2.settings.restartPending.Store(false)
 	os.Remove(s2.trialMarker())
 	os.Remove(s2.cfg().File + ".bak")
 	b.attach(s2)
@@ -367,10 +367,10 @@ func TestSyncFailedTrialNotRetaken(t *testing.T) {
 		t.Fatal("s2 should be on trial")
 	}
 	// s2's trial fails: the old config comes back, the daemon restarts.
-	s2.trialFailed("test")
+	s2.settings.trialFailed("test")
 	text, _ := os.ReadFile(s2.cfg().File)
 	s2.adoptConfig(text)
-	s2.restartPending.Store(false)
+	s2.settings.restartPending.Store(false)
 	s2.shared.loadRejected()
 	os.Remove(s2.cfg().File + ".bak")
 	b.attach(s2) // reconnects: the same retained value
@@ -422,7 +422,7 @@ func TestSyncDefaultsStayDefaults(t *testing.T) {
 		t.Fatalf("override not taken: %d", s2.cfg().VolumeStep)
 	}
 	old, _ := os.ReadFile(s1.cfg().File)
-	if _, _, err := s1.applyConfigText([]byte(strings.ReplaceAll(string(old), "volume_step = 3\n", "")), "test"); err != nil {
+	if _, _, err := s1.settings.applyText([]byte(strings.ReplaceAll(string(old), "volume_step = 3\n", "")), "test"); err != nil {
 		t.Fatal(err)
 	}
 	b.flush()

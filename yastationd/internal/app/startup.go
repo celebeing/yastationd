@@ -14,6 +14,7 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/frametap"
+	"github.com/celebeing/yastationd/yastationd/internal/health"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/mqtt"
 	"github.com/celebeing/yastationd/yastationd/internal/timesync"
@@ -234,6 +235,10 @@ func (a *App) wire() {
 		return a.mqtt
 	}
 	a.shared.subTopic = func(filter string, fn func(string, []byte)) { a.mqtt.SubscribeTopic(filter, fn) }
+	a.settings.host, a.settings.conf, a.settings.cfg, a.settings.log = a, &a.conf, a.cfg, a.log
+	a.settings.health = func() health.State { return a.hmon.State() }
+	a.settings.marker, a.settings.share, a.settings.accepted = a.trialMarker, a.shared.shareSettings, a.shared.accepted
+	a.shared.applyKeys = a.settings.applyKeys
 	a.alerts.host, a.alerts.cfg, a.alerts.log = a, a.cfg, a.log
 	a.music.speaker, a.music.log = a, a.log
 	a.alerts.store = func() *stateStore { return a.store }

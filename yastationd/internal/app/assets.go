@@ -286,7 +286,7 @@ func (a *App) useVideo(name string) error {
 	}
 	root := a.cfg().SysRoot // the config holds paths on the speaker, not under a test's sysroot
 	ch := map[string][]string{"video_frames": {strings.TrimPrefix(frames, root)}, "video_audio": {strings.TrimPrefix(audio, root)}}
-	_, _, err := a.applyConfigKeys(ch, "set from the Assets page", "assets")
+	_, _, err := a.settings.applyKeys(ch, "set from the Assets page", "assets")
 	return err
 }
 
@@ -298,7 +298,7 @@ func (a *App) deleteVideo(name string) error {
 	if a.isCurrentVideo(frames) {
 		a.yieldVideo("its video deleted")
 		ch := map[string][]string{"video_frames": nil, "video_audio": nil} // back to the defaults
-		if _, _, err := a.applyConfigKeys(ch, "set from the Assets page", "assets"); err != nil {
+		if _, _, err := a.settings.applyKeys(ch, "set from the Assets page", "assets"); err != nil {
 			return err
 		}
 	}

@@ -17,8 +17,8 @@ import (
 // where the guide says (a type of its own, a package of its own), not to raise the number. When a
 // number is lowered by a clean-up, lower the budget with it.
 const (
-	budgetAppFields  = 67  // fields of the App struct
-	budgetAppMethods = 383 // methods with an App receiver, in non-test files
+	budgetAppFields  = 66  // fields of the App struct
+	budgetAppMethods = 375 // methods with an App receiver, in non-test files
 	budgetFileLines  = 750 // the longest non-test file
 	budgetFuncLines  = 185 // the longest function
 )
