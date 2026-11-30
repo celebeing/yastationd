@@ -233,29 +233,18 @@ func (c Clip) Play(loop, hold bool, brightness func() int) RenderFunc[FrontFrame
 // Brightness scales every level, so a clip follows the clock's auto-brightness.
 func playClip(c Clip, loop, hold bool, brightness func() int) RenderFunc[MatrixFrame] {
 	c = c.normalized()
-	total := c.Duration()
+	durs := make([]time.Duration, len(c.Frames))
+	for i, f := range c.Frames {
+		durs[i] = f.Dur
+	}
+	tl := newTimeline(durs, 0)
 	var start time.Time
 	return func(now time.Time, _ MatrixFrame) (MatrixFrame, bool) {
 		if start.IsZero() {
 			start = now
 		}
-		el := now.Sub(start)
-		if total <= 0 {
-			return c.Frames[0].matrixFrame(brightness()), !loop && !hold
-		}
-		if el >= total {
-			if !loop {
-				return c.Frames[len(c.Frames)-1].matrixFrame(brightness()), !hold
-			}
-			el %= total
-		}
-		for _, f := range c.Frames {
-			if el < f.Dur {
-				return f.matrixFrame(brightness()), false
-			}
-			el -= f.Dur
-		}
-		return c.Frames[len(c.Frames)-1].matrixFrame(brightness()), false
+		i, done := tl.at(now.Sub(start), loop, hold)
+		return c.Frames[i].matrixFrame(brightness()), done
 	}
 }
 

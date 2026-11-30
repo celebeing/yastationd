@@ -148,30 +148,18 @@ func sumDur(fs []PixelFrame) time.Duration {
 // Play renders the clip; brightness scales every pixel, so it follows the display brightness.
 func (c PixelClip) Play(loop, hold bool, brightness func() int) RenderFunc[FrontFrame] {
 	loop = loop && !hold
-	intro := sumDur(c.Frames[:c.LoopFrom])
-	body := sumDur(c.Frames[c.LoopFrom:])
-	total := intro + body
+	durs := make([]time.Duration, len(c.Frames))
+	for i, f := range c.Frames {
+		durs[i] = f.Dur
+	}
+	tl := newTimeline(durs, c.LoopFrom)
 	var start time.Time
 	return func(now time.Time, _ FrontFrame) (FrontFrame, bool) {
 		if start.IsZero() {
 			start = now
 		}
-		el := now.Sub(start)
-		switch {
-		case total <= 0:
-			return c.frame(0, brightness()), !loop && !hold
-		case el >= total && loop && body > 0:
-			el = intro + (el-intro)%body
-		case el >= total:
-			return c.frame(len(c.Frames)-1, brightness()), !hold
-		}
-		for i, f := range c.Frames {
-			if el < f.Dur {
-				return c.frame(i, brightness()), false
-			}
-			el -= f.Dur
-		}
-		return c.frame(len(c.Frames)-1, brightness()), false
+		i, done := tl.at(now.Sub(start), loop, hold)
+		return c.frame(i, brightness()), done
 	}
 }
 
