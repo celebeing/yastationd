@@ -104,7 +104,7 @@ Build pages from these; a new look for something the app already has is a bug. T
 | A setting or an HA option, anywhere | `SettingRows` (`settings.tsx`): the row with its control, share switch and paragraph; `Control` for a bare entity | a control of your own for the same value |
 | Share a value with every speaker | `ShareSwitch` (`settings.tsx`, a pressed-state button "Only here" / "All speakers") | |
 | A button | plain `button` (secondary), `.primary` (the one main action of a card), `.ghost` (row actions, quiet), `.danger` (destructive), `.icon` (a glyph-only button, with an `aria-label`) | coloured or bordered one-offs |
-| Confirm a destructive action | ask in place: "Really …? Yes / No" (`.confirm`; the People tab's `Confirm`) | `confirm()`, which the app never uses |
+| Confirm a destructive action | ask in place: "Really …? Yes / No" (`.confirm`; `Confirm` in `web/src/ui.tsx`) | `confirm()`, which the app never uses |
 | A status or a count next to a name | `.badge` (status), `.tag` (a small label such as "household", "restart", "changed"), `.chip` (a verdict or a value with a tone) | |
 | A list of items with actions | `.assetlist` rows with the actions in `.actions` on the right | a table with buttons in cells |
 | A row of controls | `.row` (wraps; `.tight` for less gap, `.grow` for the element that takes the room) | |

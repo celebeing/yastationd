@@ -11,7 +11,8 @@ import { Control, name } from './controls'
 import { ConfigPage } from './settings'
 import { VideosTab } from './assets'
 import { PacksTab, SoundsTab } from './packs'
-import { Confirm, VoicesTab } from './voices'
+import { Confirm } from './ui'
+import { VoicesTab } from './voices'
 import { errText } from './util'
 
 // The app (docs/web-ui.md): the speakers on the LAN, and per speaker its sensors, runtime
