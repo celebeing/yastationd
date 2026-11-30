@@ -86,7 +86,7 @@ func (r *regressApp) ringIs(t *testing.T, slot string, prio int, want display.Re
 		}
 		exp, _ := want(at, display.Blank(ringPx))
 		for i := range got {
-			if d := absDiff(got[i], exp[i]); d > 8 {
+			if d := absDiff(got[i], exp[i]); d > 16 { // a few ms between the trigger and the copy built here, on a fast pulse
 				t.Fatalf("ring at %d ms, px %d: %v, want %v", ms, i, got[i], exp[i])
 			}
 		}

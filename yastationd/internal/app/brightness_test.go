@@ -86,7 +86,7 @@ func TestAutoBrightnessRange(t *testing.T) {
 	a := &App{luxPath: "x", store: newStateStore("", defaultState(128, 128, 200, true))}
 	a.prof.Matrix.MinBrightness = 4
 	at := func(curveLevel float64) float64 {
-		a.autoBright.Store(math.Float64bits(curveLevel))
+		a.autoBright.Store(curveLevel)
 		return a.brightnessTarget()
 	}
 	if got := at(4); got != 4 {

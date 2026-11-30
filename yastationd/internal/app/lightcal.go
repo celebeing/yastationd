@@ -46,7 +46,7 @@ type lightCalView struct {
 
 func (a *App) lightCalView() lightCalView {
 	v := lightCalView{Source: "none",
-		Reading: math.Float64frombits(a.luxReading.Load()), Lux: math.Float64frombits(a.luxSmooth.Load())}
+		Reading: a.luxReading.Load(), Lux: a.luxSmooth.Load()}
 	switch {
 	case a.unitLuxCalibration() != nil:
 		v.Source, v.Calibration = "unit", luxcal.String(a.unitLuxCalibration())

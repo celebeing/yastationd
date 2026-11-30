@@ -516,3 +516,35 @@ func (a *App) cmdFollowUp(payload []byte) {
 	}
 	a.log.Warn("unknown follow_up mode", "mode", mode)
 }
+
+func ringStateJSON(s persistState) string {
+	m := map[string]any{"state": "OFF"}
+	if s.RingOn {
+		m["state"] = "ON"
+	}
+	m["brightness"] = s.RingBright
+	m["color"] = map[string]int{"r": int(s.RingRGB.R), "g": int(s.RingRGB.G), "b": int(s.RingRGB.B)}
+	m["color_mode"] = "rgb"
+	m["effect"] = "none"
+	if s.RingEffect != "" {
+		m["effect"] = s.RingEffect
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+func ambilightStateJSON(s persistState) string {
+	m := map[string]any{"state": "OFF"}
+	if s.AmbilightOn {
+		m["state"] = "ON"
+	}
+	m["brightness"] = s.AmbilightBright
+	m["color_mode"] = s.AmbilightMode
+	if s.AmbilightMode == "color_temp" {
+		m["color_temp"] = s.AmbilightKelvin
+	} else {
+		m["color"] = map[string]float64{"h": s.AmbilightHue, "s": s.AmbilightSat}
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
+}

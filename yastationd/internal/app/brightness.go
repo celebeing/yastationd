@@ -47,7 +47,7 @@ func (a *App) brightnessTarget() float64 {
 	lo := float64(a.autoMin())
 	hi := math.Max(float64(s.ClockBright), lo)
 	if s.ClockAuto && a.luxPath != "" {
-		if v := math.Float64frombits(a.autoBright.Load()); v > 0 {
+		if v := a.autoBright.Load(); v > 0 {
 			c := brightnessCurve(*a.cfg(), a.prof)
 			l0 := 0.0
 			if len(c) > 0 {
@@ -87,7 +87,7 @@ func brightnessCurve(cfg config.Config, prof board.Profile) []config.CurvePoint 
 // tick, before drawing.
 func (a *App) stepBrightness(now time.Time) {
 	target := math.Max(a.brightnessTarget(), 1)
-	cur := math.Float64frombits(a.shownBright.Load())
+	cur := a.shownBright.Load()
 	if cur <= 0 || a.brightAt.IsZero() {
 		cur = target
 	} else {
@@ -101,11 +101,11 @@ func (a *App) stepBrightness(now time.Time) {
 		}
 	}
 	a.brightAt = now
-	a.shownBright.Store(math.Float64bits(cur))
+	a.shownBright.Store(cur)
 }
 
 func (a *App) shownLevel() float64 {
-	if v := math.Float64frombits(a.shownBright.Load()); v > 0 {
+	if v := a.shownBright.Load(); v > 0 {
 		return v
 	}
 	return math.Max(a.brightnessTarget(), 1)
@@ -173,14 +173,14 @@ func (a *App) luxLoop(stop <-chan struct{}) {
 		if reading <= luxMinReading*1.0001 {
 			reading = 0
 		}
-		a.luxReading.Store(math.Float64bits(reading))
+		a.luxReading.Store(reading)
 		lux := luxcal.Lux(a.luxCalibration(), reading) // read each time: the web app may set it
-		a.luxSmooth.Store(math.Float64bits(lux))
+		a.luxSmooth.Store(lux)
 		a.luxKnown.Store(true)
 		target := curveLevel(brightnessCurve(*a.cfg(), a.prof), math.Max(lux, 1e-6)) // the curve may change live
-		cur := math.Float64frombits(a.autoBright.Load())
+		cur := a.autoBright.Load()
 		if cur == 0 || moveBrightness(cur, target, a.backlight != nil) {
-			a.autoBright.Store(math.Float64bits(target))
+			a.autoBright.Store(target)
 		}
 	}
 }
@@ -216,7 +216,7 @@ func (a *App) luxAttrs() string {
 		src = "board: " + luxcal.String(a.prof.Lux.Calibration)
 	}
 	b, _ := json.Marshal(map[string]any{
-		"reading":     math.Round(math.Float64frombits(a.luxReading.Load())*10000) / 10000,
+		"reading":     math.Round(a.luxReading.Load()*10000) / 10000,
 		"calibration": src,
 	})
 	return string(b)
