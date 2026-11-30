@@ -358,10 +358,10 @@ func (a *App) icConnected() {
 // icFront shows a reading of the call on the front display (its duration); nil takes it off.
 func (a *App) icFront(r display.RenderFunc[display.FrontFrame]) {
 	if r == nil {
-		a.matrixStack.Remove(slotIntercomTime)
+		a.stage.front.Remove(slotIntercomTime)
 		return
 	}
-	a.matrixStack.Push(slotIntercomTime, prioCallFront, 0, r)
+	a.stage.front.Push(slotIntercomTime, prioCallFront, 0, r)
 }
 
 // icInCallYield: the in-call ring lets an Assist session in the call, or the listening window

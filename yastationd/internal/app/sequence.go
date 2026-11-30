@@ -176,9 +176,9 @@ func (a *App) renewMoment(slot, name string, ttl time.Duration) bool {
 	if r.deadline != nil && ttl > 0 {
 		r.deadline.Reset(ttl)
 		if r.keptRing { // its layer was pushed for the first TTL: it lives on with the show
-			a.ringStack.Keep(slot, ttl)
-			if a.outerStack != nil {
-				a.outerStack.Keep(slot, ttl)
+			a.stage.ring.Keep(slot, ttl)
+			if a.stage.outer != nil {
+				a.stage.outer.Keep(slot, ttl)
 			}
 		}
 	}
@@ -276,18 +276,18 @@ func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
 	stop := run.stop
 	if keepRing {
 		if r := effect(keptRing); r != nil {
-			a.pushRing(slot, p.kept, ttl, keptRing, false, r)
+			a.putRing(slot, p.kept, ttl, keptRing, false, r)
 		}
 		if eff := a.outerEffect(slot, "", keptRing); eff != "" {
 			if r := effect(eff); r != nil {
-				a.pushOuter(slot, p.kept, ttl, eff, r)
+				a.putOuter(slot, p.kept, ttl, eff, r)
 			}
 		}
 	}
 	mine := func() bool { return a.seqs.current(slot, run) } // the slot still runs this show
 	end := func() {
 		a.seqs.finish(slot, run, func() {
-			a.clearSlot(slot)
+			a.stage.clear(slot)
 		})
 	}
 	var deadline <-chan time.Time
@@ -350,34 +350,34 @@ func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keep
 	}
 	if st.Ring != "" {
 		if r := stepEffect(st.Ring, st.Color, st.Period); r != nil {
-			a.pushRing(slot, ringPrio, d, st.Ring, st.Strip == "follow", r)
+			a.putRing(slot, ringPrio, d, st.Ring, st.Strip == "follow", r)
 			ring = true
 		}
 	}
 	outer := false
 	if eff := a.outerEffect(slot, st.Outer, st.Ring); eff != "" {
 		if r := stepEffect(eff, st.Color, st.Period); r != nil {
-			a.pushOuter(slot, ringPrio, d, eff, r)
+			a.putOuter(slot, ringPrio, d, eff, r)
 			outer = true
 		}
 	}
 	if !outer && !(keepRing && st.Outer == "") { // runSteps' ring keeps its outer mirror too
-		a.removeOuter(slot)
+		a.stage.removeOuter(slot)
 	}
 	if n := st.anim(); n != "" && a.frontClips() {
 		if c, ok := a.frontAnim(n); ok {
 			loop := c.Looping() || hold
-			a.matrixStack.Push(slot, prio, d, c.Play(loop, !loop, a.brightness))
+			a.stage.front.Push(slot, prio, d, c.Play(loop, !loop, a.brightness))
 			front = true
 		}
 	}
 	if st.Text != "" && a.front != nil {
-		a.matrixStack.Push(slot, prio, d, a.marqueeOf(st.Text))
+		a.stage.front.Push(slot, prio, d, a.marqueeOf(st.Text))
 		front = true
 	}
 	if !front && st.Else != "" {
 		if r := a.elseFront(st.Else); r != nil {
-			a.matrixStack.Push(slot, prio, d, r)
+			a.stage.front.Push(slot, prio, d, r)
 			front = true
 		}
 	}
@@ -387,12 +387,12 @@ func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keep
 	if st.Phrase != "" {
 		a.playSound(slot, st.Phrase, true)
 	}
-	if !ring {
-		a.ringStack.Remove(slot)
-		a.unfollowRing(slot)
+	if !ring { // (the outer ring's layer was dealt with above)
+		a.stage.ring.Remove(slot)
+		a.stage.unfollowRing(slot)
 	}
 	if !front {
-		a.matrixStack.Remove(slot)
+		a.stage.front.Remove(slot)
 	}
 }
 

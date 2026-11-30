@@ -105,17 +105,17 @@ func TestRingBaseIsTheLight(t *testing.T) {
 			t.Fatalf("solid light, px %d: %v, want %v", i, p, want)
 		}
 	}
-	if a.follow.r != nil {
+	if a.stage.follow.r != nil {
 		t.Fatal("a plain light: the strip follows the ring")
 	}
 	a.store.update(func(s *persistState) { s.RingEffect = "beacon_blue" })
 	a.ringBase(now)
-	if a.follow.r == nil || a.follow.slot != followBaseSlot {
-		t.Fatalf("beacon as the light's effect: the strip follows slot %q", a.follow.slot)
+	if a.stage.follow.r == nil || a.stage.follow.slot != followBaseSlot {
+		t.Fatalf("beacon as the light's effect: the strip follows slot %q", a.stage.follow.slot)
 	}
 	a.store.update(func(s *persistState) { s.RingEffect = "pulse" })
 	a.ringBase(now)
-	if a.follow.r != nil {
+	if a.stage.follow.r != nil {
 		t.Fatal("back to pulse: the strip still follows")
 	}
 	a.store.update(func(s *persistState) { s.RingOn = false })
@@ -171,11 +171,11 @@ func TestRenewedShowKeepsItsRing(t *testing.T) {
 		t.Fatal("the running show was not renewed")
 	}
 	time.Sleep(400 * time.Millisecond) // past the first TTL
-	a.ringStack.Frame(time.Now())      // expired layers go
-	if top := a.ringStack.Top(); top.Name != slot {
+	a.stage.ring.Frame(time.Now())     // expired layers go
+	if top := a.stage.ring.Top(); top.Name != slot {
 		t.Fatalf("the kept ring went out at the first TTL (ring top %q)", top.Name)
 	}
-	if !a.matrixStack.Has(slot) {
+	if !a.stage.front.Has(slot) {
 		t.Fatal("the renewed show's front went too")
 	}
 	a.endShow(slot)

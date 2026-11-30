@@ -103,13 +103,13 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 	// removes the previous state's clip.
 	if haveClip {
 		// A short clip asked for ttl keeps its last frame.
-		a.matrixStack.Push(slot, prio, ttl, clip.Play(e.loop, !e.loop && ttl > 0, a.brightness))
+		a.stage.front.Push(slot, prio, ttl, clip.Play(e.loop, !e.loop && ttl > 0, a.brightness))
 		shown = true
 	} else {
-		a.matrixStack.Remove(slot)
+		a.stage.front.Remove(slot)
 	}
 	if e.ring == "" && !keepRing { // the slot moves on as a whole: no ring part left from before
-		a.clearRing(slot)
+		a.stage.clearRing(slot)
 	}
 	if e.ring != "" {
 		if r := effect(e.ring); r != nil {
@@ -122,10 +122,10 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 					rttl = clip.Duration()
 				}
 			}
-			a.pushRing(slot, e.ringPrio, rttl, "", false, r)
+			a.putRing(slot, e.ringPrio, rttl, "", false, r)
 			if eff := a.outerEffect(slot, "", e.ring); eff != "" {
 				if o := effect(eff); o != nil {
-					a.pushOuter(slot, e.ringPrio, rttl, "", o)
+					a.putOuter(slot, e.ringPrio, rttl, "", o)
 				}
 			}
 			shown = true
@@ -137,7 +137,7 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 // unexpress clears slot on every surface (and stops a sequence running there).
 func (a *App) unexpress(slot string) {
 	a.cancelSteps(slot)
-	a.clearSlot(slot)
+	a.stage.clear(slot)
 }
 
 // newFront picks the front display's scene catalogue by its kind. Animations are searched in the

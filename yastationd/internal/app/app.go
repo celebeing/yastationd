@@ -48,7 +48,6 @@ type App struct {
 	// the daemon runs (applyConfigText), so read it through cfg() at the point of use.
 	conf      atomic.Pointer[config.Config]
 	weather   weatherState // the weather for the clock_weather display mode (weather.go)
-	follow    stripFollow  // the ring layer the rear strip follows (stripfollow.go)
 	confMu    sync.Mutex   // serialises writers of the config file
 	shared    shared       // the items shared with the other speakers (sync.go)
 	forgetBus retainedBus  // tests: the broker for forgetting a speaker (forget.go); nil = a.mqtt
@@ -100,9 +99,7 @@ type App struct {
 	voiceGates           atomic.Int64               // wake words put through voice ID's gate so far (voiceGate)
 	lastVoice            atomic.Pointer[heardVoice] // the latest voice verdict here (sharedtimers.go)
 
-	ringStack   *display.Stack[display.RingFrame]
-	outerStack  *display.Stack[display.RingFrame] // the outer ring's layers; nil without one
-	matrixStack *display.Stack[display.FrontFrame]
+	stage stage // what shows where: the layers on the ring, the outer ring and the front display (stage.go)
 
 	topics  mqtt.Topics
 	mqtt    *mqtt.Client
@@ -121,7 +118,6 @@ type App struct {
 	blPrev       int                              // the backlight of the frame written last; render goroutine only
 	luxSmooth    atomicFloat                      // smoothed light in lux, published to HA
 	luxKnown     atomic.Bool                      // luxSmooth holds a reading (0 lux in the dark is one)
-	yields       sync.Map                         // slot -> func() bool: its layers see-through (stage.go)
 	packs        atomic.Pointer[map[string]*pack] // the installed asset packs (packs.go)
 	packsSeen    atomic.Value                     // packsStamp of the last load (string)
 	packPreviews sync.Map                         // pack id -> its animation library, for "@<pack>/<name>"

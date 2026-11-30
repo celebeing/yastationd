@@ -62,7 +62,7 @@ func TestPendingReplyTimesOut(t *testing.T) {
 	if !cancelled {
 		t.Fatal("the reply deadline did not cancel the wait")
 	}
-	if !a.matrixStack.Has("voice") { // the sad face
+	if !a.stage.front.Has("voice") { // the sad face
 		t.Fatal("no indication that the wait was given up")
 	}
 }

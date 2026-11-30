@@ -2,19 +2,13 @@ package app
 
 import (
 	"testing"
-	"time"
 
-	"github.com/celebeing/yastationd/yastationd/internal/display"
-	"github.com/celebeing/yastationd/yastationd/internal/testutil"
 	"github.com/celebeing/yastationd/yastationd/internal/wifisetup"
 )
 
 func TestSetupKeyCombo(t *testing.T) {
-	log := testutil.Log()
-	a := &App{log: log,
-		ringStack:   display.NewStack(func(time.Time) display.RingFrame { return nil }),
-		matrixStack: display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} }),
-		setup:       wifisetup.New(wifisetup.Options{Log: log})}
+	a := newTestApp(t)
+	a.setup = wifisetup.New(wifisetup.Options{Log: a.log})
 	a.sat = &satellite{a: a}
 
 	if a.setupKey("voice", true) || a.combo.timer != nil {

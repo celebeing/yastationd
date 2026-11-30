@@ -77,11 +77,11 @@ func TestIntercomVoiceScenario(t *testing.T) {
 	wait(office, intercom.Calling)
 	wait(bedroom, intercom.Ringing)
 	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if bedroom.ringStack.Has("intercom") {
+		if bedroom.stage.ring.Has("intercom") {
 			break
 		}
 	}
-	if !bedroom.ringStack.Has("intercom") {
+	if !bedroom.stage.ring.Has("intercom") {
 		t.Error("no ringing indication")
 	}
 	cmd(bedroom, "выключи свет") // not a call command
@@ -113,7 +113,7 @@ func TestIntercomVoiceScenario(t *testing.T) {
 	bedroom.ic.mu.Lock()
 	running = bedroom.ic.stop != nil
 	bedroom.ic.mu.Unlock()
-	if running || bedroom.ringStack.Has("intercom") {
+	if running || bedroom.stage.ring.Has("intercom") {
 		t.Fatal("call audio or ring left after the hang-up")
 	}
 
@@ -191,7 +191,7 @@ func TestIntercomVoiceScenario(t *testing.T) {
 	if s := bedroom.ic.m.Status(); s.Ended != "hung up by the peer" {
 		t.Fatalf("mute in a call: %q", s.Ended)
 	}
-	if office.ringStack.Has("intercom") {
+	if office.stage.ring.Has("intercom") {
 		t.Error("call indication left after the call")
 	}
 }

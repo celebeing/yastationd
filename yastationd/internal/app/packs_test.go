@@ -399,7 +399,7 @@ func TestOwnPacks(t *testing.T) {
 func TestWebMomentsInPacks(t *testing.T) {
 	a, srv := newWebApp(t)
 	m := packTestApp(t)
-	a.ringStack, a.matrixStack, a.matrix, a.front, a.store = m.ringStack, m.matrixStack, m.matrix, m.front, m.store
+	a.stage.ring, a.stage.front, a.matrix, a.front, a.store = m.stage.ring, m.stage.front, m.matrix, m.front, m.store
 	a.conf.Store(m.cfg())
 	a.prof = m.prof
 	_, out := call(t, "POST", srv.URL+"/api/login", "", `{"user":"admin","password":"yastation"}`)

@@ -125,11 +125,11 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 			Root: cfg.SysRoot, Log: log}
 	}
 
-	a.ringStack = display.NewStack(a.ringBase)
+	a.stage.ring = display.NewStack(a.ringBase)
 	if a.outer != nil {
-		a.outerStack = display.NewStack(func(time.Time) display.RingFrame { return display.Blank(a.outer.Pixels()) })
+		a.stage.outer = display.NewStack(func(time.Time) display.RingFrame { return display.Blank(a.outer.Pixels()) })
 	}
-	a.matrixStack = display.NewStack(a.matrixBase)
+	a.stage.front = display.NewStack(a.matrixBase)
 	a.loadPacks()
 	a.foldOldMoments()
 	return a, nil

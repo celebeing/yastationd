@@ -83,19 +83,17 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 		defer a.luxCalBusy.Store(false)
 		// The speaker's own front display and ring light the sensor a little: dark while measuring.
 		dark := time.Duration(lightCalSamples)*lightCalEvery + time.Second
-		a.matrixStack.Push(slotLightCal, display.PrioSetup, dark, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
+		a.stage.front.Push(slotLightCal, display.PrioSetup, dark, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
 			return display.FrontFrame{}, false
 		})
 		blank := func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
 			return display.Blank(len(below)), false
 		}
-		a.ringStack.Push(slotLightCal, display.PrioSetup, dark, blank)
-		if a.outerStack != nil {
-			a.outerStack.Push(slotLightCal, display.PrioSetup, dark, blank)
-		}
+		a.stage.pushRing(slotLightCal, ringLayer{prio: display.PrioSetup, ttl: dark, plain: true}, blank)
+		a.stage.pushOuter(slotLightCal, ringLayer{prio: display.PrioSetup, ttl: dark, plain: true}, blank)
 		time.Sleep(lightCalEvery) // the lights go out first
 		reading, err := a.measureLight()
-		a.clearSlot(slotLightCal)
+		a.stage.clear(slotLightCal)
 		if err != nil || reading <= 0 {
 			writeErr(w, http.StatusUnprocessableEntity, "the sensor reads nothing: is it covered?")
 			return

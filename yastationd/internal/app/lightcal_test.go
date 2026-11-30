@@ -33,8 +33,8 @@ func TestMergeLightPoint(t *testing.T) {
 func TestWebLightCalibration(t *testing.T) {
 	a, srv := newWebApp(t)
 	lightCalSamples, lightCalEvery = 3, time.Millisecond
-	a.matrixStack = display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} })
-	a.ringStack = display.NewStack(func(time.Time) display.RingFrame { return nil })
+	a.stage.front = display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} })
+	a.stage.ring = display.NewStack(func(time.Time) display.RingFrame { return nil })
 	a.luxPath = filepath.Join(t.TempDir(), "in_intensity_input")
 	os.WriteFile(a.luxPath, []byte("12.5\n"), 0o644)
 	_, out := call(t, "POST", srv.URL+"/api/login", "", `{"user":"admin","password":"yastation"}`)

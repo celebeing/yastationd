@@ -36,39 +36,39 @@ func TestMusicTitleAndClips(t *testing.T) {
 	a := newMusicApp(t)
 	// A new track's metadata before playback starts: the title waits for it.
 	a.onMusicMeta(`{"title":"Song","artist":"Band","duration_ms":200000,"progress_ms":0}`)
-	if a.matrixStack.Has("music_title") {
+	if a.stage.front.Has("music_title") {
 		t.Fatal("title shown before playback started")
 	}
 	a.onMusicPlayback(true)
-	if !a.matrixStack.Has("music_title") {
+	if !a.stage.front.Has("music_title") {
 		t.Fatal("no title when the new track started")
 	}
-	a.matrixStack.Remove("music_title")
+	a.stage.front.Remove("music_title")
 
 	// A track change: the group stops and plays again (Music Assistant restarts its stream):
 	// neither animation.
 	a.onMusicPlayback(false)
 	a.onMusicPlayback(true)
-	if a.matrixStack.Has("music") {
+	if a.stage.front.Has("music") {
 		t.Fatal("a stream restart showed pause or resume")
 	}
 	// A pause is the track's speed going to 0; a resume, back up. No title on resume.
 	a.onMusicMeta(`{"title":"Song","artist":"Band","duration_ms":200000,"progress_ms":60000,"speed":0}`)
-	if !a.matrixStack.Has("music") {
+	if !a.stage.front.Has("music") {
 		t.Fatal("no pause animation")
 	}
-	a.matrixStack.Remove("music")
+	a.stage.front.Remove("music")
 	a.onMusicMeta(`{"title":"Song","artist":"Band","duration_ms":200000,"progress_ms":60000,"speed":0}`)
-	if a.matrixStack.Has("music") {
+	if a.stage.front.Has("music") {
 		t.Fatal("pause shown twice")
 	}
 	a.onMusicMeta(`{"title":"Song","artist":"Band","duration_ms":200000,"progress_ms":61000,"speed":1000}`)
-	if !a.matrixStack.Has("music") || a.matrixStack.Has("music_title") {
-		t.Fatalf("resume: animation %v, title %v", a.matrixStack.Has("music"), a.matrixStack.Has("music_title"))
+	if !a.stage.front.Has("music") || a.stage.front.Has("music_title") {
+		t.Fatalf("resume: animation %v, title %v", a.stage.front.Has("music"), a.stage.front.Has("music_title"))
 	}
 	// The next track while playing: its title.
 	a.onMusicMeta(`{"title":"Other","artist":"Band","duration_ms":180000,"progress_ms":300}`)
-	if !a.matrixStack.Has("music_title") {
+	if !a.stage.front.Has("music_title") {
 		t.Fatal("no title for the next track")
 	}
 }
@@ -77,7 +77,7 @@ func TestMusicTitleNotForTrackAlreadyPlaying(t *testing.T) {
 	a := newMusicApp(t)
 	a.onMusicPlayback(true) // e.g. we restarted while music played
 	a.onMusicMeta(`{"title":"Song","artist":"Band","duration_ms":200000,"progress_ms":95000}`)
-	if a.matrixStack.Has("music_title") {
+	if a.stage.front.Has("music_title") {
 		t.Fatal("title for a track first seen in its middle")
 	}
 }
@@ -88,7 +88,7 @@ func TestMusicDisplayOff(t *testing.T) {
 	a.onMusicMeta(`{"title":"Song","duration_ms":200000,"progress_ms":0,"speed":1000}`)
 	a.onMusicPlayback(true)
 	a.onMusicMeta(`{"title":"Song","duration_ms":200000,"progress_ms":0,"speed":0}`)
-	if a.matrixStack.Has("music_title") || a.matrixStack.Has("music") {
+	if a.stage.front.Has("music_title") || a.stage.front.Has("music") {
 		t.Fatal("music on the display with music_title and music_clips off")
 	}
 }
@@ -122,8 +122,8 @@ func TestMusicTitleOverPause(t *testing.T) {
 	a.onMusicPlayback(true)
 	a.onMusicMeta(`{"title":"Song","artist":"Band","duration_ms":200000,"progress_ms":0,"speed":1000}`)
 	a.onMusicMeta(`{"title":"Song","artist":"Band","duration_ms":200000,"progress_ms":1500,"speed":0}`)
-	a.matrixStack.Frame(time.Now())
-	if top := a.matrixStack.Top(); top.Name != "music_title" {
+	a.stage.front.Frame(time.Now())
+	if top := a.stage.front.Top(); top.Name != "music_title" {
 		t.Fatalf("on top: %q, want the title", top.Name)
 	}
 }

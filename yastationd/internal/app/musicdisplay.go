@@ -179,7 +179,7 @@ func (a *App) showMusicTitle(s string) {
 		return
 	}
 	ttl := min(max(a.front.MarqueeTime(s, a.marqueeStep()), musicTitleMin), musicTitleMax)
-	a.matrixStack.Push(slotMusicTitle, display.PrioMusicTitle, ttl, a.marqueeOf(s))
+	a.stage.front.Push(slotMusicTitle, display.PrioMusicTitle, ttl, a.marqueeOf(s))
 }
 
 func (a *App) musicMoment(name string) {

@@ -287,9 +287,9 @@ func (a *App) fireAs(name string, silent bool) (shown bool, soundEnd time.Durati
 	m := catalogued(name)
 	p := m.placement()
 	if m.yield != nil {
-		a.setYield(p.slot, func() bool { return m.yield(a) })
+		a.stage.setYield(p.slot, func() bool { return m.yield(a) })
 	} else {
-		a.setYield(p.slot, nil)
+		a.stage.setYield(p.slot, nil)
 	}
 	if shown, end := a.showMoment(p, name, silent); shown {
 		return true, end

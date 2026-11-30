@@ -69,7 +69,7 @@ func (a *App) ringBase(now time.Time) display.RingFrame {
 	n := a.ring.Pixels() // the base fixes the frame size every layer above works with
 	s := a.store.get()
 	if !s.RingOn {
-		a.unfollowRing(followBaseSlot)
+		a.stage.unfollowRing(followBaseSlot)
 		a.baseFxKey = ""
 		return display.Blank(n)
 	}
@@ -79,9 +79,9 @@ func (a *App) ringBase(now time.Time) display.RingFrame {
 	if key != a.baseFxKey {
 		a.baseFxKey, a.baseFx = key, baseEffect(s.RingEffect, c, s.RingBright)
 		if stripFollows(s.RingEffect) {
-			a.followRing(followBaseSlot, a.baseFx)
+			a.stage.followRing(followBaseSlot, a.baseFx)
 		} else {
-			a.unfollowRing(followBaseSlot)
+			a.stage.unfollowRing(followBaseSlot)
 		}
 	}
 	if a.baseFx != nil {
@@ -141,20 +141,20 @@ func (a *App) renderLoop(stop <-chan struct{}) {
 			a.showAmbilight(now)
 		case now := <-screenTick:
 			a.stepBrightness(now)
-			if err := a.showScreen(a.matrixStack.Frame(now), fade.Level(now, a.matrixStack.Top())); err != nil {
+			if err := a.showScreen(a.stage.front.Frame(now), fade.Level(now, a.stage.front.Top())); err != nil {
 				a.log.Debug("matrix show", "err", err)
 			}
 		case now := <-t.C:
 			if screenTick == nil {
 				a.stepBrightness(now)
 			}
-			rf := a.ringStack.Frame(now)
+			rf := a.stage.ring.Frame(now)
 			if err := a.ring.Show(rf); err != nil {
 				a.log.Debug("ring show", "err", err)
 			}
 			a.tap.Ring(rf)
 			if a.outer != nil {
-				of := a.outerStack.Frame(now)
+				of := a.stage.outer.Frame(now)
 				if err := a.outer.Show(of); err != nil {
 					a.log.Debug("outer ring show", "err", err)
 				}
@@ -164,7 +164,7 @@ func (a *App) renderLoop(stop <-chan struct{}) {
 			if a.front == nil || a.screen != nil {
 				continue
 			}
-			frame := smooth.Frame(now, a.matrixStack.Frame(now).Seg, a.matrixStack.Top())
+			frame := smooth.Frame(now, a.stage.front.Frame(now).Seg, a.stage.front.Top())
 			if err := a.matrix.Show(frame); err != nil {
 				a.log.Debug("matrix show", "err", err)
 			}

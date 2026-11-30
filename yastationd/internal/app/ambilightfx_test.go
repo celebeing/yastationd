@@ -92,7 +92,7 @@ func TestStripFollowsWarningLight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.ringStack = display.NewStack(func(time.Time) display.RingFrame { return display.Blank(36) })
+	a.stage.ring = display.NewStack(func(time.Time) display.RingFrame { return display.Blank(36) })
 	a.prof.Ring.Rear = 0
 	a.store.update(func(s *persistState) {
 		s.AmbilightOn, s.AmbilightMode, s.AmbilightBright = true, "color_temp", 255
@@ -101,7 +101,7 @@ func TestStripFollowsWarningLight(t *testing.T) {
 
 	start := time.Now()
 	a.runSteps(placeIn("moment:t"), []scenarioStep{{Ring: "beacon_blue", Hold: true}}, "")
-	a.ringStack.Frame(start)
+	a.stage.ring.Frame(start)
 	peak, low := uint8(0), uint8(255)
 	for ms := 0; ms < 700; ms += 10 {
 		f := a.ambilightShown(start.Add(time.Duration(ms) * time.Millisecond))
@@ -114,21 +114,21 @@ func TestStripFollowsWarningLight(t *testing.T) {
 		t.Errorf("the strip does not swell with the beam: %d..%d", low, peak)
 	}
 
-	a.ringStack.Push("over", display.PrioError, 0, display.Pulse(display.Red, time.Second)) // covered
-	a.ringStack.Frame(time.Now())
+	a.stage.ring.Push("over", display.PrioError, 0, display.Pulse(display.Red, time.Second)) // covered
+	a.stage.ring.Frame(time.Now())
 	if f := a.ambilightShown(time.Now()); f[0] != lamp[0] {
 		t.Errorf("covered, the strip still follows the beacon: %v", f)
 	}
-	a.ringStack.Remove("over")
+	a.stage.ring.Remove("over")
 	a.unexpress("moment:t") // the moment ends
-	a.ringStack.Frame(time.Now())
+	a.stage.ring.Frame(time.Now())
 	if f := a.ambilightShown(time.Now()); f[0] != lamp[0] || !a.store.get().AmbilightOn {
 		t.Errorf("after the beacon: %v, want the lamp %v", f, lamp[0])
 	}
 
 	// the strobe: red, then blue, at the back
 	a.runSteps(placeIn("moment:t"), []scenarioStep{{Ring: "beacon_red_blue", Hold: true}}, "")
-	a.ringStack.Frame(time.Now())
+	a.stage.ring.Frame(time.Now())
 	seen := map[string]bool{}
 	for ms := 0; ms < 900; ms += 10 {
 		f := a.ambilightShown(time.Now().Add(time.Duration(ms) * time.Millisecond))
@@ -146,7 +146,7 @@ func TestStripFollowsWarningLight(t *testing.T) {
 	// any ring effect, with "strip": "follow"; without it the strip keeps its lamp
 	for _, follow := range []string{"", "follow"} {
 		a.runSteps(placeIn("moment:t"), []scenarioStep{{Ring: "comet", Color: []int{0, 255, 0}, Strip: follow, Hold: true}}, "")
-		a.ringStack.Frame(time.Now())
+		a.stage.ring.Frame(time.Now())
 		lit := false
 		for ms := 0; ms < 1300; ms += 10 {
 			f := a.ambilightShown(time.Now().Add(time.Duration(ms) * time.Millisecond))

@@ -26,11 +26,11 @@ func newTestApp(t *testing.T, opts ...appOpt) *App {
 	t.Helper()
 	cfg := config.Default()
 	a := &App{
-		log:         testutil.Log(),
-		store:       newStateStore("", defaultState(128, 128, 128, false)),
-		ringStack:   ringStackOf(12),
-		matrixStack: display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} }),
+		log:   testutil.Log(),
+		store: newStateStore("", defaultState(128, 128, 128, false)),
 	}
+	a.stage.ring, a.stage.level = ringStackOf(12), a.ledLevel
+	a.stage.front = display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} })
 	for _, o := range opts {
 		o(t, a, &cfg)
 	}
@@ -45,13 +45,13 @@ func ringStackOf(pixels int) *display.Stack[display.RingFrame] {
 // withRing: the speaker has a ring (nothing draws it), its frames pixels long.
 func withRing(pixels int) appOpt {
 	return func(_ *testing.T, a *App, _ *config.Config) {
-		a.ring, a.ringStack = &hw.Ring{}, ringStackOf(pixels)
+		a.ring, a.stage.ring = &hw.Ring{}, ringStackOf(pixels)
 	}
 }
 
 // withRingFrames: the ring stack's frames are pixels long, with no ring device.
 func withRingFrames(pixels int) appOpt {
-	return func(_ *testing.T, a *App, _ *config.Config) { a.ringStack = ringStackOf(pixels) }
+	return func(_ *testing.T, a *App, _ *config.Config) { a.stage.ring = ringStackOf(pixels) }
 }
 
 // withFront: the front display.

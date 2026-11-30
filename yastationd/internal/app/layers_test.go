@@ -37,12 +37,12 @@ func TestLayersPerSurface(t *testing.T) {
 	if ring != "call_ringing" || len(sound) != 1 || sound[0].Sound != "calls_ringing_incoming|notification_sound" || !sound[0].Hold {
 		t.Fatalf("the ring %q and the sound %+v from below", ring, sound)
 	}
-	if shown, _ := a.fire("call_incoming"); !shown || !a.ringStack.Has("intercom") || !a.matrixStack.Has("intercom") {
+	if shown, _ := a.fire("call_incoming"); !shown || !a.stage.ring.Has("intercom") || !a.stage.front.Has("intercom") {
 		t.Fatal("the picture or the ring did not show")
 	}
 	a.endHook("call_incoming")
 	left := a.seqs.running(soundSlot("intercom"))
-	if left || a.ringStack.Has("intercom") {
+	if left || a.stage.ring.Has("intercom") {
 		t.Fatal("the layered ring tone or ring outlived the moment")
 	}
 

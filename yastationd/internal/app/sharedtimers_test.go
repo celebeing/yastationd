@@ -41,7 +41,7 @@ func TestSharedTimerMirror(t *testing.T) {
 	m := sharedTimer{Owner: "kitchen", ID: "t2", Name: "Дима", Places: []string{me}, State: timerRunning,
 		Deadline: time.Now().Add(300 * time.Millisecond).UnixMilli(), By: "kitchen"}
 	r.onSharedTimer("", timerMsg(t, m))
-	if !r.matrixStack.Has("timer") {
+	if !r.stage.front.Has("timer") {
 		t.Fatal("no countdown for the followed timer")
 	}
 	deadline := time.Now().Add(3 * time.Second)

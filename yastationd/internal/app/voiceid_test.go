@@ -72,7 +72,7 @@ func TestVoiceGate(t *testing.T) {
 				if tc.started {
 					t.Fatal("the request never started")
 				}
-				if !a.matrixStack.Has("voice") {
+				if !a.stage.front.Has("voice") {
 					t.Error("no voice_guest moment for the ignored request")
 				}
 			}

@@ -93,10 +93,10 @@ func (a *App) bluetoothChanged(v bluetooth.View) {
 		return
 	}
 	if v.Code == "" {
-		a.matrixStack.Remove(slotBluetooth)
+		a.stage.front.Remove(slotBluetooth)
 		return
 	}
-	a.matrixStack.Push(slotBluetooth, display.PrioSetup, 0, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
+	a.stage.front.Push(slotBluetooth, display.PrioSetup, 0, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
 		if a.screen != nil {
 			return a.front.Text(v.Code[:3]+" "+v.Code[3:], a.brightness()), false
 		}

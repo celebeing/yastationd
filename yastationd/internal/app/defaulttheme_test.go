@@ -50,15 +50,15 @@ func TestSoundFallbacks(t *testing.T) {
 
 func TestHeldMomentEnds(t *testing.T) {
 	a := themeTestApp(t)
-	if !a.hook("mic_muted") || !a.ringStack.Has("mute") {
+	if !a.hook("mic_muted") || !a.stage.ring.Has("mute") {
 		t.Fatal("mic_muted: no amber ring")
 	}
 	time.Sleep(50 * time.Millisecond)
-	if !a.ringStack.Has("mute") {
+	if !a.stage.ring.Has("mute") {
 		t.Fatal("a held moment ended on its own")
 	}
 	a.endHook("mic_muted")
-	if a.ringStack.Has("mute") {
+	if a.stage.ring.Has("mute") {
 		t.Fatal("endHook left the ring")
 	}
 }
@@ -84,13 +84,13 @@ func TestAnnounceWaitsForItsSound(t *testing.T) {
 func TestYieldingLayer(t *testing.T) {
 	a := themeTestApp(t)
 	yield := false
-	a.setYield("y", func() bool { return yield })
-	a.pushRing("y", display.PrioCall, 0, "", false, stepEffect("solid", []int{255, 0, 0}, 0))
-	if f := a.ringStack.Frame(time.Now()); f[0] != (hw.RGB{R: 255}) {
+	a.stage.setYield("y", func() bool { return yield })
+	a.putRing("y", display.PrioCall, 0, "", false, stepEffect("solid", []int{255, 0, 0}, 0))
+	if f := a.stage.ring.Frame(time.Now()); f[0] != (hw.RGB{R: 255}) {
 		t.Fatalf("layer not shown: %v", f[0])
 	}
 	yield = true
-	if f := a.ringStack.Frame(time.Now()); f[0] != (hw.RGB{}) {
+	if f := a.stage.ring.Frame(time.Now()); f[0] != (hw.RGB{}) {
 		t.Fatalf("layer shown while yielding: %v", f[0])
 	}
 }

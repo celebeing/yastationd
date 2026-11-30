@@ -326,7 +326,7 @@ func TestWebLog(t *testing.T) {
 func TestWebMomentsEdit(t *testing.T) {
 	a, srv := newWebApp(t)
 	m := newMomentApp(t) // the surfaces and a CFW root
-	a.ringStack, a.matrixStack, a.matrix, a.front, a.store = m.ringStack, m.matrixStack, m.matrix, m.front, m.store
+	a.stage.ring, a.stage.front, a.matrix, a.front, a.store = m.stage.ring, m.stage.front, m.matrix, m.front, m.store
 	a.cfg().SysRoot, a.prof = m.cfg().SysRoot, m.prof
 	_, out := call(t, "POST", srv.URL+"/api/login", "", `{"user":"admin","password":"yastation"}`)
 	tok := out["token"].(string)
@@ -372,10 +372,10 @@ func TestWebMomentsEdit(t *testing.T) {
 		}
 	}
 	// play as saved, then a draft (not saved), then a draft of nothing
-	if _, out := call(t, "POST", srv.URL+"/api/moment/dialog_end", tok, ""); out["shown"] != true || !a.ringStack.Has("ov_moment") {
+	if _, out := call(t, "POST", srv.URL+"/api/moment/dialog_end", tok, ""); out["shown"] != true || !a.stage.ring.Has("ov_moment") {
 		t.Fatalf("play saved: %v", out)
 	}
-	if _, out := call(t, "POST", srv.URL+"/api/moment/dialog_end", tok, `["wink"]`); out["shown"] != true || a.ringStack.Has("ov_moment") {
+	if _, out := call(t, "POST", srv.URL+"/api/moment/dialog_end", tok, `["wink"]`); out["shown"] != true || a.stage.ring.Has("ov_moment") {
 		t.Fatalf("play draft (front only, the saved happy ring must be gone): %v", out)
 	}
 	if _, out := call(t, "POST", srv.URL+"/api/moment/dialog_end", tok, `[]`); out["shown"] != false {

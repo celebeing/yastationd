@@ -66,9 +66,6 @@ Review of 2026-10-28 (whole repo).
   `a.moment(slot, name, ttl)` and their caller's slot and priority, so their catalogue rows do not
   say where they show. Put the slot and priorities into the rows and let `moment` read them. M
   (pin `fireAs` against `momentAt` first: renewal, the yield, what an empty moment clears).
-- **The stage is half a type** — `pushRing`/`pushOuter`/`clearSlot` (`app/stage.go`) serve the
-  moments; HA's overlays, the timers, notifications, music, the volume and the calibration push
-  to the stacks directly. One owner of a slot's layers on ring, outer ring and front. M.
 - **Config note prefixes coupled by string** — `config/config.go` `ownNote` hardcodes the notes
   app passes to `EditNote` (settings, assets, lightcal, sync, password). Exported constants. S.
 - **Wi-Fi portal re-validates config by hand** — `internal/wifisetup/settings.go:159-272`

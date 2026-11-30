@@ -216,8 +216,8 @@ func (a *App) setMaster(v, edge int, report bool) {
 	a.vol.Set(pct, edge)
 	// Extend the bubble that is up rather than push it again: a new layer is a new top, and the
 	// screen would fade it in from black on every step of the ring.
-	if !a.matrixStack.Keep(slotVolume, volumeBubbleTTL) {
-		a.matrixStack.Push(slotVolume, display.PrioLocal, volumeBubbleTTL, a.vol.Render)
+	if !a.stage.front.Keep(slotVolume, volumeBubbleTTL) {
+		a.stage.front.Push(slotVolume, display.PrioLocal, volumeBubbleTTL, a.vol.Render)
 	}
 }
 

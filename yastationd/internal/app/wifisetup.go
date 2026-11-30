@@ -85,7 +85,7 @@ func (a *App) setupKey(action string, down bool) bool {
 		if k.timer != nil {
 			k.timer.Stop()
 			k.timer = nil
-			a.ringStack.Remove(slotSetupHold)
+			a.stage.clearRing(slotSetupHold)
 			a.log.Info("wifi setup: hold cancelled: the voice key was released")
 		}
 		return false
@@ -96,7 +96,7 @@ func (a *App) setupKey(action string, down bool) bool {
 	a.log.Info("wifi setup: voice key held while muted", "hold", setupHold.String())
 	// Show the hold: the ring fills with yellow over setupHold, so the user knows to keep holding.
 	start := time.Now()
-	a.ringStack.Push(slotSetupHold, display.PrioSetup, setupHold+time.Second,
+	a.stage.pushRing(slotSetupHold, ringLayer{prio: display.PrioSetup, ttl: setupHold + time.Second, plain: true},
 		func(now time.Time, below display.RingFrame) (display.RingFrame, bool) {
 			f := make(display.RingFrame, len(below))
 			lit := int(float64(len(f)) * float64(now.Sub(start)) / float64(setupHold))
@@ -110,7 +110,7 @@ func (a *App) setupKey(action string, down bool) bool {
 		armed := k.timer != nil
 		k.timer = nil
 		k.mu.Unlock()
-		a.ringStack.Remove(slotSetupHold)
+		a.stage.clearRing(slotSetupHold)
 		if armed {
 			a.log.Info("wifi setup: hold complete")
 			a.toggleSetup()

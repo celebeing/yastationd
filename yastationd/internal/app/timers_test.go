@@ -17,7 +17,7 @@ func timerUpdate(id string, seconds int, active bool) wyoming.Event {
 func TestTimerDisplayPrefersSoonestActiveAndClearsCancelled(t *testing.T) {
 	a := newExpressApp(t)
 	a.onTimerEvent(timerUpdate("paused", 10, false))
-	if !a.matrixStack.Has("timer") {
+	if !a.stage.front.Has("timer") {
 		t.Fatal("paused timer did not produce a display layer")
 	}
 	a.onTimerEvent(timerUpdate("later", 60, true))
@@ -28,17 +28,17 @@ func TestTimerDisplayPrefersSoonestActiveAndClearsCancelled(t *testing.T) {
 	a.timers.mu.Unlock()
 	now := time.Now()
 	want, _ := a.front.Countdown(deadline, a.brightness)(now, display.FrontFrame{})
-	if got := a.matrixStack.Frame(now); got.Seg != want.Seg {
+	if got := a.stage.front.Frame(now); got.Seg != want.Seg {
 		t.Fatalf("countdown = %+v, want sooner timer %+v", got.Seg, want.Seg)
 	}
 
 	a.onTimerEvent(wyoming.Event{Type: wyoming.TypeTimerCancelled, Data: map[string]any{"id": "sooner"}})
 	a.onTimerEvent(wyoming.Event{Type: wyoming.TypeTimerCancelled, Data: map[string]any{"id": "later"}})
-	if !a.matrixStack.Has("timer") {
+	if !a.stage.front.Has("timer") {
 		t.Fatal("paused timer disappeared while still present")
 	}
 	a.onTimerEvent(wyoming.Event{Type: wyoming.TypeTimerCancelled, Data: map[string]any{"id": "paused"}})
-	if a.matrixStack.Has("timer") {
+	if a.stage.front.Has("timer") {
 		t.Fatal("timer layer remained after all timers were cancelled")
 	}
 }

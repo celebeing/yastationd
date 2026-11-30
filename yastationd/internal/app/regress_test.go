@@ -89,8 +89,8 @@ func (r *regressApp) ringIs(t *testing.T, slot string, prio int, want display.Re
 	for _, ms := range []int{5, 25, 45, 65, 85} {
 		time.Sleep(time.Until(r.t0.Add(time.Duration(ms) * time.Millisecond)))
 		at := time.Now()
-		got := r.ringStack.Frame(at)
-		if top := r.ringStack.Top(); top.Name != slot || top.Prio != prio {
+		got := r.stage.ring.Frame(at)
+		if top := r.stage.ring.Top(); top.Name != slot || top.Prio != prio {
 			t.Fatalf("ring top %s/%d, want %s/%d", top.Name, top.Prio, slot, prio)
 		}
 		exp, _ := want(at, display.Blank(ringPx))
@@ -118,8 +118,8 @@ func absDiff(a, b hw.RGB) int {
 func (r *regressApp) frontIs(t *testing.T, slot string, prio int, want display.RenderFunc[display.FrontFrame]) {
 	t.Helper()
 	now := time.Now()
-	got := r.matrixStack.Frame(now)
-	if top := r.matrixStack.Top(); top.Name != slot || top.Prio != prio {
+	got := r.stage.front.Frame(now)
+	if top := r.stage.front.Top(); top.Name != slot || top.Prio != prio {
 		t.Fatalf("front top %s/%d, want %s/%d", top.Name, top.Prio, slot, prio)
 	}
 	exp, _ := want(now, display.FrontFrame{})
@@ -152,7 +152,7 @@ func (r *regressApp) played(t *testing.T, sound string) bool {
 
 func (r *regressApp) gone(t *testing.T, slot string) {
 	t.Helper()
-	if r.ringStack.Has(slot) || r.matrixStack.Has(slot) {
+	if r.stage.ring.Has(slot) || r.stage.front.Has(slot) {
 		t.Fatalf("%s still shows", slot)
 	}
 }
@@ -175,7 +175,7 @@ func TestRegressBooting(t *testing.T) {
 func TestRegressBootingWithoutClip(t *testing.T) {
 	r := newRegressApp(t)
 	r.front = display.Seg7Front{Clips: &display.ClipLibrary{NoBuiltin: true}}
-	r.matrixStack.Push("clock", display.PrioBase+1, 0, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
+	r.stage.front.Push("clock", display.PrioBase+1, 0, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
 		return display.FrontFrame{Seg: display.MatrixFrame{Seg: [hw.Digits]uint8{0x7f}, Brightness: 255}}, false
 	})
 	r.showLife(lifeBooting) // no animation: a dark front over the clock (the time is unknown)
@@ -201,8 +201,8 @@ func TestRegressVoiceUnavailable(t *testing.T) {
 	if !r.played(t, "something_went_wrong") || r.plays.Load() != 1 {
 		t.Errorf("the error phrase, played as speech: plays=%d", r.plays.Load())
 	}
-	r.ringStack.Frame(time.Now().Add(2100 * time.Millisecond))
-	if r.ringStack.Has("voice") {
+	r.stage.ring.Frame(time.Now().Add(2100 * time.Millisecond))
+	if r.stage.ring.Has("voice") {
 		t.Error("the red pulse outlived its 2 s")
 	}
 }
@@ -213,7 +213,7 @@ func TestRegressMute(t *testing.T) {
 	r.setMute(true)
 	// On a seg7 board (the minis) the switch lights the ring's red in hardware: nothing of ours
 	// (kindTheme); orion keeps the amber "mute".
-	if r.ringStack.Has("mute") {
+	if r.stage.ring.Has("mute") {
 		t.Error("a mini's mute drew on the ring")
 	}
 	r.setMute(false)
@@ -240,7 +240,7 @@ func TestRegressCalls(t *testing.T) {
 	}
 	// «Алиса» heard while it rings: the ring (not the clip) lets the listening stage through
 	r.ic.wokeAt = time.Now()
-	if f := r.ringStack.Frame(time.Now()); f[0] != (hw.RGB{}) {
+	if f := r.stage.ring.Frame(time.Now()); f[0] != (hw.RGB{}) {
 		t.Errorf("the ringing ring did not yield in the command window: %v", f[0])
 	}
 	r.frontIs(t, "intercom", prioCallFront, r.clip(t, "call_incoming"))
@@ -281,15 +281,15 @@ func TestRegressCallSoundFallbacks(t *testing.T) {
 func TestRegressCallEnds(t *testing.T) {
 	r := newRegressApp(t)
 	r.hook("call_busy") // refused, no answer, no audio: the error expression and the busy sound
-	r.ringStack.Frame(time.Now())
-	if top := r.ringStack.Top(); top.Name != "voice" {
+	r.stage.ring.Frame(time.Now())
+	if top := r.stage.ring.Top(); top.Name != "voice" {
 		t.Errorf("busy: ring top %s", top.Name)
 	}
-	if !r.ringStack.Has("voice") || !r.played(t, "calls_busy") {
+	if !r.stage.ring.Has("voice") || !r.played(t, "calls_busy") {
 		t.Error("busy: no error expression or no sound")
 	}
-	r.ringStack.Frame(time.Now().Add(errorTTL + 100*time.Millisecond))
-	if r.ringStack.Has("voice") {
+	r.stage.ring.Frame(time.Now().Add(errorTTL + 100*time.Millisecond))
+	if r.stage.ring.Has("voice") {
 		t.Error("busy: the error outlived errorTTL")
 	}
 	r.mark()
@@ -299,7 +299,7 @@ func TestRegressCallEnds(t *testing.T) {
 		t.Error("ended: no sound")
 	}
 	os.Remove(r.aplayLog)
-	r.ringStack.Remove("intercom-end")
+	r.stage.ring.Remove("intercom-end")
 	r.mark()
 	r.hook("call_cancelled") // hung up before it was up: the flash, no sound
 	r.ringIs(t, "intercom-end", display.PrioCall, display.Flash(display.White, 500*time.Millisecond), 400*time.Millisecond)
@@ -395,16 +395,16 @@ func TestRegressVoiceExpressions(t *testing.T) {
 		ttl := momentByName[moment].ttl
 		old.express("voice", expr, ttl)
 		now := time.Now()
-		if g, w := r.ringStack.Frame(now), old.ringStack.Frame(now); absDiff(g[0], w[0]) > 8 || r.ringStack.Top() != old.ringStack.Top() {
-			t.Errorf("%s: ring %v %+v, the old express %v %+v", moment, g[0], r.ringStack.Top(), w[0], old.ringStack.Top())
+		if g, w := r.stage.ring.Frame(now), old.stage.ring.Frame(now); absDiff(g[0], w[0]) > 8 || r.stage.ring.Top() != old.stage.ring.Top() {
+			t.Errorf("%s: ring %v %+v, the old express %v %+v", moment, g[0], r.stage.ring.Top(), w[0], old.stage.ring.Top())
 		}
-		if g, w := r.matrixStack.Frame(now), old.matrixStack.Frame(now); g.Seg != w.Seg {
+		if g, w := r.stage.front.Frame(now), old.stage.front.Frame(now); g.Seg != w.Seg {
 			t.Errorf("%s: front differs from the old express", moment)
 		}
 	}
 	r := newRegressApp(t)
 	r.hook("wake_busy")
-	if !r.ringStack.Has("busy") {
+	if !r.stage.ring.Has("busy") {
 		t.Error("wake_busy: not in the busy slot")
 	}
 }
@@ -480,14 +480,14 @@ func TestStageAgainNoSecondSound(t *testing.T) {
 func TestOuterRingMirrorsButNotIndicators(t *testing.T) {
 	r := newRegressApp(t)
 	r.outer = &hw.Ring{}
-	r.outerStack = display.NewStack(func(time.Time) display.RingFrame { return display.Blank(16) })
+	r.stage.outer = display.NewStack(func(time.Time) display.RingFrame { return display.Blank(16) })
 	r.setMute(true)
-	if r.outerStack.Has("mute") {
+	if r.stage.outer.Has("mute") {
 		t.Error("the mute reached the outer ring")
 	}
 	r.setMute(false)
 	r.hook("call_ended") // a white flash, a one-shot moment
-	if !r.outerStack.Has("intercom-end") {
+	if !r.stage.outer.Has("intercom-end") {
 		t.Fatal("a moment's ring was not mirrored on the outer ring")
 	}
 	c := config.Default()
@@ -508,11 +508,11 @@ func TestRegressDuplicateWakeUpIsQuiet(t *testing.T) {
 	r := newRegressApp(t)
 	r.sat.OnEvent(nil, wyoming.Event{Type: wyoming.TypeError, Data: map[string]any{
 		"code": "duplicate_wake_up_detected", "text": "Duplicate wake-up detected for alisa"}})
-	if r.ringStack.Has("voice") || r.matrixStack.Has("voice") {
+	if r.stage.ring.Has("voice") || r.stage.front.Has("voice") {
 		t.Fatal("a duplicate wake-up showed the voice error")
 	}
 	r.sat.OnEvent(nil, wyoming.Event{Type: wyoming.TypeError, Data: map[string]any{"code": "stt-stream-failed"}})
-	if !r.ringStack.Has("voice") && !r.matrixStack.Has("voice") {
+	if !r.stage.ring.Has("voice") && !r.stage.front.Has("voice") {
 		t.Fatal("a real pipeline error showed nothing")
 	}
 }
@@ -543,8 +543,8 @@ func routineMoment(t *testing.T, name string, at ...int) {
 	for _, ms := range at { // a moment in each step
 		time.Sleep(time.Until(start.Add(time.Duration(ms) * time.Millisecond)))
 		at := time.Now()
-		of, nf := old.matrixStack.Frame(at), now.matrixStack.Frame(at)
-		ot, nt := old.matrixStack.Top(), now.matrixStack.Top()
+		of, nf := old.stage.front.Frame(at), now.stage.front.Frame(at)
+		ot, nt := old.stage.front.Top(), now.stage.front.Top()
 		if nt.Name != slotScenario || nt.Name != ot.Name || nt.Prio != ot.Prio || nf.Seg != of.Seg {
 			t.Fatalf("at %d ms: %s/%d %v, the scenario showed %s/%d %v", ms, nt.Name, nt.Prio, nf.Seg, ot.Name, ot.Prio, of.Seg)
 		}
@@ -563,7 +563,8 @@ func TestWarningLightsUncapped(t *testing.T) {
 	at := time.Now()
 	for name, full := range map[string]bool{"beacon_blue": true, "beacon_red_blue": true, "alert": false} {
 		raw, _ := effect(name)(at, display.Blank(ringPx))
-		got, _ := r.capRing(name, effect(name), true)(at, display.Blank(ringPx))
+		layer := ringLayer{full: warningLights[name]} // ttl 0: held, as putRing makes it
+		got, _ := r.stage.capped(layer, effect(name))(at, display.Blank(ringPx))
 		peak := func(f display.RingFrame) (m uint8) {
 			for _, c := range f {
 				m = max(m, c.R, c.G, c.B)

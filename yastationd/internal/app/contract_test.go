@@ -208,12 +208,12 @@ func TestContractCommandEffects(t *testing.T) {
 			fmt.Fprintf(&out, "  persists %s\n", d)
 		}
 		now := time.Now()
-		a.ringStack.Frame(now)
-		if top := a.ringStack.Top(); top.Name != "" {
-			fmt.Fprintf(&out, "  ring top %s prio %d, strip follows %v\n", top.Name, top.Prio, a.follow.r != nil)
+		a.stage.ring.Frame(now)
+		if top := a.stage.ring.Top(); top.Name != "" {
+			fmt.Fprintf(&out, "  ring top %s prio %d, strip follows %v\n", top.Name, top.Prio, a.stage.follow.r != nil)
 		}
-		a.matrixStack.Frame(now)
-		if top := a.matrixStack.Top(); top.Name != "" {
+		a.stage.front.Frame(now)
+		if top := a.stage.front.Top(); top.Name != "" {
 			fmt.Fprintf(&out, "  front top %s prio %d\n", top.Name, top.Prio)
 		}
 		out.WriteString("\n")

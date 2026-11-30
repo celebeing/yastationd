@@ -28,31 +28,15 @@ const followBaseSlot = "base"
 // stripFollows reports whether a ring effect takes the strip along by itself.
 func stripFollows(effect string) bool { return warningLights[effect] }
 
-// followRing makes the strip follow slot's ring layer r.
-func (a *App) followRing(slot string, r display.RenderFunc[display.RingFrame]) {
-	a.follow.mu.Lock()
-	a.follow.slot, a.follow.r = slot, r
-	a.follow.mu.Unlock()
-}
-
-// unfollowRing lets the strip go if it follows slot (the slot shows something else now).
-func (a *App) unfollowRing(slot string) {
-	a.follow.mu.Lock()
-	if a.follow.slot == slot {
-		a.follow.slot, a.follow.r = "", nil
-	}
-	a.follow.mu.Unlock()
-}
-
 // followedStrip is the strip's frame while it follows a ring layer that is the ring's top, else nil.
 func (a *App) followedStrip(now time.Time, n int) []hw.RGBW {
-	a.follow.mu.Lock()
-	slot, r := a.follow.slot, a.follow.r
-	a.follow.mu.Unlock()
+	a.stage.follow.mu.Lock()
+	slot, r := a.stage.follow.slot, a.stage.follow.r
+	a.stage.follow.mu.Unlock()
 	if r == nil || a.ring.Pixels() < 3 {
 		return nil
 	}
-	top := a.ringStack.Top().Name
+	top := a.stage.ring.Top().Name
 	if slot == followBaseSlot && top != "" || slot != followBaseSlot && top != slot {
 		return nil // covered by another layer, or gone
 	}

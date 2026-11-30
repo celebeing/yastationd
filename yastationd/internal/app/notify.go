@@ -75,7 +75,7 @@ func (a *App) notify(n notice) {
 	a.fireAs("notify_"+n.Tone, mode != alertsLoud)
 	if n.Text != "" && a.cfg().NotifyShowText && a.front != nil {
 		secs := a.store.get().TextSecs
-		a.matrixStack.Push(slotNotifyText, display.PrioScenario, time.Duration(secs)*time.Second,
+		a.stage.front.Push(slotNotifyText, display.PrioScenario, time.Duration(secs)*time.Second,
 			a.marqueeOf(n.Text))
 	}
 	if mode == alertsLoud && (n.Speak == nil || *n.Speak) {
@@ -116,7 +116,7 @@ func (a *App) cmdNotifyMode(payload []byte) {
 	a.store.update(func(s *persistState) { s.NotifyMode = m })
 	if m == alertsOff {
 		a.endShow(slotNotify)
-		a.matrixStack.Remove(slotNotifyText)
+		a.stage.front.Remove(slotNotifyText)
 	}
 	a.publishState("notify_mode", m)
 }

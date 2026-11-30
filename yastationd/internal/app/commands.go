@@ -273,13 +273,13 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 			Text string `json:"text"`
 		}
 		json.Unmarshal(args, &v)
-		a.matrixStack.Push(name, prio, ttl, a.marqueeOf(v.Text))
+		a.stage.front.Push(name, prio, ttl, a.marqueeOf(v.Text))
 	case "number":
 		var v struct {
 			N int `json:"n"`
 		}
 		json.Unmarshal(args, &v)
-		a.matrixStack.Push(name, prio, ttl, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
+		a.stage.front.Push(name, prio, ttl, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
 			return a.front.Number(v.N, a.brightness()), false
 		})
 	case "countdown":
@@ -294,10 +294,10 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 				deadline = dl
 			}
 		}
-		a.matrixStack.Push(slotCountdown, prio, 0, a.front.Countdown(deadline, a.brightness))
+		a.stage.front.Push(slotCountdown, prio, 0, a.front.Countdown(deadline, a.brightness))
 	case "clear":
-		a.matrixStack.Remove(name)
-		a.matrixStack.Remove(slotCountdown)
+		a.stage.front.Remove(name)
+		a.stage.front.Remove(slotCountdown)
 	case "clip", "frames":
 		// "clip" names an animation of this display (or a semantic one: "listening"); "frames"
 		// are hand-made seg7 frames, which a pixel screen draws through its seg7 fallback.
@@ -329,7 +329,7 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 		if v.Loop != nil {
 			loop = *v.Loop
 		}
-		a.matrixStack.Push(name, prio, ttl, c.Play(loop, false, a.brightness))
+		a.stage.front.Push(name, prio, ttl, c.Play(loop, false, a.brightness))
 	default:
 		a.log.Warn("matrix op unknown", "op", op)
 	}
@@ -337,8 +337,9 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 
 func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Duration) {
 	name := slotOverlayRing
+	overlay := ringLayer{prio: prio, ttl: ttl, plain: true} // as HA asked: no cap, no yield
 	if op != "effect" {
-		a.unfollowRing(name) // playRingEffect sets or clears it for an effect
+		a.stage.unfollowRing(name) // whatever comes, it is not a warning light leading the strip
 	}
 	switch op {
 	case "effect":
@@ -364,7 +365,7 @@ func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Du
 		}
 		if json.Unmarshal(args, &v) == nil {
 			c := hw.RGB{R: v.R, G: v.G, B: v.B}
-			a.ringStack.Push(name, prio, ttl, display.Steady(c))
+			a.stage.pushRing(name, overlay, display.Steady(c))
 		}
 	case "pixels":
 		// {"pixels": [[r,g,b], …]}: a still frame, pixel by pixel from index 0 (clockwise); the
@@ -373,7 +374,7 @@ func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Du
 			Pixels [][3]uint8 `json:"pixels"`
 		}
 		if json.Unmarshal(args, &v) == nil {
-			a.ringStack.Push(name, prio, ttl, func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
+			a.stage.pushRing(name, overlay, func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
 				f := display.Blank(len(below))
 				for i := range f {
 					if i < len(v.Pixels) {
@@ -384,7 +385,7 @@ func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Du
 			})
 		}
 	case "clear":
-		a.ringStack.Remove(name)
+		a.stage.clearRing(name)
 	default:
 		a.log.Warn("ring op unknown", "op", op)
 	}
@@ -440,12 +441,8 @@ func (a *App) playRingEffect(name string, color *hw.RGB, brightness *int, prio i
 	if sp := overlayPrio(name); sp > prio {
 		prio = sp
 	}
-	if stripFollows(name) {
-		a.followRing(slotOverlayRing, r)
-	} else {
-		a.unfollowRing(slotOverlayRing)
-	}
-	a.ringStack.Push(slotOverlayRing, prio, ttl, r)
+	// as HA asked (no cap, no yield); a warning light takes the rear strip along
+	a.stage.pushRing(slotOverlayRing, ringLayer{prio: prio, ttl: ttl, plain: true, follow: stripFollows(name)}, r)
 	return true
 }
 
@@ -455,7 +452,7 @@ func (a *App) cmdShowText(payload []byte) {
 		return
 	}
 	secs := a.store.get().TextSecs
-	a.matrixStack.Push(slotOverlayFront, display.PrioScenario, time.Duration(secs)*time.Second,
+	a.stage.front.Push(slotOverlayFront, display.PrioScenario, time.Duration(secs)*time.Second,
 		a.marqueeOf(string(payload)))
 }
 
@@ -463,7 +460,7 @@ func (a *App) cmdShowText(payload []byte) {
 func (a *App) cmdRingAnimation(payload []byte) {
 	name := strings.TrimSpace(string(payload))
 	if name == animOff {
-		a.ringStack.Remove(slotOverlayRing)
+		a.stage.clearRing(slotOverlayRing)
 		a.animSel.chosen(a, "ring_animation", animOff, 0)
 		return
 	}

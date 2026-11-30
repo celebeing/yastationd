@@ -35,13 +35,13 @@ func TestMomentCandidates(t *testing.T) {
 func TestMomentShows(t *testing.T) {
 	a := newExpressApp(t)
 	// seg7: dialog_end -> our embedded wink clip on the front
-	if !a.moment("voice", "dialog_end", 0) || !a.matrixStack.Has("voice") {
+	if !a.moment("voice", "dialog_end", 0) || !a.stage.front.Has("voice") {
 		t.Fatal("dialog_end showed nothing on seg7")
 	}
 	// a candidate this speaker lacks is skipped for the next one
 	a.prof = board.Profile{Moments: map[string][]string{"dialog_end": {"no-such-anim", "happy"}}}
 	a.unexpress("voice")
-	if !a.moment("voice", "dialog_end", 0) || !a.ringStack.Has("voice") {
+	if !a.moment("voice", "dialog_end", 0) || !a.stage.ring.Has("voice") {
 		t.Fatal("fallback candidate not shown")
 	}
 	if !a.refAvailable("scenario:startup") || a.refAvailable("scenario:nope") {
@@ -87,18 +87,18 @@ func TestOwnerMoments(t *testing.T) {
 		t.Fatalf("reload: %+v", a.momentCandidates("dialog_end"))
 	}
 	// the sequence plays: happy (ring + front), then the held wink, which stays
-	if !a.moment("voice", "dialog_end", 0) || !a.ringStack.Has("voice") {
+	if !a.moment("voice", "dialog_end", 0) || !a.stage.ring.Has("voice") {
 		t.Fatal("first step not shown")
 	}
 	time.Sleep(150 * time.Millisecond)
-	if !a.matrixStack.Has("voice") || a.ringStack.Has("voice") {
-		t.Fatalf("held step: front %v ring %v", a.matrixStack.Has("voice"), a.ringStack.Has("voice"))
+	if !a.stage.front.Has("voice") || a.stage.ring.Has("voice") {
+		t.Fatalf("held step: front %v ring %v", a.stage.front.Has("voice"), a.stage.ring.Has("voice"))
 	}
 	// anything else in the slot stops the sequence
 	a.express("voice", "error", 0)
 	a.unexpress("voice")
 	time.Sleep(50 * time.Millisecond)
-	if a.matrixStack.Has("voice") || a.ringStack.Has("voice") {
+	if a.stage.front.Has("voice") || a.stage.ring.Has("voice") {
 		t.Fatal("the slot did not move on")
 	}
 	// back to the defaults
@@ -115,14 +115,14 @@ func TestVoiceStageKeepsRing(t *testing.T) {
 	a.prof.Platform.CFWRoot = "/cfw"
 	// the owner's listening is front-only: the voice ring stays under it
 	a.setMoment("listening", []show{{Steps: []scenarioStep{{Anim: "wink", Hold: true}}}})
-	if !a.moment("voice", "listening", time.Minute) || !a.ringStack.Has("voice") || !a.matrixStack.Has("voice") {
-		t.Fatalf("ring %v front %v", a.ringStack.Has("voice"), a.matrixStack.Has("voice"))
+	if !a.moment("voice", "listening", time.Minute) || !a.stage.ring.Has("voice") || !a.stage.front.Has("voice") {
+		t.Fatalf("ring %v front %v", a.stage.ring.Has("voice"), a.stage.front.Has("voice"))
 	}
 	// a show that ends clears its slot; a ttl ends a held one
 	a.setMoment("listening", []show{{Steps: []scenarioStep{{Anim: "wink", Hold: true}}}})
 	a.momentAt("voice", "listening", 80*time.Millisecond, display.PrioExpression)
 	time.Sleep(200 * time.Millisecond)
-	if a.ringStack.Has("voice") || a.matrixStack.Has("voice") {
+	if a.stage.ring.Has("voice") || a.stage.front.Has("voice") {
 		t.Fatal("the ttl did not end the show")
 	}
 }
@@ -138,7 +138,7 @@ func newMomentApp(t *testing.T) *App {
 
 // layers: slot has a layer on the ring, on the front.
 func layers(a *App, slot string) (ring, front bool) {
-	return a.ringStack.Has(slot), a.matrixStack.Has(slot)
+	return a.stage.ring.Has(slot), a.stage.front.Has(slot)
 }
 
 func TestSequenceEndsAndReplacesInPlace(t *testing.T) {
@@ -166,7 +166,7 @@ func TestSequenceStoppedBySlot(t *testing.T) {
 	time.Sleep(10 * time.Millisecond)
 	a.express("voice", "listening", 0)
 	time.Sleep(100 * time.Millisecond)
-	if !a.ringStack.Has("voice") {
+	if !a.stage.ring.Has("voice") {
 		t.Fatal("the express was undone by the stopped sequence")
 	}
 	if a.seqs.running("voice") {
@@ -211,7 +211,7 @@ func TestOwnerMomentFallbacks(t *testing.T) {
 	a := newMomentApp(t)
 	// unavailable candidates are skipped, in order
 	a.setMoment("dialog_end", []show{{Ref: "anim:nope"}, {Steps: []scenarioStep{{Anim: "nope"}}}, {Ref: "happy"}})
-	if !a.moment("voice", "dialog_end", 0) || !a.ringStack.Has("voice") {
+	if !a.moment("voice", "dialog_end", 0) || !a.stage.ring.Has("voice") {
 		t.Fatal("the available fallback did not play")
 	}
 	// none available: nothing, and false
@@ -283,7 +283,7 @@ func TestVoiceStagesHandOver(t *testing.T) {
 func TestScenarioStillWorks(t *testing.T) {
 	a := newMomentApp(t)
 	a.runScenario(scenario{Steps: []scenarioStep{{Express: "happy", Ms: 30}, {Matrix: "wink", Ms: 30}}})
-	if !a.ringStack.Has(slotScenario) {
+	if !a.stage.ring.Has(slotScenario) {
 		t.Fatal("the first step (happy) has no ring")
 	}
 	time.Sleep(45 * time.Millisecond)

@@ -128,18 +128,18 @@ func TestFollowListenDeadline(t *testing.T) {
 			if stopped != tc.stop {
 				t.Errorf("audio-stop = %v, want %v", stopped, tc.stop)
 			}
-			if tc.stop && (a.ringStack.Has("voice") || a.matrixStack.Has("voice")) {
+			if tc.stop && (a.stage.ring.Has("voice") || a.stage.front.Has("voice")) {
 				t.Error("listening indication remained after timeout")
 			}
 			if tc.stop {
 				for _, kind := range []string{wyoming.TypeTranscribe, wyoming.TypeVoiceStarted, wyoming.TypeTranscript, wyoming.TypeSynthesize, wyoming.TypeError} {
 					s.OnEvent(c, wyoming.Event{Type: kind, Data: map[string]any{"text": "question?"}})
-					if a.ringStack.Has("voice") || a.matrixStack.Has("voice") || s.awaitingReply() {
+					if a.stage.ring.Has("voice") || a.stage.front.Has("voice") || s.awaitingReply() {
 						t.Errorf("late %s changed the dialog or indication", kind)
 					}
 				}
 			}
-			if tc.name == "old timer" && !a.ringStack.Has("voice") {
+			if tc.name == "old timer" && !a.stage.ring.Has("voice") {
 				t.Error("old timer cleared the new session's indication")
 			}
 			if tc.name == "follow timeout" {
@@ -166,11 +166,11 @@ func TestFollowListenDeadline(t *testing.T) {
 				s.startListening(srcWake)
 				a.unexpress("voice")
 				s.OnEvent(c, wyoming.Event{Type: wyoming.TypeTranscribe})
-				if a.ringStack.Has("voice") || a.matrixStack.Has("voice") {
+				if a.stage.ring.Has("voice") || a.stage.front.Has("voice") {
 					t.Error("old connection changed the new session's indication")
 				}
 				s.OnEvent(nextConn, wyoming.Event{Type: wyoming.TypeTranscribe})
-				if !a.ringStack.Has("voice") {
+				if !a.stage.ring.Has("voice") {
 					t.Error("new connection did not update its indication")
 				}
 				next.SetReadDeadline(time.Now().Add(time.Second))
@@ -200,7 +200,7 @@ func TestFollowListenDeadline(t *testing.T) {
 				}
 				for _, kind := range []string{wyoming.TypeTranscribe, wyoming.TypeTranscript, wyoming.TypeSynthesize, wyoming.TypeError} {
 					s.OnEvent(c, wyoming.Event{Type: kind, Data: map[string]any{"text": "question?"}})
-					if a.ringStack.Has("voice") || a.matrixStack.Has("voice") || s.awaitingReply() {
+					if a.stage.ring.Has("voice") || a.stage.front.Has("voice") || s.awaitingReply() {
 						t.Errorf("event %s from first cancelled connection changed state after second timeout", kind)
 					}
 				}
