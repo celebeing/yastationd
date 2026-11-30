@@ -89,12 +89,12 @@ func (a *App) musicBandCount() int {
 	return defaultMusicBands
 }
 
-// musicLevelsFresh: spectrum frames are coming (music plays).
-func (a *App) musicLevelsFresh(now time.Time) bool {
-	m := &a.music.screen
+// levelsFresh: spectrum frames are coming (music plays).
+func (ms *musicState) levelsFresh(now time.Time) bool {
+	m := &ms.screen
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return a.music.levelsFreshLocked(now)
+	return ms.levelsFreshLocked(now)
 }
 
 // levelsFreshLocked is musicLevelsFresh with a.music.screen.mu held.
@@ -103,8 +103,8 @@ func (ms *musicState) levelsFreshLocked(now time.Time) bool {
 	return !m.levelsAt.IsZero() && now.Sub(m.levelsAt) <= levelsFresh && ms.streaming.Load()
 }
 
-func (a *App) onMusicPlayback(playing bool) {
-	m := &a.music.screen
+func (ms *musicState) onPlayback(playing bool) {
+	m := &ms.screen
 	m.mu.Lock()
 	was := m.playing
 	m.playing = playing
@@ -114,43 +114,43 @@ func (a *App) onMusicPlayback(playing bool) {
 	if playing == was {
 		return
 	}
-	a.log.Info("music: playback", "playing", playing)
+	ms.log.Info("music: playback", "playing", playing)
 	// The group's state flips on every track change too (Music Assistant restarts its stream,
 	// sometimes twice, seconds apart), so it says nothing about a pause: the track's playback
 	// speed does (onMusicMeta). It only releases a title waiting for playback.
 	if playing && pending != "" {
-		a.showMusicTitle(pending)
+		ms.speaker.showMusicTitle(pending)
 	}
 }
 
-// onMusicSpeed: the same track's playback speed changed — 0 is a pause, back to >0 a resume.
-func (a *App) onMusicSpeed(speed int) {
-	m := &a.music.screen
+// onSpeed: the same track's playback speed changed — 0 is a pause, back to >0 a resume.
+func (ms *musicState) onSpeed(speed int) {
+	m := &ms.screen
 	m.mu.Lock()
 	was := m.paused
 	m.paused = speed == 0
 	m.mu.Unlock()
 	switch {
 	case speed == 0 && !was:
-		a.log.Info("music: paused")
-		a.musicMoment("media_pause")
+		ms.log.Info("music: paused")
+		ms.speaker.musicMoment("media_pause")
 	case speed > 0 && was:
-		a.log.Info("music: resumed")
-		a.musicMoment("media_resume")
+		ms.log.Info("music: resumed")
+		ms.speaker.musicMoment("media_resume")
 	}
 }
 
-func (a *App) onMusicMeta(rest string) {
+func (ms *musicState) onMeta(rest string) {
 	var t musicTrack
 	if rest == "" || json.Unmarshal([]byte(rest), &t) != nil || t.id() == "\x00\x00" {
 		return // no track (cleared): the last one stays known, so its resume is not a new track
 	}
-	m := &a.music.screen
+	m := &ms.screen
 	m.mu.Lock()
 	if t.id() == m.track {
 		m.mu.Unlock()
 		if t.Speed != nil {
-			a.onMusicSpeed(*t.Speed)
+			ms.onSpeed(*t.Speed)
 		}
 		return // the same track: progress, a pause or resume, a reconnect
 	}
@@ -167,9 +167,9 @@ func (a *App) onMusicMeta(rest string) {
 		m.pending = t.line() // shown when it starts playing
 	}
 	m.mu.Unlock()
-	a.log.Info("music: track", "title", t.Title, "artist", t.Artist)
+	ms.log.Info("music: track", "title", t.Title, "artist", t.Artist)
 	if playing {
-		a.showMusicTitle(t.line())
+		ms.speaker.showMusicTitle(t.line())
 	}
 }
 
@@ -190,12 +190,12 @@ func (a *App) musicMoment(name string) {
 	}
 }
 
-func (a *App) onMusicLevels(hexBands string) {
+func (ms *musicState) onLevels(hexBands string) {
 	b, err := hex.DecodeString(hexBands)
 	if err != nil || len(b) == 0 {
 		return
 	}
-	m := &a.music.screen
+	m := &ms.screen
 	now := time.Now()
 	m.mu.Lock()
 	if len(m.bands) != len(b) {
@@ -209,15 +209,15 @@ func (a *App) onMusicLevels(hexBands string) {
 	m.levelsAt = now
 	bands := append([]float64(nil), m.bands...)
 	m.mu.Unlock()
-	a.feedMusicFx(bands, now)
+	ms.speaker.feedMusicFx(bands, now)
 }
 
-// musicBands is the spectrum to draw at now, or nil when there is none to draw (no fresh levels).
-func (a *App) musicBands(now time.Time) []float64 {
-	m := &a.music.screen
+// bands is the spectrum to draw at now, or nil when there is none to draw (no fresh levels).
+func (ms *musicState) bands(now time.Time) []float64 {
+	m := &ms.screen
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if !a.music.levelsFreshLocked(now) {
+	if !ms.levelsFreshLocked(now) {
 		m.drawnAt = time.Time{}
 		return nil
 	}

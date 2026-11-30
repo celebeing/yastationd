@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log/slog"
 	"math"
 	"os"
 	"path/filepath"
@@ -22,7 +23,17 @@ const (
 	duckHold = 1500 * time.Millisecond
 )
 
+// musicHost is what the music's events do on the speaker.
+type musicHost interface {
+	showMusicTitle(line string)
+	musicMoment(name string)
+	feedMusicFx(bands []float64, now time.Time)
+}
+
 type musicState struct {
+	speaker musicHost
+	log     *slog.Logger
+
 	host      *sendspin.Host
 	version   atomic.Value // string: sendspin-host's version, from its READY line
 	streaming atomic.Bool
@@ -109,11 +120,11 @@ func (a *App) onMusicEvent(ev sendspin.Event) {
 		a.music.streaming.Store(on) // a video stops when it starts (media.go)
 		a.log.Info("music: stream", "on", on, "rate", ev.Int(1, 0), "channels", ev.Int(2, 0))
 	case "PLAYBACK":
-		a.onMusicPlayback(firstField(ev) == "playing")
+		a.music.onPlayback(firstField(ev) == "playing")
 	case "META":
-		a.onMusicMeta(ev.Rest)
+		a.music.onMeta(ev.Rest)
 	case "LEVELS":
-		a.onMusicLevels(firstField(ev))
+		a.music.onLevels(firstField(ev))
 	case "VOLUME":
 		v := ev.Int(0, -1)
 		if v < 0 || v > 100 {

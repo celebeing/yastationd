@@ -107,7 +107,7 @@ func (a *App) ambilightShown(now time.Time) []hw.RGBW {
 		return f
 	}
 	s := a.store.get()
-	if s.AmbilightFx && a.ambilightFxOn() && a.musicLevelsFresh(now) {
+	if s.AmbilightFx && a.ambilightFxOn() && a.music.levelsFresh(now) {
 		if fx := a.musicEffect(); fx != nil {
 			f := fx.Frame(now, a.ambilight.Pixels())
 			if r := a.ambilightRenderer(); r != nil {

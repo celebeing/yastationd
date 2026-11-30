@@ -67,7 +67,7 @@ func (a *App) matrixBase(now time.Time) display.FrontFrame {
 			return a.front.Unsynced(now, a.bright.drive())
 		}
 		if a.musicLevelsWanted() {
-			if bands := a.musicBands(now); bands != nil { // music plays: the spectrum under the clock
+			if bands := a.music.bands(now); bands != nil { // music plays: the spectrum under the clock
 				return a.front.ClockLevels(now, a.loc, bands, a.bright.drive())
 			}
 		}

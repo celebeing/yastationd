@@ -235,6 +235,7 @@ func (a *App) wire() {
 	}
 	a.shared.subTopic = func(filter string, fn func(string, []byte)) { a.mqtt.SubscribeTopic(filter, fn) }
 	a.alerts.host, a.alerts.cfg, a.alerts.log = a, a.cfg, a.log
+	a.music.speaker, a.music.log = a, a.log
 	a.alerts.store = func() *stateStore { return a.store }
 	a.alerts.sub = func(topic string, fn func([]byte)) { a.mqtt.Subscribe(topic, fn) }
 }
