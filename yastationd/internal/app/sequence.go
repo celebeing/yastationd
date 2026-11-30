@@ -97,19 +97,70 @@ const (
 	maxSequenceMs = 5 * 60 * 1000           // a step is cut at 5 min: a sequence is a show, not a mode
 )
 
+// sequences are the shows running as steps, one per slot.
 type sequences struct {
 	mu   sync.Mutex
-	stop map[string]chan struct{}
-	// run is what a slot's sequence was started for (a moment's name, its TTL timer), keyed by
-	// slot and valid while stop[slot] is its stop.
-	run map[string]seqRun
+	runs map[string]*seqRun
 }
 
+// seqRun is one run of steps in a slot.
 type seqRun struct {
-	stop     chan struct{}
-	moment   string
-	deadline *time.Timer // nil: no TTL
-	keptRing bool        // a ring kept under the steps for the show's TTL (runSteps's ring)
+	stop     chan struct{} // closed when another show takes the slot, or the slot is ended
+	moment   string        // the moment it shows ("" none: a scenario, a hook's show)
+	deadline *time.Timer   // nil: no TTL
+	keptRing bool          // a ring kept under the steps for the show's TTL (runSteps's keptRing)
+}
+
+// begin registers a new run in slot (the caller has cancelled the one before).
+func (q *sequences) begin(slot string, ttl time.Duration, keptRing bool) *seqRun {
+	r := &seqRun{stop: make(chan struct{}), keptRing: keptRing}
+	if ttl > 0 {
+		r.deadline = time.NewTimer(ttl)
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.runs == nil {
+		q.runs = map[string]*seqRun{}
+	}
+	q.runs[slot] = r
+	return r
+}
+
+// cancel stops the runs of slots, if any.
+func (q *sequences) cancel(slots ...string) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, s := range slots {
+		if r := q.runs[s]; r != nil {
+			close(r.stop)
+			delete(q.runs, s)
+		}
+	}
+}
+
+// current: r is still the run of slot.
+func (q *sequences) current(slot string, r *seqRun) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.runs[slot] == r
+}
+
+// running: slot has a run.
+func (q *sequences) running(slot string) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.runs[slot] != nil
+}
+
+// finish forgets r if it is still the run of slot, and then calls then with the registry still
+// locked (so a new show of the slot cannot start between the two).
+func (q *sequences) finish(slot string, r *seqRun, then func()) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.runs[slot] == r {
+		delete(q.runs, slot)
+		then()
+	}
 }
 
 // renewMoment: slot already runs moment name's show (as steps); its TTL starts over (ttl) instead
@@ -119,8 +170,8 @@ type seqRun struct {
 func (a *App) renewMoment(slot, name string, ttl time.Duration) bool {
 	a.seqs.mu.Lock()
 	defer a.seqs.mu.Unlock()
-	r, ok := a.seqs.run[slot]
-	if !ok || r.moment != name || a.seqs.stop[slot] != r.stop {
+	r := a.seqs.runs[slot]
+	if r == nil || r.moment != name {
 		return false
 	}
 	if r.deadline != nil && ttl > 0 {
@@ -139,23 +190,14 @@ func (a *App) renewMoment(slot, name string, ttl time.Duration) bool {
 func (a *App) markMoment(slot, name string) {
 	a.seqs.mu.Lock()
 	defer a.seqs.mu.Unlock()
-	if r, ok := a.seqs.run[slot]; ok && a.seqs.stop[slot] == r.stop {
+	if r := a.seqs.runs[slot]; r != nil {
 		r.moment = name
-		a.seqs.run[slot] = r
 	}
 }
 
-// cancelSteps stops the sequence running in slot, if any (its layers stay for the caller).
-func (a *App) cancelSteps(slot string) {
-	a.seqs.mu.Lock()
-	for _, s := range []string{slot, soundSlot(slot)} { // and the sound layered beside it (layers.go)
-		if c := a.seqs.stop[s]; c != nil {
-			close(c)
-			delete(a.seqs.stop, s)
-		}
-	}
-	a.seqs.mu.Unlock()
-}
+// cancelSteps stops the sequence running in slot, if any (its layers stay for the caller), and
+// the sound layered beside it (layers.go).
+func (a *App) cancelSteps(slot string) { a.seqs.cancel(slot, soundSlot(slot)) }
 
 // ringName is the ring effect the step drives: its own, or its expression's ring part ("" none).
 func (st scenarioStep) ringName() string {
@@ -238,53 +280,33 @@ func (p placement) sound() placement { p.slot, p.kept = soundSlot(p.slot), 0; re
 // effect kept under the whole show at p.kept (a voice stage's ring under the owner's front-only
 // sequence).
 func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
-	slot, ttl, ring, ringPrio := p.slot, p.ttl, keptRing, p.kept
+	slot, ttl := p.slot, p.ttl
 	a.cancelSteps(slot)
-	stop := make(chan struct{})
-	a.seqs.mu.Lock()
-	if a.seqs.stop == nil {
-		a.seqs.stop = map[string]chan struct{}{}
-	}
-	a.seqs.stop[slot] = stop
-	a.seqs.mu.Unlock()
-	keepRing := ring != ""
+	keepRing := keptRing != ""
+	run := a.seqs.begin(slot, ttl, keepRing)
+	stop := run.stop
 	if keepRing {
-		if r := effect(ring); r != nil {
-			a.pushRing(slot, ringPrio, ttl, ring, false, r)
+		if r := effect(keptRing); r != nil {
+			a.pushRing(slot, p.kept, ttl, keptRing, false, r)
 		}
-		if eff := a.outerEffect(slot, "", ring); eff != "" {
+		if eff := a.outerEffect(slot, "", keptRing); eff != "" {
 			if r := effect(eff); r != nil {
-				a.pushOuter(slot, ringPrio, ttl, eff, r)
+				a.pushOuter(slot, p.kept, ttl, eff, r)
 			}
 		}
 	}
-	mine := func() bool { // the slot still runs this show
-		a.seqs.mu.Lock()
-		defer a.seqs.mu.Unlock()
-		return a.seqs.stop[slot] == stop
-	}
+	mine := func() bool { return a.seqs.current(slot, run) } // the slot still runs this show
 	end := func() {
-		a.seqs.mu.Lock()
-		if a.seqs.stop[slot] == stop {
-			delete(a.seqs.stop, slot)
+		a.seqs.finish(slot, run, func() {
 			a.ringStack.Remove(slot)
 			a.removeOuter(slot)
 			a.matrixStack.Remove(slot)
-		}
-		a.seqs.mu.Unlock()
+		})
 	}
 	var deadline <-chan time.Time
-	var timer *time.Timer
-	if ttl > 0 {
-		timer = time.NewTimer(ttl)
-		deadline = timer.C
+	if run.deadline != nil {
+		deadline = run.deadline.C
 	}
-	a.seqs.mu.Lock()
-	if a.seqs.run == nil {
-		a.seqs.run = map[string]seqRun{}
-	}
-	a.seqs.run[slot] = seqRun{stop: stop, deadline: timer, keptRing: keepRing}
-	a.seqs.mu.Unlock()
 	// show starts step i (the first one before returning, so the caller's slot is never empty)
 	// and reports how long it lasts; held = it stays until the slot moves on.
 	show := func(i int) (d time.Duration, held bool) {

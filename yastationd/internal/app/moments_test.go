@@ -169,7 +169,7 @@ func TestSequenceStoppedBySlot(t *testing.T) {
 	if !a.ringStack.Has("voice") {
 		t.Fatal("the express was undone by the stopped sequence")
 	}
-	if a.seqs.stop["voice"] != nil {
+	if a.seqs.running("voice") {
 		t.Fatal("the sequence still runs")
 	}
 	// a new sequence in the slot replaces the old one
@@ -266,7 +266,7 @@ func TestVoiceStagesHandOver(t *testing.T) {
 	}
 	// thinking (the default expression) takes the slot: the sequence stops, its ring goes
 	a.moment("voice", "thinking", time.Minute)
-	if a.seqs.stop["voice"] != nil {
+	if a.seqs.running("voice") {
 		t.Fatal("listening's sequence still runs under thinking")
 	}
 	if r, _ := layers(a, "voice"); !r {

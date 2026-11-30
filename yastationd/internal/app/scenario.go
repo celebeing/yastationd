@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
 )
 
 // Scenarios: named compositions in time over the surfaces (docs/display-expressions.md), played as
