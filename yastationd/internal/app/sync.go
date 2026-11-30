@@ -20,15 +20,14 @@ import (
 
 // Sync between speakers (docs/settings.md, "Sync"): an item the owner marks shared lives in a
 // retained topic, <prefix>/shared/<kind>/<item>, and every speaker takes its value. Kinds:
-// "setting" (a config key with Sync in the registry), "option" (an HA config entity: clock
-// brightness, durations…), "moment/<display kind>" (a moment, among speakers whose front display
-// is of that kind). The broker's order decides between two speakers changing one item at once:
+// "setting" (a config key with Sync in the registry) and "option" (an HA config entity: clock
+// brightness, durations…); moments travel in packs, not here. The broker's order decides between two speakers changing one item at once:
 // each takes every message in that order, so all end on the last one. A speaker that was off
 // gets the values when it connects. Sharing needs no leader.
 
 // sharedMsg is a shared item's retained payload.
 type sharedMsg struct {
-	V  json.RawMessage `json:"v"`  // the value: a setting's lines, an option's state, a moment's candidates (null: the defaults)
+	V  json.RawMessage `json:"v"`  // the value: a setting's lines, an option's state (null: a setting at its default)
 	At int64           `json:"at"` // unix ms of the change
 	By string          `json:"by"` // the speaker it came from
 }
@@ -85,8 +84,6 @@ func (a *App) sharedNow() int64 {
 	}
 }
 
-func (a *App) momentKind() string { return "moment/" + a.frontKind() }
-
 func (a *App) sharedGet(kind, item string) (sharedMsg, bool) {
 	a.shared.mu.Lock()
 	defer a.shared.mu.Unlock()
@@ -124,7 +121,7 @@ func (a *App) localShared(kind, item string) (json.RawMessage, bool) {
 		b, _ := json.Marshal(v.value)
 		return b, true
 	}
-	return nil, false // moments are no longer shared (v0.22): they travel in packs
+	return nil, false // no other kind (moments were one until v0.22; they travel in packs)
 }
 
 // settingShared is a key's value as shared: null while c leaves it at the default (the file does
@@ -204,13 +201,11 @@ func (a *App) shareChanged(kind, item string) {
 	}
 }
 
-// syncKinds: the kinds of shared items this speaker takes.
-func (a *App) syncKinds() []string {
-	return []string{"setting", "option"} // not moments (v0.22): they travel in packs
-}
+// syncKinds: the kinds of shared items.
+var syncKinds = []string{"setting", "option"}
 
 func (a *App) syncSubscribe() {
-	for _, kind := range a.syncKinds() {
+	for _, kind := range syncKinds {
 		a.mqtt.SubscribeTopic(a.topics.SharedAll(kind), func(topic string, payload []byte) {
 			if item := a.topics.SharedItem(kind, topic); item != "" {
 				a.onShared(kind, item, payload)
@@ -299,7 +294,7 @@ type syncView struct {
 	Connected bool                `json:"connected"`
 	Settings  map[string]sharedAt `json:"settings"`
 	Options   map[string]sharedAt `json:"options"`
-	Moments   map[string]sharedAt `json:"moments"`
+	Moments   map[string]sharedAt `json:"moments"`    // always empty (moments are not shared since v0.22); the web app reads it
 	OptionIDs []string            `json:"option_ids"` // the options this speaker can share
 	// Rejected: shared settings whose value failed its trial here and is not taken
 	// ("setting/<key>"; until the item changes again).
@@ -330,8 +325,6 @@ func (a *App) syncViewNow() syncView {
 			v.Settings[item] = at
 		case kind == "option":
 			v.Options[item] = at
-		case kind == a.momentKind():
-			v.Moments[item] = at
 		}
 	}
 	a.shared.mu.Unlock()
@@ -350,14 +343,13 @@ func (a *App) syncViewNow() syncView {
 	return v
 }
 
-// splitShared splits a shared item's key (kind + "/" + item) at its last slash: a moment's kind
-// has one of its own.
+// splitShared splits a shared item's key (kind + "/" + item).
 func splitShared(key string) (kind, item string) {
-	i := strings.LastIndexByte(key, '/')
-	return key[:max(i, 0)], key[i+1:]
+	kind, item, _ = strings.Cut(key, "/")
+	return kind, item
 }
 
-// apiSync: GET what is shared; POST {"kind": "setting"|"option"|"moment", "item": …, "on": bool}
+// apiSync: GET what is shared; POST {"kind": "setting"|"option", "item": …, "on": bool}
 // starts sharing this speaker's value of the item, or stops sharing it.
 func (a *App) apiSync(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
@@ -374,9 +366,6 @@ func (a *App) apiSync(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		kind := in.Kind
-		if kind == "moment" {
-			kind = a.momentKind()
-		}
 		if _, ok := a.localShared(kind, in.Item); !ok {
 			writeErr(w, http.StatusUnprocessableEntity, in.Kind+" "+in.Item+": cannot be shared")
 			return

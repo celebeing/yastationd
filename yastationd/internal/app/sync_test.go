@@ -52,7 +52,7 @@ func (b *fakeBroker) attach(a *App) {
 }
 
 func deliver(a *App, topic, payload string) {
-	for _, kind := range a.syncKinds() {
+	for _, kind := range syncKinds {
 		if item := a.topics.SharedItem(kind, topic); item != "" {
 			a.onShared(kind, item, []byte(payload))
 		}
@@ -308,10 +308,11 @@ func TestMomentsNotShared(t *testing.T) {
 	s1, s2 := momentSpeaker(t, "s1"), momentSpeaker(t, "s2")
 	b.attach(s1)
 	b.attach(s2)
-	if s1.publishShared(s1.momentKind(), "listening", true) {
+	const oldKind = "moment/seg7" // the kind an older speaker shared its moments under
+	if s1.publishShared(oldKind, "listening", true) {
 		t.Fatal("a moment was offered for sharing")
 	}
-	s2.onShared(s2.momentKind(), "listening", []byte(`{"v": ["wink"], "at": 1, "by": "old"}`))
+	s2.onShared(oldKind, "listening", []byte(`{"v": ["wink"], "at": 1, "by": "old"}`))
 	b.flush()
 	if c := s2.momentCandidates("listening"); len(c) != 1 || c[0].Ref != "listening" {
 		t.Fatalf("a retained shared moment was taken: %v", c)
