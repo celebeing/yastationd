@@ -36,7 +36,7 @@ type shared struct {
 	mu       sync.Mutex
 	items    map[string]sharedMsg // kind + "/" + item
 	rejected map[string]int64     // kind + "/" + item → the At of a shared value whose trial failed here
-	lastAt   atomic.Int64         // the last At this speaker gave (sharedNow)
+	lastAt   atomic.Int64         // the last At this speaker gave (stamp)
 	bus      publisher            // tests: in place of the MQTT client
 	fuse     syncFuse
 	// tests: in place of the clock and the timer of a pause
@@ -66,37 +66,37 @@ func (a *App) sharedBus() publisher {
 	return a.mqtt
 }
 
-// sharedNow: the At of a change, unix ms, never repeating on this speaker (a rejected value is
+// stamp: the At of a change, unix ms, never repeating on this speaker (a rejected value is
 // known by its At, so two changes in one millisecond must differ).
-func (a *App) sharedNow() int64 {
+func (sh *shared) stamp() int64 {
 	for {
-		last, now := a.shared.lastAt.Load(), time.Now().UnixMilli()
+		last, now := sh.lastAt.Load(), time.Now().UnixMilli()
 		if now <= last {
 			now = last + 1
 		}
-		if a.shared.lastAt.CompareAndSwap(last, now) {
+		if sh.lastAt.CompareAndSwap(last, now) {
 			return now
 		}
 	}
 }
 
-func (a *App) sharedGet(kind, item string) (sharedMsg, bool) {
-	a.shared.mu.Lock()
-	defer a.shared.mu.Unlock()
-	m, ok := a.shared.items[kind+"/"+item]
+func (sh *shared) get(kind, item string) (sharedMsg, bool) {
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+	m, ok := sh.items[kind+"/"+item]
 	return m, ok
 }
 
-func (a *App) sharedSet(kind, item string, m *sharedMsg) {
-	a.shared.mu.Lock()
-	defer a.shared.mu.Unlock()
-	if a.shared.items == nil {
-		a.shared.items = map[string]sharedMsg{}
+func (sh *shared) set(kind, item string, m *sharedMsg) {
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+	if sh.items == nil {
+		sh.items = map[string]sharedMsg{}
 	}
 	if m == nil {
-		delete(a.shared.items, kind+"/"+item)
+		delete(sh.items, kind+"/"+item)
 	} else {
-		a.shared.items[kind+"/"+item] = *m
+		sh.items[kind+"/"+item] = *m
 	}
 }
 
@@ -162,7 +162,7 @@ func (a *App) publishShared(kind, item string, on bool) bool {
 		return false
 	}
 	if !on {
-		a.sharedSet(kind, item, nil)
+		a.shared.set(kind, item, nil)
 		bus.Publish(a.topics.Shared(kind, item), "")
 		return true
 	}
@@ -179,16 +179,16 @@ func (a *App) sendShared(bus publisher, kind, item string, v json.RawMessage) {
 	if a.shared.fuse.paused(a.shared.clock()) || a.fuseNote(kind+"/"+item, a.cfg().DeviceID) {
 		return // stays local; the shared value comes back when the pause ends
 	}
-	m := sharedMsg{V: v, At: a.sharedNow(), By: a.cfg().DeviceID}
+	m := sharedMsg{V: v, At: a.shared.stamp(), By: a.cfg().DeviceID}
 	b, _ := json.Marshal(m)
-	a.sharedSet(kind, item, &m)
+	a.shared.set(kind, item, &m)
 	bus.Publish(a.topics.Shared(kind, item), string(b))
 }
 
 // shareChanged: after a local change of an item, a shared one goes out to the others (nothing
 // when it already holds the shared value, e.g. it was just taken from there).
 func (a *App) shareChanged(kind, item string) {
-	m, ok := a.sharedGet(kind, item)
+	m, ok := a.shared.get(kind, item)
 	if !ok {
 		return
 	}
@@ -213,14 +213,14 @@ func (a *App) syncSubscribe() {
 // onShared takes a shared item's value (an empty payload: no longer shared; the value stays).
 func (a *App) onShared(kind, item string, payload []byte) {
 	if len(payload) == 0 {
-		a.sharedSet(kind, item, nil)
+		a.shared.set(kind, item, nil)
 		return
 	}
 	var m sharedMsg
 	if json.Unmarshal(payload, &m) != nil || len(m.V) == 0 {
 		return
 	}
-	a.sharedSet(kind, item, &m)
+	a.shared.set(kind, item, &m)
 	a.takeShared(kind, item, m)
 }
 
@@ -229,7 +229,7 @@ func (a *App) takeShared(kind, item string, m sharedMsg) {
 	if v, ok := a.localShared(kind, item); !ok || sameJSON(v, normShared(kind, item, m.V)) {
 		return
 	}
-	if a.syncRejected(kind+"/"+item) == m.At {
+	if a.shared.rejectedList(kind+"/"+item) == m.At {
 		return // this value failed its trial here; a later change is tried again
 	}
 	if a.shared.fuse.paused(a.shared.clock()) || a.fuseNote(kind+"/"+item, m.By) {
@@ -251,7 +251,7 @@ func (a *App) applyShared(kind, item string, v json.RawMessage) error {
 		}
 		restart, _, err := a.applyConfigKeys(map[string][]string{item: vals}, "shared by the other speakers", whySync)
 		if err == nil && restart {
-			m, _ := a.sharedGet(kind, item)
+			m, _ := a.shared.get(kind, item)
 			a.notePendingSync(kind+"/"+item, m.At)
 		}
 		return err
@@ -384,7 +384,7 @@ func (a *App) shareSettings(c *config.Config, changed []string) {
 		return
 	}
 	for _, name := range changed {
-		m, ok := a.sharedGet("setting", name)
+		m, ok := a.shared.get("setting", name)
 		k := config.Lookup(name)
 		if !ok || k == nil || !k.Sync {
 			continue
@@ -452,8 +452,8 @@ func (a *App) loadSyncRejected() {
 	a.shared.mu.Unlock()
 }
 
-func (a *App) syncRejected(key string) int64 {
-	a.shared.mu.Lock()
-	defer a.shared.mu.Unlock()
-	return a.shared.rejected[key]
+func (sh *shared) rejectedList(key string) int64 {
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+	return sh.rejected[key]
 }

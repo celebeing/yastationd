@@ -187,10 +187,10 @@ func (a *App) endAlarm(stop chan struct{}) {
 }
 
 // alarmRinging: a timer rings here now.
-func (a *App) alarmRinging() bool {
-	a.timers.mu.Lock()
-	defer a.timers.mu.Unlock()
-	return a.timers.alarm != nil
+func (ts *timers) alarmRinging() bool {
+	ts.mu.Lock()
+	defer ts.mu.Unlock()
+	return ts.alarm != nil
 }
 
 // stopAlarm silences a ringing alarm; reports whether one was ringing (so the key press that

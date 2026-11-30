@@ -36,5 +36,5 @@ Configuration → Music → Music sources (with `music_duck_db`).
 ## Adding a source
 
 A source implements `mediaSource` (`name`, `playing`, `setDuck`, `pause`) and is registered with
-`addMedia` before the loop starts (`App.Run`). Its track and pauses go to the display through
+`a.media.add` before the loop starts (`App.Run`). Its track and pauses go to the display through
 `showMusicTitle` and `musicMoment` (`media_pause` / `media_resume`), like the two above.

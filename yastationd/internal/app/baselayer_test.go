@@ -165,7 +165,7 @@ func TestRenewedShowKeepsItsRing(t *testing.T) {
 	const slot = "voice"
 	steps := []scenarioStep{{Text: "x", Hold: true}}
 	a.runSteps(placement{slot: slot, front: display.PrioVoice, ring: display.PrioVoice, kept: display.PrioVoice, ttl: 300 * time.Millisecond}, steps, "listening")
-	a.markMoment(slot, "listening")
+	a.seqs.mark(slot, "listening")
 	time.Sleep(150 * time.Millisecond)
 	if !a.renewMoment(slot, "listening", 2*time.Second) {
 		t.Fatal("the running show was not renewed")

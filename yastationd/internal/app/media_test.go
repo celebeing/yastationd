@@ -34,15 +34,15 @@ func TestMusicOverlapNewest(t *testing.T) {
 	a.conf.Store(&c)
 	ma := &fakeSource{n: "music_assistant"}
 	bt := &fakeSource{n: "bluetooth", canPause: true}
-	a.addMedia(ma)
-	a.addMedia(bt)
+	a.media.add(ma)
+	a.media.add(bt)
 	now := time.Now()
 	tick := func(level float32) { now = now.Add(duckTick); a.mediaTick(now, level) }
 
 	ma.on = true
 	tick(1)
-	if ma.level != 1 || a.playingSource() != "music_assistant" {
-		t.Fatalf("Music Assistant alone: level %v, playing %q", ma.level, a.playingSource())
+	if ma.level != 1 || a.media.playing() != "music_assistant" {
+		t.Fatalf("Music Assistant alone: level %v, playing %q", ma.level, a.media.playing())
 	}
 	bt.on, bt.canPause = true, false // a phone that ignores the pause: still playing
 	tick(1)

@@ -63,13 +63,14 @@ func (a *App) startVideo() bool {
 // stopVideo ends the current playback, if any; its audio stops with it. It does not publish the
 // display mode (the caller sets the next one, or calls publishDisplayMode).
 func (a *App) stopVideo(reason string) bool {
-	a.video.mu.Lock()
-	r := a.video.run
+	v := &a.video
+	v.mu.Lock()
+	r := v.run
 	if r != nil {
-		a.video.run = nil
+		v.run = nil
 		close(r.quit)
 	}
-	a.video.mu.Unlock()
+	v.mu.Unlock()
 	if r != nil {
 		a.log.Info("video: stopped", "reason", reason)
 	}
@@ -99,10 +100,10 @@ func (a *App) endVideo(r *videoRun, reason string) {
 	}
 }
 
-func (a *App) videoActive() bool {
-	a.video.mu.Lock()
-	defer a.video.mu.Unlock()
-	return a.video.run != nil
+func (v *videoState) active() bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.run != nil
 }
 
 func (a *App) playVideo(r *videoRun) {

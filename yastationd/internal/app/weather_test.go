@@ -38,25 +38,25 @@ func TestWeatherFromHA(t *testing.T) {
 	a := weatherApp(t, "weather.home", "")
 	h := a.weatherComponent()
 	now := time.Now()
-	if w := a.currentWeather(now); w.Known {
+	if w := a.weather.current(now); w.Known {
 		t.Fatalf("weather before HA came: %+v", w)
 	}
 	h.OnLink(true)
 	h.OnState(esphome.HAState{Entity: "weather.home"}, "Snowy")
 	h.OnState(esphome.HAState{Entity: "weather.home", Attribute: "temperature"}, "-8.5")
-	if w := a.currentWeather(now); !w.Known || w.Condition != "snowy" || w.Temp != -8.5 {
+	if w := a.weather.current(now); !w.Known || w.Condition != "snowy" || w.Temp != -8.5 {
 		t.Fatalf("weather: %+v", w)
 	}
 	h.OnState(esphome.HAState{Entity: "weather.home", Attribute: "temperature"}, "unavailable")
-	if w := a.currentWeather(now); w.Known {
+	if w := a.weather.current(now); w.Known {
 		t.Fatalf("an unavailable temperature still shown: %+v", w)
 	}
 	h.OnState(esphome.HAState{Entity: "weather.home", Attribute: "temperature"}, "-9")
 	h.OnLink(false) // HA gone: the last weather stays a while, then goes
-	if w := a.currentWeather(time.Now().Add(time.Hour)); !w.Known {
+	if w := a.weather.current(time.Now().Add(time.Hour)); !w.Known {
 		t.Fatal("the weather went at once with HA")
 	}
-	if w := a.currentWeather(time.Now().Add(weatherMaxAge + time.Minute)); w.Known {
+	if w := a.weather.current(time.Now().Add(weatherMaxAge + time.Minute)); w.Known {
 		t.Fatalf("stale weather still shown: %+v", w)
 	}
 }

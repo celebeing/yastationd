@@ -31,14 +31,14 @@ func (a *App) faceFrame(mode string, now time.Time) display.FrontFrame {
 	}
 	var d display.FaceData
 	if mode == display.FaceWeather {
-		d.Weather = a.currentWeather(now)
+		d.Weather = a.weather.current(now)
 	}
 	return a.front.Face(mode, now, a.loc, d, a.bright.drive())
 }
 
 // displayMode is the mode HA sees: "video" while one plays, else the persisted mode.
 func (a *App) displayMode() string {
-	if a.videoActive() {
+	if a.video.active() {
 		return videoMode
 	}
 	m := a.store.get().Mode

@@ -66,15 +66,15 @@ func (m *cpuMeter) sample(stat string, now time.Time) (float64, bool) {
 	return m.pct, m.have
 }
 
-// cpuPercent is the load now. The first call has nothing to compare with, so it measures a moment.
-func (a *App) cpuPercent(path string) (float64, bool) {
+// percent is the load now. The first call has nothing to compare with, so it measures a moment.
+func (c *cpuMeter) percent(path string) (float64, bool) {
 	read := func() string {
 		b, _ := os.ReadFile(path)
 		return string(b)
 	}
-	if pct, ok := a.cpu.sample(read(), time.Now()); ok {
+	if pct, ok := c.sample(read(), time.Now()); ok {
 		return pct, true
 	}
 	time.Sleep(cpuMinSpan + 50*time.Millisecond)
-	return a.cpu.sample(read(), time.Now())
+	return c.sample(read(), time.Now())
 }

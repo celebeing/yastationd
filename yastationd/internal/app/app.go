@@ -275,10 +275,10 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	if a.music.host != nil {
 		go a.music.host.Run(stop)
-		a.addMedia(maSource{a})
+		a.media.add(maSource{a})
 	}
 	if b, ok := a.bluetoothControl().(*bluetooth.Manager); ok && b != nil {
-		a.addMedia(&btSource{a: a, bt: b})
+		a.media.add(&btSource{a: a, bt: b})
 	}
 	go a.mediaLoop(stop) // ducking and the overlap policy for the sources above (media.go)
 	if a.spot != nil {

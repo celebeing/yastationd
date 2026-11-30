@@ -65,7 +65,7 @@ var momentCatalog = []momentInfo{
 	{Name: "bluetooth_connected", When: "a phone connected over Bluetooth"},
 	{Name: "bluetooth_disconnected", When: "a phone's Bluetooth connection ended"},
 	{Name: "call_outgoing", When: "this speaker calls another (held until answered or ended)", slot: slotIntercom, prio: prioCallFront, ringPrio: display.PrioCall},
-	{Name: "call_incoming", When: "another speaker calls this one (held until answered or ended)", slot: slotIntercom, prio: prioCallFront, ringPrio: display.PrioCall, yield: (*App).icWindow},
+	{Name: "call_incoming", When: "another speaker calls this one (held until answered or ended)", slot: slotIntercom, prio: prioCallFront, ringPrio: display.PrioCall, yield: func(a *App) bool { return a.ic.window() }},
 	{Name: "call_connected", When: "an intercom call is up (held until it ends); no sound here = the announce chime", slot: slotIntercom, prio: prioCallFront, ringPrio: display.PrioCall, yield: (*App).icInCallYield},
 	{Name: "call_ended", When: "an intercom call that was up ended", slot: slotIntercomEnd, ringPrio: display.PrioCall, ttl: 600 * time.Millisecond},
 	{Name: "call_cancelled", When: "a call ended before it was up (hung up while ringing)", slot: slotIntercomEnd, ringPrio: display.PrioCall, ttl: 600 * time.Millisecond},

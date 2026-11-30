@@ -80,17 +80,17 @@ func (a *App) weatherComponent() *esphome.HAStates {
 	}
 }
 
-// currentWeather is the weather to show at now: none without a temperature (not yet, HA's
+// current is the weather to show at now: none without a temperature (not yet, HA's
 // "unavailable"), or when HA has been gone longer than weatherMaxAge.
-func (a *App) currentWeather(now time.Time) display.Weather {
-	a.weather.mu.Lock()
-	defer a.weather.mu.Unlock()
-	if !a.weather.linked && (a.weather.lost.IsZero() || now.Sub(a.weather.lost) > weatherMaxAge) {
+func (ws *weatherState) current(now time.Time) display.Weather {
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	if !ws.linked && (ws.lost.IsZero() || now.Sub(ws.lost) > weatherMaxAge) {
 		return display.Weather{}
 	}
-	t, err := strconv.ParseFloat(a.weather.temp, 64)
+	t, err := strconv.ParseFloat(ws.temp, 64)
 	if err != nil {
 		return display.Weather{}
 	}
-	return display.Weather{Condition: a.weather.condition, Temp: t, Known: true}
+	return display.Weather{Condition: ws.condition, Temp: t, Known: true}
 }

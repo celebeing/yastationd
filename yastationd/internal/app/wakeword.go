@@ -94,7 +94,7 @@ func (a *App) onWakeEvent(ev wake.Event) {
 			}
 		default:
 			a.log.Info("wake: detected", "phrase", ev.Phrase, "at", ev.At)
-			a.duckNow()
+			a.media.duckNow()
 			if a.arbitrationOn() {
 				a.arbitrateWake(ev) // the loudest of the speakers that heard it answers
 				return
@@ -102,12 +102,12 @@ func (a *App) onWakeEvent(ev wake.Event) {
 			a.startWake(ev)
 		}
 	case wake.KindCommand:
-		if a.alarmRinging() { // a «стоп» that did not stop a timer is diagnosed from these
+		if a.timers.alarmRinging() { // a «стоп» that did not stop a timer is diagnosed from these
 			a.log.Info("alarm: command heard", "phrase", ev.Phrase, "at", ev.At)
 		}
 		a.onCommand(ev.Phrase)
 	default:
-		if a.alarmRinging() {
+		if a.timers.alarmRinging() {
 			a.log.Info("alarm: near miss", "kind", ev.Kind, "phrase", ev.Phrase, "at", ev.At)
 			// The beep sits on the mics: a «стоп» over it often scores just under the threshold
 			// (seen 2026-11-05: a near miss, then a hit 2.4 s later). While it rings, a near miss of

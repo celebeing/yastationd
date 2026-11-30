@@ -148,13 +148,13 @@ func (a *App) sayAloud(text string) {
 	a.publishStateEvent("say", string(b))
 }
 
-// alertSpeechSoon: an announcement now is the alert the speaker just asked HA to say (it plays
+// speechSoon: an announcement now is the alert the speaker just asked HA to say (it plays
 // without the announce chime). Taken once.
-func (a *App) alertSpeechSoon() bool {
-	a.alerts.mu.Lock()
-	defer a.alerts.mu.Unlock()
-	if !a.alerts.sayAt.IsZero() && time.Since(a.alerts.sayAt) < alertSayHold {
-		a.alerts.sayAt = time.Time{}
+func (st *alertState) speechSoon() bool {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if !st.sayAt.IsZero() && time.Since(st.sayAt) < alertSayHold {
+		st.sayAt = time.Time{}
 		return true
 	}
 	return false

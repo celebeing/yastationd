@@ -100,7 +100,7 @@ func (a *App) startESPHome(ctx context.Context) {
 
 // phonePlaying: a phone plays through the speaker over Bluetooth.
 func (a *App) phonePlaying() bool {
-	for _, s := range a.mediaSources() {
+	for _, s := range a.media.list() {
 		if bs, ok := s.(*btSource); ok && bs.playing() {
 			return true
 		}

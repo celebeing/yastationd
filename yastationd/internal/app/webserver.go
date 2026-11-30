@@ -101,32 +101,32 @@ func (a *App) webHandler() http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("/api/info", a.apiInfo)
 	api.HandleFunc("/api/login", a.apiLogin)
-	api.HandleFunc("/api/peers", a.authed(a.apiPeers))
-	api.HandleFunc("/api/peers/", a.authed(a.apiPeer))
-	api.HandleFunc("/api/state", a.authed(a.apiState))
-	api.HandleFunc("/api/control/", a.authed(a.apiControl))
-	api.HandleFunc("/api/password", a.authed(a.apiPassword))
-	api.HandleFunc("/api/config", a.authed(a.apiConfig))
-	api.HandleFunc("/api/settings", a.authed(a.apiSettings))
-	api.HandleFunc("/api/sync", a.authed(a.apiSync))
-	api.HandleFunc("/api/wifi", a.authed(a.apiWifi))
-	api.HandleFunc("/api/wifi/networks", a.authed(a.apiWifiAdd))
-	api.HandleFunc("/api/bluetooth", a.authed(a.apiBluetooth))
-	api.HandleFunc("/api/bluetooth/", a.authed(a.apiBluetooth))
-	api.HandleFunc("/api/moments", a.authed(a.apiMoments))
-	api.HandleFunc("/api/moments/", a.authed(a.apiMoments))
-	api.HandleFunc("/api/moment/", a.authed(a.apiMoment))
-	api.HandleFunc("/api/log", a.authed(a.apiLog))
-	api.HandleFunc("/api/vitals", a.authed(a.apiVitals))
-	api.HandleFunc("/api/diag", a.authed(a.apiDiag))
-	api.HandleFunc("/api/assets", a.authed(a.apiAssets))
-	api.HandleFunc("/api/assets/", a.authed(a.apiAssets))
-	api.HandleFunc("/api/calibrate/light", a.authed(a.apiLightCal))
-	api.HandleFunc("/api/calibrate/acoustic", a.authed(a.apiAcousticCal))
-	api.HandleFunc("/api/packs", a.authed(a.apiPacks))
-	api.HandleFunc("/api/packs/", a.authed(a.apiPacks))
-	api.HandleFunc("/api/voices", a.authed(a.apiVoices))
-	api.HandleFunc("/api/voices/", a.authed(a.apiVoices))
+	api.HandleFunc("/api/peers", a.web.authed(a.apiPeers))
+	api.HandleFunc("/api/peers/", a.web.authed(a.apiPeer))
+	api.HandleFunc("/api/state", a.web.authed(a.apiState))
+	api.HandleFunc("/api/control/", a.web.authed(a.apiControl))
+	api.HandleFunc("/api/password", a.web.authed(a.apiPassword))
+	api.HandleFunc("/api/config", a.web.authed(a.apiConfig))
+	api.HandleFunc("/api/settings", a.web.authed(a.apiSettings))
+	api.HandleFunc("/api/sync", a.web.authed(a.apiSync))
+	api.HandleFunc("/api/wifi", a.web.authed(a.apiWifi))
+	api.HandleFunc("/api/wifi/networks", a.web.authed(a.apiWifiAdd))
+	api.HandleFunc("/api/bluetooth", a.web.authed(a.apiBluetooth))
+	api.HandleFunc("/api/bluetooth/", a.web.authed(a.apiBluetooth))
+	api.HandleFunc("/api/moments", a.web.authed(a.apiMoments))
+	api.HandleFunc("/api/moments/", a.web.authed(a.apiMoments))
+	api.HandleFunc("/api/moment/", a.web.authed(a.apiMoment))
+	api.HandleFunc("/api/log", a.web.authed(a.apiLog))
+	api.HandleFunc("/api/vitals", a.web.authed(a.apiVitals))
+	api.HandleFunc("/api/diag", a.web.authed(a.apiDiag))
+	api.HandleFunc("/api/assets", a.web.authed(a.apiAssets))
+	api.HandleFunc("/api/assets/", a.web.authed(a.apiAssets))
+	api.HandleFunc("/api/calibrate/light", a.web.authed(a.apiLightCal))
+	api.HandleFunc("/api/calibrate/acoustic", a.web.authed(a.apiAcousticCal))
+	api.HandleFunc("/api/packs", a.web.authed(a.apiPacks))
+	api.HandleFunc("/api/packs/", a.web.authed(a.apiPacks))
+	api.HandleFunc("/api/voices", a.web.authed(a.apiVoices))
+	api.HandleFunc("/api/voices/", a.web.authed(a.apiVoices))
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", cors(api))
@@ -170,9 +170,9 @@ func cors(h http.Handler) http.Handler {
 }
 
 // authed lets a request through to h only with a valid login token.
-func (a *App) authed(h http.HandlerFunc) http.HandlerFunc {
+func (ws *webServer) authed(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !a.web.tokens.Valid(bearerToken(r)) {
+		if !ws.tokens.Valid(bearerToken(r)) {
 			writeErr(w, http.StatusUnauthorized, "login required")
 			return
 		}
@@ -421,7 +421,7 @@ func (a *App) publishWebInfo() {
 func (a *App) onWebInfo(topic string, payload []byte) {
 	if len(payload) == 0 { // its card cleared: the speaker was forgotten (forget.go)
 		if id := a.topics.WebInfoID(topic); id != "" {
-			a.dropPeer(id)
+			a.web.dropPeer(id)
 		}
 		return
 	}

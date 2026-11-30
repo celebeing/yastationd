@@ -61,7 +61,7 @@ func TestVideoPlaysInSyncAndEndsWithItsAudio(t *testing.T) {
 	}
 	// «стоп» (or a reply, an announcement) cuts the audio: the video ends with it.
 	a.player.Stop()
-	testutil.Eventually(t, "the end", func() bool { return !a.videoActive() })
+	testutil.Eventually(t, "the end", func() bool { return !a.video.active() })
 	if a.displayMode() != "clock" {
 		t.Errorf("mode after = %q", a.displayMode())
 	}
@@ -72,7 +72,7 @@ func TestVideoStopsForVoiceAndModes(t *testing.T) {
 	a.cmdDisplayMode([]byte(videoMode))
 	testutil.Eventually(t, "audio", func() bool { return a.playing.Load() })
 	a.cmdDisplayMode([]byte("off"))
-	if a.videoActive() || a.store.get().Mode != "off" {
+	if a.video.active() || a.store.get().Mode != "off" {
 		t.Fatal("another mode did not end the video")
 	}
 	testutil.Eventually(t, "audio stopped", func() bool { return !a.playing.Load() })
@@ -80,7 +80,7 @@ func TestVideoStopsForVoiceAndModes(t *testing.T) {
 	if !a.startVideo() {
 		t.Fatal("restart refused")
 	}
-	if !a.stopVideo("voice") || a.videoActive() {
+	if !a.stopVideo("voice") || a.video.active() {
 		t.Fatal("voice did not stop the video")
 	}
 	testutil.Eventually(t, "audio stopped", func() bool { return !a.playing.Load() })
@@ -89,7 +89,7 @@ func TestVideoStopsForVoiceAndModes(t *testing.T) {
 func TestVideoRefusalsAndFallbacks(t *testing.T) {
 	a := newVideoApp(t, 0) // no frames file
 	a.cmdDisplayMode([]byte(videoMode))
-	testutil.Eventually(t, "fallback", func() bool { return !a.videoActive() })
+	testutil.Eventually(t, "fallback", func() bool { return !a.video.active() })
 	if a.playing.Load() || a.displayMode() != "clock" {
 		t.Error("audio started without frames, or the mode stuck")
 	}
@@ -97,10 +97,10 @@ func TestVideoRefusalsAndFallbacks(t *testing.T) {
 	a = newVideoApp(t, 3) // 60 ms: the picture ends before the 10 s track, which is then cut
 	os.Remove(a.cfg().VideoAudio)
 	a.startVideo()
-	testutil.Eventually(t, "the end of a silent video", func() bool { return !a.videoActive() })
+	testutil.Eventually(t, "the end of a silent video", func() bool { return !a.video.active() })
 
 	a = newVideoApp(t, 3)
-	a.addMedia(maSource{a})
+	a.media.add(maSource{a})
 	a.music.streaming.Store(true)
 	if a.startVideo() {
 		t.Error("started over music")

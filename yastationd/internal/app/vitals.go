@@ -60,7 +60,7 @@ func (a *App) readVitals() vitals {
 			}
 		}
 	}
-	if pct, ok := a.cpuPercent(c.Path("/proc/stat")); ok {
+	if pct, ok := a.cpu.percent(c.Path("/proc/stat")); ok {
 		v.CPUPercent = &pct
 	}
 	v.MemTotal, v.MemFree, v.MemAvailable = memField(c.Path("/proc/meminfo"), "MemTotal:", "MemFree:", "MemAvailable:")

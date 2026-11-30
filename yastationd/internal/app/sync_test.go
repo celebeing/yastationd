@@ -115,7 +115,7 @@ func TestSyncTakesSharedSetting(t *testing.T) {
 	if b, _ := os.ReadFile(a.cfg().File); !strings.Contains(string(b), "volume_step = 3") {
 		t.Fatalf("not written: %q", b)
 	}
-	if _, ok := a.sharedGet("setting", "volume_step"); !ok {
+	if _, ok := a.shared.get("setting", "volume_step"); !ok {
 		t.Fatal("not recorded as shared")
 	}
 	// The same value again changes nothing (no rewrite, so no loop between speakers).
@@ -126,7 +126,7 @@ func TestSyncTakesSharedSetting(t *testing.T) {
 	}
 	// Unshared: the value stays.
 	a.onShared("setting", "volume_step", nil)
-	if _, ok := a.sharedGet("setting", "volume_step"); ok || a.cfg().VolumeStep != 3 {
+	if _, ok := a.shared.get("setting", "volume_step"); ok || a.cfg().VolumeStep != 3 {
 		t.Fatal("unshare")
 	}
 	// Not shareable (a speaker's own), out of range, or garbage: ignored.
@@ -179,7 +179,7 @@ func TestSyncTwoSpeakersConverge(t *testing.T) {
 	// Stop sharing: every speaker keeps its value, later changes stay local.
 	s2.publishShared("setting", "volume_step", false)
 	b.flush()
-	if _, ok := s1.sharedGet("setting", "volume_step"); ok {
+	if _, ok := s1.shared.get("setting", "volume_step"); ok {
 		t.Fatal("s1 still sees it shared")
 	}
 	setKey(t, s1, "volume_step", "2")

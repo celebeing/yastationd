@@ -78,7 +78,7 @@ Review of 2026-10-28 (whole repo).
 - **«громче»/«тише» mapping twice** — `app/wakeword.go:168` and `app/intercom.go:781`. A
   `voiceVolumeCommand(p) bool` helper. S.
 - **Light-sensor "source" logic twice** — `app/lightcal.go:46` and `brightness.go:209`; and two
-  medians of different kinds (`measureLight` takes v[n/2], `median()` averages the middle pair).
+  medians of different kinds (`lightSensor.measure` takes v[n/2], `median()` averages the middle pair).
   S.
 - **The LED renderer twice** — `drawRing` in `web/src/ledglass.ts` / `seg7Shapes` and
   `internal/frametap/viewer.html` (hand-copied, not drifted yet; different scales). A shared

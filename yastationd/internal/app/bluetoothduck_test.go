@@ -18,7 +18,7 @@ func TestSoftvolRaw(t *testing.T) {
 
 func TestWakeDucksAtOnce(t *testing.T) {
 	a := &App{}
-	a.duckNow()
+	a.media.duckNow()
 	a.media.mu.Lock()
 	until := a.media.wakeUntil
 	a.media.mu.Unlock()

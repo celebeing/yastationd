@@ -42,7 +42,7 @@ func TestAlertsLifecycle(t *testing.T) {
 	if s := a.states.snapshot()["say"].value; !strings.Contains(s, `"text":"Диск полон"`) {
 		t.Errorf("a critical alert in the loud mode was not said: %q", s)
 	}
-	if !a.alertSpeechSoon() || a.alertSpeechSoon() {
+	if !a.alerts.speechSoon() || a.alerts.speechSoon() {
 		t.Error("the announcement right after should skip the chime, once")
 	}
 	// a repeat: no new reaction

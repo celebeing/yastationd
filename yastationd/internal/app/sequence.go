@@ -185,18 +185,18 @@ func (a *App) renewMoment(slot, name string, ttl time.Duration) bool {
 	return true
 }
 
-// markMoment records that slot's running sequence shows moment name.
-func (a *App) markMoment(slot, name string) {
-	a.seqs.mu.Lock()
-	defer a.seqs.mu.Unlock()
-	if r := a.seqs.runs[slot]; r != nil {
+// mark records that slot's running sequence shows moment name.
+func (q *sequences) mark(slot, name string) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if r := q.runs[slot]; r != nil {
 		r.moment = name
 	}
 }
 
 // cancelSteps stops the sequence running in slot, if any (its layers stay for the caller), and
 // the sound layered beside it (layers.go).
-func (a *App) cancelSteps(slot string) { a.seqs.cancel(slot, soundSlot(slot)) }
+func (q *sequences) cancelSteps(slot string) { q.cancel(slot, soundSlot(slot)) }
 
 // ringName is the ring effect the step drives: its own, or its expression's ring part ("" none).
 func (st scenarioStep) ringName() string {
@@ -270,7 +270,7 @@ func (p placement) sound() placement { p.slot, p.kept = soundSlot(p.slot), 0; re
 // sequence).
 func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
 	slot, ttl := p.slot, p.ttl
-	a.cancelSteps(slot)
+	a.seqs.cancelSteps(slot)
 	keepRing := keptRing != ""
 	run := a.seqs.begin(slot, ttl, keepRing)
 	stop := run.stop

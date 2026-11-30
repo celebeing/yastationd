@@ -249,7 +249,7 @@ func (a *App) momentAt(slot, name string, ttl time.Duration, prio int) bool {
 	p := placement{slot: slot, front: prio, ring: display.PrioScenario, kept: cmp.Or(e.ringPrio, display.PrioScenario), ttl: ttl}
 	shown, _ := a.showMoment(p, name, false)
 	if shown {
-		a.markMoment(slot, name)
+		a.seqs.mark(slot, name)
 	}
 	return shown
 }

@@ -84,7 +84,7 @@ func (a *App) express(slot, name string, ttl time.Duration) bool {
 
 // expressAt is express with the front part at prio. It stops a sequence running in slot.
 func (a *App) expressAt(slot, name string, ttl time.Duration, prio int) bool {
-	a.cancelSteps(slot)
+	a.seqs.cancelSteps(slot)
 	return a.expressIn(slot, name, ttl, prio, false)
 }
 
@@ -136,7 +136,7 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 
 // unexpress clears slot on every surface (and stops a sequence running there).
 func (a *App) unexpress(slot string) {
-	a.cancelSteps(slot)
+	a.seqs.cancelSteps(slot)
 	a.stage.clear(slot)
 }
 

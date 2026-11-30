@@ -32,24 +32,24 @@ type mediaState struct {
 	wakeUntil time.Time            // the wake word ducks at once, before the assistant is busy
 }
 
-// addMedia registers a source (at start, before the loop runs).
-func (a *App) addMedia(s mediaSource) {
-	a.media.mu.Lock()
-	a.media.sources = append(a.media.sources, s)
-	a.media.mu.Unlock()
+// add registers a source (at start, before the loop runs).
+func (m *mediaState) add(s mediaSource) {
+	m.mu.Lock()
+	m.sources = append(m.sources, s)
+	m.mu.Unlock()
 }
 
 // musicPlaying: some source plays music now.
-func (a *App) musicPlaying() bool { return a.playingSource() != "" }
+func (a *App) musicPlaying() bool { return a.media.playing() != "" }
 
-// playingSource: the name of a source that plays ("" = none), the newest one if several.
-func (a *App) playingSource() string {
-	a.media.mu.Lock()
-	defer a.media.mu.Unlock()
+// playing: the name of a source that plays ("" = none), the newest one if several.
+func (m *mediaState) playing() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	best, at := "", time.Time{}
-	for _, s := range a.media.sources {
+	for _, s := range m.sources {
 		if s.playing() {
-			if t := a.media.since[s.name()]; best == "" || t.After(at) {
+			if t := m.since[s.name()]; best == "" || t.After(at) {
 				best, at = s.name(), t
 			}
 		}
@@ -59,10 +59,10 @@ func (a *App) playingSource() string {
 
 // duckNow: the wake word was heard. Music goes down at once, before arbitration, voice ID or HA
 // get the speaker's own sound, and stays down until the assistant's session holds it.
-func (a *App) duckNow() {
-	a.media.mu.Lock()
-	a.media.wakeUntil = time.Now().Add(wakeDuckBridge)
-	a.media.mu.Unlock()
+func (m *mediaState) duckNow() {
+	m.mu.Lock()
+	m.wakeUntil = time.Now().Add(wakeDuckBridge)
+	m.mu.Unlock()
 }
 
 // wakeDuckBridge: how long the wake word's duck lasts by itself, until the session starts.
@@ -78,7 +78,7 @@ func (a *App) mediaLoop(stop <-chan struct{}) {
 	for {
 		select {
 		case <-stop:
-			for _, s := range a.mediaSources() {
+			for _, s := range a.media.list() {
 				s.setDuck(1)
 			}
 			return
@@ -98,15 +98,15 @@ func (a *App) mediaLoop(stop <-chan struct{}) {
 	}
 }
 
-func (a *App) mediaSources() []mediaSource {
-	a.media.mu.Lock()
-	defer a.media.mu.Unlock()
-	return append([]mediaSource(nil), a.media.sources...)
+func (m *mediaState) list() []mediaSource {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]mediaSource(nil), m.sources...)
 }
 
 // mediaTick applies level to every source, and the overlap policy.
 func (a *App) mediaTick(now time.Time, level float32) {
-	sources := a.mediaSources()
+	sources := a.media.list()
 	playing := map[string]bool{}
 	for _, s := range sources {
 		playing[s.name()] = s.playing()

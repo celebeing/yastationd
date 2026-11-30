@@ -76,7 +76,7 @@ func (a *App) startBluetooth(ctx context.Context) {
 	}
 	a.log.Info("bluetooth: attached; hidden, not pairable")
 	b.OnPlayer(func(p bluetooth.Player) { // the source registers in Run; until then nothing plays
-		for _, s := range a.mediaSources() {
+		for _, s := range a.media.list() {
 			if bs, ok := s.(*btSource); ok {
 				bs.onPlayer(p)
 			}

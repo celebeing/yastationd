@@ -94,13 +94,13 @@ func (a *App) musicLevelsFresh(now time.Time) bool {
 	m := &a.music.screen
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return a.levelsFreshLocked(now)
+	return a.music.levelsFreshLocked(now)
 }
 
 // levelsFreshLocked is musicLevelsFresh with a.music.screen.mu held.
-func (a *App) levelsFreshLocked(now time.Time) bool {
-	m := &a.music.screen
-	return !m.levelsAt.IsZero() && now.Sub(m.levelsAt) <= levelsFresh && a.music.streaming.Load()
+func (ms *musicState) levelsFreshLocked(now time.Time) bool {
+	m := &ms.screen
+	return !m.levelsAt.IsZero() && now.Sub(m.levelsAt) <= levelsFresh && ms.streaming.Load()
 }
 
 func (a *App) onMusicPlayback(playing bool) {
@@ -217,7 +217,7 @@ func (a *App) musicBands(now time.Time) []float64 {
 	m := &a.music.screen
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if !a.levelsFreshLocked(now) {
+	if !a.music.levelsFreshLocked(now) {
 		m.drawnAt = time.Time{}
 		return nil
 	}

@@ -116,18 +116,18 @@ func (a *App) intercomPolicy(from string) string {
 }
 
 // icActive: a call is ringing, being placed or up.
-// icStateNow is the intercom's state now (Idle with the intercom off).
-func (a *App) icStateNow() intercom.State {
-	if a.ic == nil {
+// stateNow is the intercom's state now (Idle with the intercom off).
+func (ic *icState) stateNow() intercom.State {
+	if ic == nil {
 		return intercom.Idle
 	}
-	return a.ic.m.Status().State
+	return ic.m.Status().State
 }
 
-func (a *App) icActive() bool { return a.icStateNow() != intercom.Idle }
+func (a *App) icActive() bool { return a.ic.stateNow() != intercom.Idle }
 
 // icInCall: a call is up (media flowing).
-func (a *App) icInCall() bool { return a.icStateNow() == intercom.InCall }
+func (a *App) icInCall() bool { return a.ic.stateNow() == intercom.InCall }
 
 // ---- MQTT ----
 
@@ -176,12 +176,12 @@ func (a *App) onIntercomInfo(topic string, payload []byte) {
 	}
 }
 
-// icPeers lists the other speakers, by name.
-func (a *App) icPeers() []intercom.Peer {
-	a.ic.mu.Lock()
-	defer a.ic.mu.Unlock()
-	ps := make([]intercom.Peer, 0, len(a.ic.peers))
-	for _, p := range a.ic.peers {
+// peerList lists the other speakers, by name.
+func (ic *icState) peerList() []intercom.Peer {
+	ic.mu.Lock()
+	defer ic.mu.Unlock()
+	ps := make([]intercom.Peer, 0, len(ic.peers))
+	for _, p := range ic.peers {
 		ps = append(ps, p)
 	}
 	sort.Slice(ps, func(i, j int) bool { return ps[i].Name < ps[j].Name })
@@ -190,7 +190,7 @@ func (a *App) icPeers() []intercom.Peer {
 
 func (a *App) icPeerNames() []string {
 	var names []string
-	for _, p := range a.icPeers() {
+	for _, p := range a.ic.peerList() {
 		names = append(names, p.Name)
 	}
 	return names
@@ -198,7 +198,7 @@ func (a *App) icPeerNames() []string {
 
 // icFindPeer resolves a device id or a room name.
 func (a *App) icFindPeer(s string) (intercom.Peer, bool) {
-	for _, p := range a.icPeers() {
+	for _, p := range a.ic.peerList() {
 		if p.ID == s || strings.EqualFold(p.Name, s) {
 			return p, true
 		}
@@ -212,7 +212,7 @@ func (a *App) publishIntercomDiscovery() {
 	}
 	a.builder.SetIntercomPeers(a.icPeerNames())
 	a.builder.Publish(a.mqtt)
-	peers := a.icPeers()
+	peers := a.ic.peerList()
 	a.ic.mu.Lock()
 	if _, ok := a.ic.peers[a.ic.target]; !ok && len(peers) > 0 {
 		a.ic.target = peers[0].ID // a target from the start: the call button works at once
@@ -261,7 +261,7 @@ func (a *App) cmdIntercomTarget(payload []byte) {
 // icCallOrAnswer answers a ringing call, or calls `to` (a device id or name; "" = the HA
 // select's target).
 func (a *App) icCallOrAnswer(to, src string) {
-	if a.icStateNow() == intercom.Ringing {
+	if a.ic.stateNow() == intercom.Ringing {
 		if err := a.ic.m.Answer(); err != nil {
 			a.log.Info("intercom: answer", "err", err)
 		}
@@ -328,7 +328,7 @@ func (a *App) onIntercomState(st intercom.Status) {
 		a.icStartAudio()
 	case intercom.Idle:
 		wasUp := a.ic.wasUp
-		a.icStopAudio()
+		a.ic.stopAudio()
 		a.icFront(nil)
 		switch {
 		case strings.HasPrefix(st.Ended, "rejected"), st.Ended == "no answer", strings.HasPrefix(st.Ended, "media error"):
@@ -366,7 +366,7 @@ func (a *App) icFront(r display.RenderFunc[display.FrontFrame]) {
 
 // icInCallYield: the in-call ring lets an Assist session in the call, or the listening window
 // after «Алиса», show instead; the ringing ring only that window.
-func (a *App) icInCallYield() bool { return a.sat.inDialog() || a.icWindow() }
+func (a *App) icInCallYield() bool { return a.sat.inDialog() || a.ic.window() }
 
 // icInCallFront shows the call's duration (m:ss).
 func (a *App) icInCallFront(start time.Time) display.RenderFunc[display.FrontFrame] {
@@ -385,7 +385,7 @@ func (a *App) icInCallFront(start time.Time) display.RenderFunc[display.FrontFra
 
 // icListenIfRinging opens a session for the answer (also after HA's announcement ends).
 func (a *App) icListenIfRinging() {
-	if a.icStateNow() != intercom.Ringing || a.sat.inDialog() || a.playing.Load() {
+	if a.ic.stateNow() != intercom.Ringing || a.sat.inDialog() || a.playing.Load() {
 		return
 	}
 	if a.cfg().WyomingPort > 0 {
@@ -577,8 +577,7 @@ func (a *App) icStartAudio() {
 	ic.mu.Unlock()
 }
 
-func (a *App) icStopAudio() {
-	ic := a.ic
+func (ic *icState) stopAudio() {
 	ic.mu.Lock()
 	stop := ic.stop
 	ic.stop, ic.guard = nil, nil
@@ -595,7 +594,7 @@ func (a *App) icVoiceKey() bool {
 	if a.ic == nil {
 		return false
 	}
-	switch a.icStateNow() {
+	switch a.ic.stateNow() {
 	case intercom.Ringing:
 		a.ic.m.Answer()
 		return true
@@ -634,7 +633,7 @@ func (a *App) cmdIntercomCall(payload []byte) {
 }
 
 // icRinging: an incoming call is waiting for an answer.
-func (a *App) icRinging() bool { return a.icStateNow() == intercom.Ringing }
+func (a *App) icRinging() bool { return a.ic.stateNow() == intercom.Ringing }
 
 // icWoke opens the command window after «Алиса» during a call (see icCommand). While ringing,
 // «Алиса» on its own answers: unless a command follows within icRingAnswerAfter («Алиса, стоп»
@@ -668,14 +667,14 @@ func (a *App) icWoke() {
 // alone answers it (the command spotter reports 0.4–0.6 s after the wake word).
 const icRingAnswerAfter = 1500 * time.Millisecond
 
-// icWindow: «Алиса» was heard during this call just now.
-func (a *App) icWindow() bool {
-	if a.ic == nil {
+// window: «Алиса» was heard during this call just now.
+func (ic *icState) window() bool {
+	if ic == nil {
 		return false
 	}
-	a.ic.mu.Lock()
-	defer a.ic.mu.Unlock()
-	return time.Since(a.ic.wokeAt) < icWakeCommandWindow
+	ic.mu.Lock()
+	defer ic.mu.Unlock()
+	return time.Since(ic.wokeAt) < icWakeCommandWindow
 }
 
 const icWakeCommandWindow = 4 * time.Second
@@ -694,9 +693,9 @@ func (a *App) icCommand(phrase string) bool {
 		return false
 	}
 	p := strings.ToLower(phrase)
-	st := a.icStateNow()
+	st := a.ic.stateNow()
 	if st == intercom.Ringing || st == intercom.InCall {
-		a.log.Info("intercom: command heard", "phrase", phrase, "state", st, "window", a.icWindow())
+		a.log.Info("intercom: command heard", "phrase", phrase, "state", st, "window", a.ic.window())
 	}
 	switch st {
 	case intercom.Ringing:
@@ -717,7 +716,7 @@ func (a *App) icCommand(phrase string) bool {
 		a.ic.mu.Unlock()
 		return true
 	case intercom.InCall:
-		if !a.icWindow() {
+		if !a.ic.window() {
 			a.log.Debug("intercom: command without «Алиса», ignored", "phrase", phrase)
 			return true
 		}

@@ -60,7 +60,7 @@ func (a *App) forgetSpeaker(id string) (int, error) {
 		return 0, errForgetOnline
 	}
 	if len(kept) == 0 {
-		a.dropPeer(id)
+		a.web.dropPeer(id)
 		return 0, errForgetNone
 	}
 	topics := make([]string, 0, len(kept))
@@ -71,17 +71,17 @@ func (a *App) forgetSpeaker(id string) (int, error) {
 	for _, t := range topics {
 		bus.Publish(t, "")
 	}
-	a.dropPeer(id)
+	a.web.dropPeer(id)
 	a.log.Info("speaker forgotten", "id", id, "retained", len(topics))
 	return len(topics), nil
 }
 
 // dropPeer takes speaker id off the app's list now (its empty web card does the same when it
 // comes back from the broker).
-func (a *App) dropPeer(id string) {
-	a.web.mu.Lock()
-	delete(a.web.peers, id)
-	a.web.mu.Unlock()
+func (ws *webServer) dropPeer(id string) {
+	ws.mu.Lock()
+	delete(ws.peers, id)
+	ws.mu.Unlock()
 }
 
 // apiPeer: DELETE /api/peers/<id> forgets that speaker.

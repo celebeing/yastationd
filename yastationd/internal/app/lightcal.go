@@ -44,13 +44,13 @@ type lightCalView struct {
 	Before      float64 `json:"before,omitempty"` // the measured light in lux by the old calibration
 }
 
-func (a *App) lightCalView() lightCalView {
+func (l *lightSensor) calView() lightCalView {
 	v := lightCalView{Source: "none",
-		Reading: a.light.reading.Load(), Lux: a.light.lux.Load()}
+		Reading: l.reading.Load(), Lux: l.lux.Load()}
 	switch {
-	case a.light.unitCalibration() != nil:
-		v.Source, v.Calibration = "unit", luxcal.String(a.light.unitCalibration())
-	case len(a.prof.Lux.Calibration) > 0:
+	case l.unitCalibration() != nil:
+		v.Source, v.Calibration = "unit", luxcal.String(l.unitCalibration())
+	case len(l.board.Calibration) > 0:
 		v.Source = "board"
 	}
 	return v
@@ -65,7 +65,7 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		writeJSON(w, http.StatusOK, a.lightCalView())
+		writeJSON(w, http.StatusOK, a.light.calView())
 	case http.MethodPost:
 		var in struct{ Lux float64 }
 		if json.NewDecoder(io.LimitReader(r.Body, smallBody)).Decode(&in) != nil || in.Lux <= 0 {
@@ -92,7 +92,7 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 		a.stage.pushRing(slotLightCal, ringLayer{prio: display.PrioSetup, ttl: dark, plain: true}, blank)
 		a.stage.pushOuter(slotLightCal, ringLayer{prio: display.PrioSetup, ttl: dark, plain: true}, blank)
 		time.Sleep(lightCalEvery) // the lights go out first
-		reading, err := a.measureLight()
+		reading, err := a.light.measure()
 		a.stage.clear(slotLightCal)
 		if err != nil || reading <= 0 {
 			writeErr(w, http.StatusUnprocessableEntity, "the sensor reads nothing: is it covered?")
@@ -106,7 +106,7 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 		}
 		a.log.Info("light sensor calibrated", "lux", in.Lux, "reading", reading, "was", math.Round(before*10)/10,
 			"calibration", luxcal.String(pts))
-		v := a.lightCalView()
+		v := a.light.calView()
 		v.Measured, v.Before = reading, before
 		writeJSON(w, http.StatusOK, v)
 	case http.MethodDelete:
@@ -115,22 +115,22 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.log.Info("light sensor calibration removed")
-		writeJSON(w, http.StatusOK, a.lightCalView())
+		writeJSON(w, http.StatusOK, a.light.calView())
 	default:
 		writeErr(w, http.StatusMethodNotAllowed, "GET, POST or DELETE")
 	}
 }
 
-// measureLight is the median raw reading over lightCalSamples (not the 10 s average, which still
+// measure is the median raw reading over lightCalSamples (not the 10 s average, which still
 // holds the light from before the user stepped back).
-func (a *App) measureLight() (float64, error) {
+func (l *lightSensor) measure() (float64, error) {
 	var v []float64
 	var last error
 	for i := 0; i < lightCalSamples; i++ {
 		if i > 0 {
 			time.Sleep(lightCalEvery)
 		}
-		x, err := hw.ReadLux(a.light.path)
+		x, err := hw.ReadLux(l.path)
 		if err != nil {
 			last = err
 			continue
