@@ -106,6 +106,15 @@ func (a *App) isCurrentVideo(frames string) bool {
 // isGzip: b starts with the gzip magic.
 func isGzip(b []byte) bool { return len(b) >= 2 && b[0] == 0x1f && b[1] == 0x8b }
 
+// roomFor: dir's filesystem takes n more bytes and keeps assetFreeKeep free (nil when the free
+// space cannot be read: the write itself will tell).
+func roomFor(dir string, n int64) error {
+	if free := freeBytes(dir); free >= 0 && n > 0 && n > free-assetFreeKeep {
+		return errors.New("not enough room on the speaker")
+	}
+	return nil
+}
+
 // freeBytes: the bytes free for us on the file system of path (-1: unknown).
 func freeBytes(path string) int64 {
 	var st syscall.Statfs_t
@@ -182,8 +191,8 @@ func (a *App) receive(r *http.Request, dir string, max int64) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	if free := freeBytes(dir); free >= 0 && r.ContentLength > 0 && r.ContentLength > free-assetFreeKeep {
-		return "", errors.New("not enough room on the speaker")
+	if err := roomFor(dir, r.ContentLength); err != nil { // an unknown length (-1) passes: the write is bounded
+		return "", err
 	}
 	f, err := os.CreateTemp(dir, ".upload-*")
 	if err != nil {

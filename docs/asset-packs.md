@@ -160,7 +160,8 @@ front for an animation the display lacks. The catalogue lists the sounds this sp
 
 ## Phase 2: the theme stack and packs on the speaker
 
-`internal/app/packs.go`.
+`internal/app/packs.go` (the packs on the speaker), `packs_install.go` (an archive checked and installed),
+`packs_theme.go` (the stack worn), `packs_api.go` (the web API).
 
 - `theme` (a list, runtime): pack ids, top first. Empty = the default theme alone. **Not shared
   between speakers (since v0.21.2):** a shared stack named packs the other speakers did not have,

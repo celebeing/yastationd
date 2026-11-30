@@ -77,7 +77,8 @@ func (a *App) packMoment(id, name string) ([]show, bool) {
 func (a *App) manifest(id string) (*pack, error) {
 	b, err := os.ReadFile(filepath.Join(a.packDir(id), "pack.json"))
 	if errors.Is(err, os.ErrNotExist) && id == customPack {
-		return &pack{ID: customPack, Name: "Your own", Editable: true}, nil
+		p := customManifest()
+		return &p, nil
 	}
 	if err != nil {
 		return nil, err
@@ -162,7 +163,7 @@ func (a *App) freeID(base string) string {
 // wearOnTop puts id on top of the stack the speaker wears (theme_here when that is in force).
 func (a *App) wearOnTop(id string) error {
 	rest := slices.DeleteFunc(a.themeStack(), func(s string) bool { return s == id })
-	return a.setThemes(append([]string{id}, rest...), len(a.cfg().ThemesHere) > 0)
+	return a.setThemes(append([]string{id}, rest...), a.themeHere())
 }
 
 // createPack makes a new, empty pack of the owner's, worn on top.
@@ -236,7 +237,7 @@ func (a *App) copyPack(id string) (string, error) {
 	stack := a.themeStack()
 	if i := slices.Index(stack, id); i >= 0 {
 		stack[i] = nid
-		return nid, a.setThemes(stack, len(a.cfg().ThemesHere) > 0)
+		return nid, a.setThemes(stack, a.themeHere())
 	}
 	return nid, a.wearOnTop(nid)
 }
@@ -246,7 +247,7 @@ func (a *App) copyPack(id string) (string, error) {
 // animations. id and name, when given, rename the copy (custom must be given an id).
 func (a *App) exportPack(src, id, name string) ([]byte, error) {
 	p, err := a.manifest(src)
-	if err != nil || (src != customPack && a.installedPacks()[src] == nil) {
+	if err != nil || !a.packExists(src) {
 		return nil, errors.New("no such pack")
 	}
 	p.ID, p.Name, p.Editable = cmp.Or(id, p.ID), cmp.Or(name, p.Name), false
@@ -312,11 +313,7 @@ func (a *App) packAsset(r *http.Request, id, kind, name string) error {
 		if disp == "" {
 			return errors.New("this speaker has no front display")
 		}
-		ext := ".led"
-		if disp == "seg7" {
-			ext = ".scled"
-		}
-		rel = "anims/" + disp + "/" + name + ext
+		rel = "anims/" + disp + "/" + name + animExt(disp)
 	}
 	dst := filepath.Join(a.packDir(id), filepath.FromSlash(rel))
 	switch r.Method {
@@ -335,8 +332,8 @@ func (a *App) packAsset(r *http.Request, id, kind, name string) error {
 		if err := checkPackFile(rel, b); err != nil {
 			return err
 		}
-		if free := freeBytes(a.cfwFile("")); free >= 0 && int64(len(b)) > free-assetFreeKeep {
-			return errors.New("not enough room on the speaker")
+		if err := roomFor(a.cfwFile(""), int64(len(b))); err != nil {
+			return err
 		}
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			return err

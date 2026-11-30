@@ -161,7 +161,7 @@ func (a *App) editableViews() []editableView {
 	var out []editableView
 	stack := a.themeStack()
 	for _, id := range a.editablePacks() {
-		v := editableView{ID: id, Name: "Your own", On: slices.Contains(stack, id)}
+		v := editableView{ID: id, Name: customName, On: slices.Contains(stack, id)}
 		if p := a.installedPacks()[id]; p != nil {
 			v.Name = p.Name
 		}
