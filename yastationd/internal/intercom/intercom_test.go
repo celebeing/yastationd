@@ -281,6 +281,7 @@ type pair struct {
 	statesA []Status
 	statesB []Status
 	dropToB bool
+	dropToA bool
 	policyB string
 }
 
@@ -292,7 +293,7 @@ func newPair(t *testing.T, mod func(*Options)) *pair {
 			LocalIP: func() string { return "127.0.0.1" },
 			Send: func(to string, b []byte) {
 				p.mu.Lock()
-				drop := to == "b" && p.dropToB
+				drop := to == "b" && p.dropToB || to == "a" && p.dropToA
 				p.mu.Unlock()
 				if !drop {
 					go (*peer).Handle(b)
@@ -444,9 +445,11 @@ func TestMediaTimeout(t *testing.T) {
 	waitState(t, p.b, Ringing)
 	p.b.Answer()
 	waitState(t, p.a, InCall)
-	// nobody sends audio: both give up after MediaTimeout, without a bye
+	// nobody sends audio, and no signalling gets through either way (the link is gone): each
+	// gives up by itself after MediaTimeout. With one way open, the bye of whichever timed out
+	// first reached the other and ended it as "hung up by the peer", a few milliseconds apart.
 	p.mu.Lock()
-	p.dropToB = true
+	p.dropToB, p.dropToA = true, true
 	p.mu.Unlock()
 	time.Sleep(1600 * time.Millisecond)
 	if s := waitState(t, p.a, Idle); s.Ended != "no audio from the peer" {
