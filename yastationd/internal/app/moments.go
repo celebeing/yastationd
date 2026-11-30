@@ -16,27 +16,8 @@ import (
 // "Moments"). Code that reacts to an event calls moment(), never express() with a picture: which
 // picture fits is a per-platform choice. A moment resolves through the theme stack's packs, top
 // first (the owner's editable packs among them, packs.go), then level 0: the board profile's
-// moment.<name> (and <cfw>/board.conf), the defaults of the front display's kind below, the
-// default theme, an expression of the same name; a candidate counts only if this speaker has it.
-
-// momentDefaults per front display kind ("seg7"; "pixels" for every pixel screen). Moments not
-// listed (the voice stages) show the expression of their name.
-var momentDefaults = map[string]map[string][]string{
-	"seg7": {
-		"startup":          {"scenario:startup"},
-		"dialog_end":       {"wink"},
-		"arbitration_lost": {"glance", "sad"},
-		"media_pause":      {"pause"},
-		"media_resume":     {"resume"},
-	},
-	"pixels": {
-		"startup":          {"scenario:startup-pixel", "scenario:startup"},
-		"dialog_end":       {"blink", "wink"},
-		"arbitration_lost": {"scenario_emotion/Deactivation_Output", "sad"},
-		"media_pause":      {"pause"},
-		"media_resume":     {"resume"},
-	},
-}
+// moment.<name> (and <cfw>/board.conf), the defaults of the front display's kind (kindTheme), the
+// default theme (defaulttheme.go), an expression of the same name; a candidate counts only if this speaker has it.
 
 // show is one candidate of a moment: a reference — an expression ("wink"), a scenario
 // ("scenario:startup"), an animation of the front display ("anim:media/Like", or a bare name), a
@@ -137,9 +118,6 @@ func (a *App) frontKind() string {
 // momentDefault lists what a moment shows without the owner's choice, in order.
 func (a *App) momentDefault(name string) []show {
 	if c, ok := a.prof.Moments[name]; ok {
-		return refs(c)
-	}
-	if c, ok := momentDefaults[a.frontKind()][name]; ok {
 		return refs(c)
 	}
 	if c, ok := kindTheme[a.frontKind()][name]; ok {

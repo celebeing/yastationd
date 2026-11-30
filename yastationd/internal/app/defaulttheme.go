@@ -9,7 +9,7 @@ import (
 
 // The moments and the default theme (docs/asset-packs.md): every event the speaker reacts to is a
 // moment, and what the CFW does for it out of the box is listed here (and, per display kind, in
-// momentDefaults). Code fires a moment and ends a held one; it never draws or plays a reaction
+// kindTheme). Code fires a moment and ends a held one; it never draws or plays a reaction
 // itself. What code still draws is a reading, not a reaction: the volume level, a timer's
 // countdown, a call's duration, the hold of the setup gesture, a track title, a video, HA's
 // commands.
@@ -114,12 +114,26 @@ func held(st scenarioStep) show {
 
 func step(st scenarioStep) show { return show{Steps: []scenarioStep{st}} }
 
-// kindTheme: the default theme's moments that differ by front display kind, before defaultTheme.
+// kindTheme: the default theme's moments that differ by front display kind ("seg7"; "pixels" for
+// every pixel screen), before defaultTheme. A moment in neither (the voice stages) shows the
+// expression of its name.
 // The minis (seg7): the mute switch lights the red of their small ring in hardware, whatever the
 // daemon writes, so the mute shows nothing of ours there (it would only mix with that red).
 var kindTheme = map[string]map[string][]show{
 	"seg7": {
-		"mic_muted": {},
+		"startup":          refs([]string{"scenario:startup"}),
+		"dialog_end":       refs([]string{"wink"}),
+		"arbitration_lost": refs([]string{"glance", "sad"}),
+		"media_pause":      refs([]string{"pause"}),
+		"media_resume":     refs([]string{"resume"}),
+		"mic_muted":        {},
+	},
+	"pixels": {
+		"startup":          refs([]string{"scenario:startup-pixel", "scenario:startup"}),
+		"dialog_end":       refs([]string{"blink", "wink"}),
+		"arbitration_lost": refs([]string{"scenario_emotion/Deactivation_Output", "sad"}),
+		"media_pause":      refs([]string{"pause"}),
+		"media_resume":     refs([]string{"resume"}),
 	},
 }
 
