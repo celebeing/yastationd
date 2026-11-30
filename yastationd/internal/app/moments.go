@@ -193,41 +193,41 @@ func refExpression(s string) expression { return expressions[strings.Split(s, ",
 
 // refAvailable: the reference exists here — a scenario that loads, an expression with a part on
 // one of this speaker's surfaces, or an animation of its front display.
-func (a *App) refAvailable(c string) bool {
+func (lb *library) refAvailable(c string) bool {
 	r := parseRef(c)
 	switch r.kind {
 	case refScenario:
-		_, err := a.loadScenario(r.name)
+		_, err := lb.scenario(r.name)
 		return err == nil
 	case refSound, refPhrase:
-		return r.name == surfaceNone || anyOf(r.name, a.soundOK) // "none": a surface emptied on purpose (layers.go)
+		return r.name == surfaceNone || anyOf(r.name, lb.soundOK) // "none": a surface emptied on purpose (layers.go)
 	case refRing:
-		return r.name == surfaceNone || (a.ring != nil && effect(r.name) != nil)
+		return r.name == surfaceNone || (lb.hasRing() && effect(r.name) != nil)
 	}
 	c = r.name // an animation, or a bare name: an expression's ring or a front animation
 	if r.kind == refAnim && c == surfaceNone {
 		return true
 	}
 	if strings.Contains(c, ",") { // a random choice: one of them
-		return anyOf(c, a.refAvailable)
+		return anyOf(c, lb.refAvailable)
 	}
-	if e, ok := expressions[c]; ok && e.ring != "" && a.ring != nil {
+	if e, ok := expressions[c]; ok && e.ring != "" && lb.hasRing() {
 		return true
 	}
-	if a.frontClips() {
-		_, ok := a.frontAnim(c)
+	if lb.hasFront() {
+		_, ok := lb.anim(c)
 		return ok
 	}
 	return false
 }
 
 // available: the candidate can show something here (a sequence: one of its steps can).
-func (a *App) available(s show) bool {
+func (lb *library) available(s show) bool {
 	if s.Steps == nil {
-		return a.refAvailable(s.Ref)
+		return lb.refAvailable(s.Ref)
 	}
 	for _, st := range s.Steps {
-		if a.stepAvailable(st) {
+		if lb.stepAvailable(st) {
 			return true
 		}
 	}
@@ -261,7 +261,7 @@ func (a *App) showSteps(s show) ([]scenarioStep, bool) {
 	}
 	r := parseRef(s.Ref)
 	if r.kind == refScenario {
-		sc, _ := a.loadScenario(r.name)
+		sc, _ := a.lib.scenario(r.name)
 		return sc.Steps, true
 	}
 	if st, ok := r.step(); ok {

@@ -20,12 +20,12 @@ type scenario struct {
 //go:embed scenarios/*.json
 var ownScenarios embed.FS
 
-// loadScenario finds name in <cfw>/scenarios, then among ours.
-func (a *App) loadScenario(name string) (scenario, error) {
+// scenario finds name in <cfw>/scenarios, then among ours.
+func (lb *library) scenario(name string) (scenario, error) {
 	if name == "" || strings.ContainsAny(name, "/\\") || name[0] == '.' {
 		return scenario{}, fmt.Errorf("bad scenario name %q", name)
 	}
-	b, err := os.ReadFile(filepath.Join(a.cfg().Path(a.cfg().ScenariosDir), name+".json"))
+	b, err := os.ReadFile(filepath.Join(lb.scenarioDir(), name+".json"))
 	if err != nil {
 		if b, err = ownScenarios.ReadFile("scenarios/" + name + ".json"); err != nil {
 			return scenario{}, fmt.Errorf("no scenario %q", name)
@@ -39,7 +39,7 @@ func (a *App) loadScenario(name string) (scenario, error) {
 }
 
 // scenarioNames lists ours and the CFW's, ours first.
-func (a *App) scenarioNames() []string {
+func (lb *library) scenarioNames() []string {
 	seen := map[string]bool{}
 	var out []string
 	add := func(p string) {
@@ -53,7 +53,7 @@ func (a *App) scenarioNames() []string {
 	for _, e := range m {
 		add(e.Name())
 	}
-	f, _ := filepath.Glob(filepath.Join(a.cfg().Path(a.cfg().ScenariosDir), "*.json"))
+	f, _ := filepath.Glob(filepath.Join(lb.scenarioDir(), "*.json"))
 	for _, p := range f {
 		add(p)
 	}

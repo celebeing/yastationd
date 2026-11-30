@@ -62,23 +62,23 @@ func anyOf(names string, ok func(string) bool) bool {
 	return false
 }
 
-func (a *App) soundOK(n string) bool { return a.soundPath(n) != "" }
+func (lb *library) soundOK(n string) bool { return lb.soundPath(n) != "" }
 
-func (a *App) animOK(n string) bool {
-	_, ok := a.frontAnim(n)
+func (lb *library) animOK(n string) bool {
+	_, ok := lb.anim(n)
 	return ok
 }
 
-// rollStep makes a step's random choices (sound, phrase, animation, expression: "a,b,c"), each
+// roll makes a step's random choices (sound, phrase, animation, expression: "a,b,c"), each
 // among what this speaker has, once per showing.
-func (a *App) rollStep(st scenarioStep) scenarioStep {
-	st.Sound = oneOf(st.Sound, a.soundOK)
-	st.Phrase = oneOf(st.Phrase, a.soundOK)
-	st.Express = oneOf(st.Express, a.refAvailable)
+func (lb *library) roll(st scenarioStep) scenarioStep {
+	st.Sound = oneOf(st.Sound, lb.soundOK)
+	st.Phrase = oneOf(st.Phrase, lb.soundOK)
+	st.Express = oneOf(st.Express, lb.refAvailable)
 	if st.Anim != "" {
-		st.Anim = oneOf(st.Anim, a.animOK)
+		st.Anim = oneOf(st.Anim, lb.animOK)
 	} else {
-		st.Matrix = oneOf(st.Matrix, a.animOK)
+		st.Matrix = oneOf(st.Matrix, lb.animOK)
 	}
 	return st
 }
@@ -204,40 +204,40 @@ func (st scenarioStep) ringName() string {
 }
 
 // stepAvailable: the step shows or plays something on this speaker.
-func (a *App) stepAvailable(st scenarioStep) bool {
+func (lb *library) stepAvailable(st scenarioStep) bool {
 	if st.Sound == surfaceNone || st.Phrase == surfaceNone || st.Ring == surfaceNone || st.anim() == surfaceNone {
 		return true // a surface emptied on purpose (layers.go)
 	}
-	if st.Sound != "" && anyOf(st.Sound, a.soundOK) || st.Phrase != "" && anyOf(st.Phrase, a.soundOK) {
+	if st.Sound != "" && anyOf(st.Sound, lb.soundOK) || st.Phrase != "" && anyOf(st.Phrase, lb.soundOK) {
 		return true
 	}
-	if st.Express != "" && anyOf(st.Express, a.refAvailable) {
+	if st.Express != "" && anyOf(st.Express, lb.refAvailable) {
 		return true
 	}
-	if st.Ring != "" && a.ring != nil && stepEffect(st.Ring, st.Color, st.Period) != nil {
+	if st.Ring != "" && lb.hasRing() && stepEffect(st.Ring, st.Color, st.Period) != nil {
 		return true
 	}
-	if n := st.anim(); n != "" && a.frontClips() && anyOf(n, a.animOK) {
+	if n := st.anim(); n != "" && lb.hasFront() && anyOf(n, lb.animOK) {
 		return true
 	}
-	return st.Text != "" && a.front != nil
+	return st.Text != "" && lb.front() != nil
 }
 
 // stepLength is how long a step lasts: its ms, else its animation's (or expression's) one pass,
 // else its sound's length.
-func (a *App) stepLength(st scenarioStep) time.Duration {
+func (lb *library) stepLength(st scenarioStep) time.Duration {
 	if st.Ms > 0 {
 		return time.Duration(min(st.Ms, maxSequenceMs)) * time.Millisecond
 	}
 	for _, n := range []string{st.anim(), st.Express} {
-		if n == "" || !a.frontClips() {
+		if n == "" || !lb.hasFront() {
 			continue
 		}
-		if c, ok := a.frontAnim(n); ok && c.Duration() > 0 {
+		if c, ok := lb.anim(n); ok && c.Duration() > 0 {
 			return c.Duration()
 		}
 	}
-	if d := max(a.soundLen(st.Sound), a.soundLen(st.Phrase)); d > 0 {
+	if d := max(lb.soundLen(st.Sound), lb.soundLen(st.Phrase)); d > 0 {
 		return d
 	}
 	return stepDefault
@@ -297,13 +297,13 @@ func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
 	// show starts step i (the first one before returning, so the caller's slot is never empty)
 	// and reports how long it lasts; held = it stays until the slot moves on.
 	show := func(i int) (d time.Duration, held bool) {
-		st := a.rollStep(steps[i])
+		st := a.lib.roll(steps[i])
 		if i == len(steps)-1 && st.Hold {
 			a.showStep(p, st, 0, true, keepRing)
 			a.loopSound(slot, steps[i], st, stop, mine)
 			return 0, true
 		}
-		d = a.stepLength(st)
+		d = a.lib.stepLength(st)
 		a.showStep(p, st, d, false, keepRing)
 		return d, false
 	}
@@ -364,8 +364,8 @@ func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keep
 	if !outer && !(keepRing && st.Outer == "") { // runSteps' ring keeps its outer mirror too
 		a.stage.removeOuter(slot)
 	}
-	if n := st.anim(); n != "" && a.frontClips() {
-		if c, ok := a.frontAnim(n); ok {
+	if n := st.anim(); n != "" && a.lib.hasFront() {
+		if c, ok := a.lib.anim(n); ok {
 			loop := c.Looping() || hold
 			a.stage.front.Push(slot, prio, d, c.Play(loop, !loop, a.bright.drive))
 			front = true
@@ -431,7 +431,7 @@ func (a *App) loopSound(slot string, step, played scenarioStep, stop <-chan stru
 		return st.Phrase, true
 	}
 	name, _ := pick(played)
-	d := a.soundLen(name)
+	d := a.lib.soundLen(name)
 	if d == 0 {
 		return
 	}
@@ -446,9 +446,9 @@ func (a *App) loopSound(slot string, step, played scenarioStep, stop <-chan stru
 				return
 			}
 			// a random choice picks again on every repeat
-			name, phrase := pick(scenarioStep{Sound: oneOf(step.Sound, a.soundOK), Phrase: oneOf(step.Phrase, a.soundOK)})
+			name, phrase := pick(scenarioStep{Sound: oneOf(step.Sound, a.lib.soundOK), Phrase: oneOf(step.Phrase, a.lib.soundOK)})
 			a.playSound(slot, name, phrase)
-			d = a.soundLen(name)
+			d = a.lib.soundLen(name)
 		}
 	}()
 }
@@ -464,13 +464,13 @@ func (a *App) endShow(slot string) {
 
 // soundEnd is how long after its start a sequence's last sound ends (0: it plays none here): what
 // a caller waits for before its own audio (the announce chime before an announcement).
-func (a *App) soundEnd(steps []scenarioStep) time.Duration {
+func (lb *library) soundEnd(steps []scenarioStep) time.Duration {
 	var at, end time.Duration
 	for _, st := range steps {
-		if d := max(a.soundLen(st.Sound), a.soundLen(st.Phrase)); d > 0 {
+		if d := max(lb.soundLen(st.Sound), lb.soundLen(st.Phrase)); d > 0 {
 			end = max(end, at+d)
 		}
-		at += a.stepLength(st)
+		at += lb.stepLength(st)
 	}
 	return end
 }

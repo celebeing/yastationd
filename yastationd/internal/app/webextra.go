@@ -113,7 +113,7 @@ func (a *App) momentViews(pack string) []momentView {
 		_, v.From, _ = a.themeMoment(m.Name)
 		v.Current = a.momentCandidates(m.Name)
 		for i, c := range a.momentCandidates(m.Name) {
-			if a.available(c) {
+			if a.lib.available(c) {
 				v.Shows = i
 				break
 			}
@@ -124,7 +124,7 @@ func (a *App) momentViews(pack string) []momentView {
 }
 
 func (a *App) momentCatalogView() momentCatalogView {
-	c := momentCatalogView{Display: a.frontKind(), Scenarios: a.scenarioNames(), Sounds: a.soundNames()}
+	c := momentCatalogView{Display: a.frontKind(), Scenarios: a.lib.scenarioNames(), Sounds: a.lib.soundNames()}
 	for e := range colourEffects {
 		c.ColourEffects = append(c.ColourEffects, e)
 	}
@@ -135,7 +135,7 @@ func (a *App) momentCatalogView() momentCatalogView {
 		}
 	}
 	for n := range expressions {
-		if a.refAvailable(n) {
+		if a.lib.refAvailable(n) {
 			c.Expressions = append(c.Expressions, n)
 		}
 	}

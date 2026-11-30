@@ -44,7 +44,7 @@ func TestMomentShows(t *testing.T) {
 	if !a.moment("voice", "dialog_end", 0) || !a.stage.ring.Has("voice") {
 		t.Fatal("fallback candidate not shown")
 	}
-	if !a.refAvailable("scenario:startup") || a.refAvailable("scenario:nope") {
+	if !a.lib.refAvailable("scenario:startup") || a.lib.refAvailable("scenario:nope") {
 		t.Error("scenario availability")
 	}
 }
@@ -192,17 +192,17 @@ func TestSequenceTTLCutsShort(t *testing.T) {
 
 func TestStepLength(t *testing.T) {
 	a := newMomentApp(t)
-	if d := a.stepLength(scenarioStep{Anim: "wink", Ms: 700}); d != 700*time.Millisecond {
+	if d := a.lib.stepLength(scenarioStep{Anim: "wink", Ms: 700}); d != 700*time.Millisecond {
 		t.Errorf("ms: %v", d)
 	}
 	c, _ := a.front.Anim("wink")
-	if d := a.stepLength(scenarioStep{Anim: "wink"}); d != c.Duration() || d == 0 {
+	if d := a.lib.stepLength(scenarioStep{Anim: "wink"}); d != c.Duration() || d == 0 {
 		t.Errorf("auto: %v, the clip is %v", d, c.Duration())
 	}
-	if d := a.stepLength(scenarioStep{Text: "x"}); d != stepDefault {
+	if d := a.lib.stepLength(scenarioStep{Text: "x"}); d != stepDefault {
 		t.Errorf("default: %v", d)
 	}
-	if d := a.stepLength(scenarioStep{Anim: "wink", Ms: 1 << 30}); d != maxSequenceMs*time.Millisecond {
+	if d := a.lib.stepLength(scenarioStep{Anim: "wink", Ms: 1 << 30}); d != maxSequenceMs*time.Millisecond {
 		t.Errorf("cap: %v", d)
 	}
 }

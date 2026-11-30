@@ -60,19 +60,19 @@ func ringHolds(name string) bool {
 var expressionNames = []string{"listening", "thinking", "speaking", "happy", "sad", "angry", "wink", "eyes",
 	"blink", "sleep", "ringing", "pause", "next", "previous", "error"}
 
-// frontClips: there is a front display to play animations on.
-func (a *App) frontClips() bool { return a.front != nil }
+// hasFront: there is a front display to play animations on.
+func (lb *library) hasFront() bool { return lb.front() != nil }
 
-// frontAnim resolves name to the front display's own animation (display.Front.Anim), or
+// anim resolves name to the front display's own animation (display.Front.Anim), or
 // "@<pack>/<name>" to an installed pack's.
-func (a *App) frontAnim(name string) (display.Anim, bool) {
-	if a.front == nil {
+func (lb *library) anim(name string) (display.Anim, bool) {
+	if lb.front() == nil {
 		return nil, false
 	}
 	if strings.HasPrefix(name, "@") {
-		return a.packAnim(name)
+		return lb.packAnim(name)
 	}
-	return a.front.Anim(name)
+	return lb.front().Anim(name)
 }
 
 // express shows state name in slot on every surface it has a part for; ttl 0 = until replaced,
@@ -95,8 +95,8 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 	shown := false
 	var clip display.Anim
 	haveClip := false
-	if a.frontClips() {
-		clip, haveClip = a.frontAnim(name)
+	if a.lib.hasFront() {
+		clip, haveClip = a.lib.anim(name)
 	}
 	// Replace in place (Push over the same slot), never remove-then-push: a render between the two
 	// would show the layer below for a frame. A state without a front part (speaking -> error)

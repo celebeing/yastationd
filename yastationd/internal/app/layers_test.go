@@ -29,7 +29,7 @@ func TestLayersPerSurface(t *testing.T) {
 	a.refreshPackAnims()
 
 	layers := a.momentLayers("call_incoming")
-	s, ok := a.firstAvailable(layers[0])
+	s, ok := a.lib.firstAvailable(layers[0])
 	if !ok || s.Ref != "ringing" {
 		t.Fatalf("top: %+v %v", s, ok)
 	}
@@ -47,7 +47,7 @@ func TestLayersPerSurface(t *testing.T) {
 	}
 
 	layers = a.momentLayers("call_connected")
-	s, _ = a.firstAvailable(layers[0])
+	s, _ = a.lib.firstAvailable(layers[0])
 	if ring, sound := a.layered(layers, 0, s); ring != "" || sound != nil {
 		t.Fatalf("emptied on purpose, yet got the ring %q and the sound %+v", ring, sound)
 	}

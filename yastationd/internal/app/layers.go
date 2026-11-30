@@ -75,9 +75,9 @@ func (a *App) momentLayersWith(name, pack string, draft []show) [][]show {
 }
 
 // firstAvailable is a layer's first show this speaker can play.
-func (a *App) firstAvailable(layer []show) (show, bool) {
+func (lb *library) firstAvailable(layer []show) (show, bool) {
 	for _, s := range layer {
-		if a.available(s) {
+		if lb.available(s) {
 			return s, true
 		}
 	}
@@ -93,7 +93,7 @@ func (a *App) layered(layers [][]show, top int, s0 show) (ring string, sound []s
 		if need.ring && need.sound {
 			break
 		}
-		s, ok := a.firstAvailable(layer)
+		s, ok := a.lib.firstAvailable(layer)
 		if !ok {
 			continue
 		}
@@ -167,7 +167,7 @@ func (a *App) timed(steps []scenarioStep) []scenarioStep {
 	out := make([]scenarioStep, len(steps))
 	for i, st := range steps {
 		if st.Ms == 0 && !(st.Hold && i == len(steps)-1) {
-			st.Ms = int(a.stepLength(st) / time.Millisecond)
+			st.Ms = int(a.lib.stepLength(st) / time.Millisecond)
 		}
 		out[i] = st
 	}
@@ -199,7 +199,7 @@ func (a *App) showLayers(p placement, layers [][]show, silent bool) (bool, time.
 	// The top layer is the first that defines the moment: when nothing of it plays here (or it is
 	// an empty list, the moment turned off), nothing shows — the surfaces below come only under
 	// a show of it.
-	if s, ok := a.firstAvailable(layers[0]); ok {
+	if s, ok := a.lib.firstAvailable(layers[0]); ok {
 		ring, sound := a.layered(layers, 0, s)
 		steps, isSteps := a.showSteps(s)
 		if silent { // the picture and the ring only (alerts in the quiet mode)
@@ -209,7 +209,7 @@ func (a *App) showLayers(p placement, layers [][]show, silent bool) (bool, time.
 			}
 		}
 		if !isSteps {
-			ref := oneOf(s.Ref, a.refAvailable)
+			ref := oneOf(s.Ref, a.lib.refAvailable)
 			if ring == "" && sound == nil {
 				return a.expressAt(p.slot, ref, p.ttl, p.front), 0
 			}
@@ -219,7 +219,7 @@ func (a *App) showLayers(p placement, layers [][]show, silent bool) (bool, time.
 		if sound != nil {
 			a.runSteps(p.sound(), sound, "")
 		}
-		return true, max(a.soundEnd(steps), a.soundEnd(sound))
+		return true, max(a.lib.soundEnd(steps), a.lib.soundEnd(sound))
 	}
 	return false, 0
 }

@@ -61,7 +61,7 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(a.packs.dir("hl"), "README.md")); err == nil {
 		t.Error("the readme was installed")
 	}
-	if a.soundPath("hl_tick") != "" {
+	if a.lib.soundPath("hl_tick") != "" {
 		t.Error("a pack out of the stack plays its sound")
 	}
 	// installed, not in the stack: the default theme rules
@@ -77,7 +77,7 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if c := a.momentCandidates("volume_change"); len(c) != 1 || c[0].Ref != "sound:hl_tick" {
 		t.Errorf("after apply: %+v", c)
 	}
-	if a.soundPath("hl_tick") == "" {
+	if a.lib.soundPath("hl_tick") == "" {
 		t.Error("the applied pack's sound is not found")
 	}
 	if !a.hook("volume_change") {
@@ -97,7 +97,7 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if err := a.removePack("hl"); err != nil {
 		t.Fatal(err)
 	}
-	if slices.Contains(a.cfg().Themes, "hl") || a.packs.all()["hl"] != nil || a.soundPath("hl_tick") != "" {
+	if slices.Contains(a.cfg().Themes, "hl") || a.packs.all()["hl"] != nil || a.lib.soundPath("hl_tick") != "" {
 		t.Error("the pack is still there")
 	}
 }
@@ -204,14 +204,14 @@ func TestPackByHandAndPreview(t *testing.T) {
 	if a.packs.all()["neco"] == nil {
 		t.Fatalf("not seen after GET /api/packs: %v", now)
 	}
-	if _, ok := a.frontAnim("@neco/happy"); !ok {
+	if _, ok := a.lib.anim("@neco/happy"); !ok {
 		t.Error("the pack's animation does not play by @neco/happy")
 	}
-	if _, ok := a.frontAnim("happy"); ok {
+	if _, ok := a.lib.anim("happy"); ok {
 		t.Error("an animation of a pack out of the theme plays by its bare name")
 	}
 	for _, bad := range []string{"@neco/nope", "@nope/happy", "@neco", "@../neco/happy"} {
-		if _, ok := a.frontAnim(bad); ok {
+		if _, ok := a.lib.anim(bad); ok {
 			t.Errorf("%s resolved", bad)
 		}
 	}
@@ -231,7 +231,7 @@ func TestApplyHere(t *testing.T) {
 		t.Fatalf("theme %v, here %v", a.cfg().Themes, a.cfg().ThemesHere)
 	}
 
-	if _, ok := a.frontAnim("happy"); !ok {
+	if _, ok := a.lib.anim("happy"); !ok {
 		t.Error("the pack applied here does not play by its bare name")
 	}
 	if err := a.setThemes(nil, true); err != nil {
@@ -240,7 +240,7 @@ func TestApplyHere(t *testing.T) {
 	if len(a.cfg().ThemesHere) != 0 || !slices.Equal(a.themeStack(), []string{customPack}) {
 		t.Errorf("not back to the shared theme: %v", a.themeStack())
 	}
-	if _, ok := a.frontAnim("happy"); ok {
+	if _, ok := a.lib.anim("happy"); ok {
 		t.Error("the pack still plays after its stack ended")
 	}
 }

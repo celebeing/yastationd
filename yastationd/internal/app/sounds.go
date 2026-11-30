@@ -8,12 +8,25 @@ import (
 	"strings"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // Sounds by name (docs/asset-packs.md): a moment's step plays a sound named, not a file. A name
 // resolves through soundDirs, the first that has <name>.wav; none = silent. The stock sounds are
 // decoded into <cfw>/sounds by `make sounds`; packs add their own directories in front.
+
+// library is what this speaker has to show and play: the sounds by name, the front display's
+// animations (its own and the packs'), the scenarios, and whether a reference or a step has
+// anything to give here and for how long. It only looks things up; nothing is shown or played
+// through it.
+type library struct {
+	front       func() display.Front                  // the front display; nil = none
+	hasRing     func() bool                           // the speaker has a ring
+	soundDirs   func() []string                       // where a sound name is looked up, first match wins
+	packAnim    func(ref string) (display.Anim, bool) // "@<pack>/<name>"
+	scenarioDir func() string                         // the owner's scenarios
+}
 
 // soundName is what a sound may be called: it is a file name in every sound directory.
 var soundName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
@@ -26,12 +39,12 @@ func (a *App) soundDirs() []string {
 
 // soundPath is the WAV a sound name plays; "" when no directory has it. A name may list
 // fallbacks, "calls_ringing_incoming|notification_sound": the first one found plays.
-func (a *App) soundPath(name string) string {
+func (lb *library) soundPath(name string) string {
 	for _, n := range strings.Split(name, "|") {
 		if !soundName.MatchString(n) {
 			continue
 		}
-		for _, d := range a.soundDirs() {
+		for _, d := range lb.soundDirs() {
 			p := filepath.Join(d, n+".wav")
 			if _, err := os.Stat(p); err == nil {
 				return p
@@ -43,15 +56,15 @@ func (a *App) soundPath(name string) string {
 
 // soundLen is how long a sound name plays (0: none, or not a readable WAV); of a random pick
 // ("a,b"), the longest.
-func (a *App) soundLen(name string) time.Duration {
+func (lb *library) soundLen(name string) time.Duration {
 	if alts := strings.Split(name, ","); len(alts) > 1 {
 		var d time.Duration
 		for _, n := range alts {
-			d = max(d, a.soundLen(strings.TrimSpace(n)))
+			d = max(d, lb.soundLen(strings.TrimSpace(n)))
 		}
 		return d
 	}
-	p := a.soundPath(name)
+	p := lb.soundPath(name)
 	if p == "" {
 		return 0
 	}
@@ -63,9 +76,9 @@ func (a *App) soundLen(name string) time.Duration {
 }
 
 // soundNames lists every sound name this speaker can play, sorted.
-func (a *App) soundNames() []string {
+func (lb *library) soundNames() []string {
 	seen := map[string]bool{}
-	for _, d := range a.soundDirs() {
+	for _, d := range lb.soundDirs() {
 		ents, _ := os.ReadDir(d)
 		for _, e := range ents {
 			if n, ok := strings.CutSuffix(e.Name(), ".wav"); ok && soundName.MatchString(n) {
@@ -85,7 +98,7 @@ func (a *App) soundNames() []string {
 // channel cuts it); phrase plays it as speech instead, stopping other playback first. False when
 // the name has no sound here.
 func (a *App) playSound(channel, name string, phrase bool) bool {
-	p := a.soundPath(name)
+	p := a.lib.soundPath(name)
 	if p == "" || a.player == nil {
 		return false
 	}

@@ -241,6 +241,9 @@ func (a *App) wire() {
 	a.shared.applyKeys = a.settings.applyKeys
 	a.alerts.host, a.alerts.cfg, a.alerts.log = a, a.cfg, a.log
 	a.music.speaker, a.music.log, a.music.feedFx = a, a.log, a.strip.feed
+	a.lib.front, a.lib.hasRing = func() display.Front { return a.front }, func() bool { return a.ring != nil }
+	a.lib.soundDirs, a.lib.packAnim = a.soundDirs, a.packAnim
+	a.lib.scenarioDir = func() string { return a.cfg().Path(a.cfg().ScenariosDir) }
 	a.web.cfg, a.web.log, a.web.prof, a.web.file = a.cfg, a.log, &a.prof, a.cfwFile
 	a.web.topics = func() mqtt.Topics { return a.topics }
 	a.web.publish, a.web.edit = a.publish, a.settings.edit

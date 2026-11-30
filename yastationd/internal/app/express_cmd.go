@@ -13,7 +13,7 @@ import (
 func (a *App) expressionOptions() []string {
 	opts := []string{animOff}
 	for _, n := range expressionNames {
-		_, front := a.frontAnim(n)
+		_, front := a.lib.anim(n)
 		if expressions[n].ring != "" || front {
 			opts = append(opts, n)
 		}
@@ -82,7 +82,7 @@ func (a *App) cmdScenario(payload []byte) {
 	case scenarioMoments[c.Name]: // a moment by the scenario's name: the packs may change it
 		a.hook(c.Name)
 	case c.Name != "":
-		s, err := a.loadScenario(c.Name)
+		s, err := a.lib.scenario(c.Name)
 		if err != nil {
 			a.log.Warn("scenario", "err", err)
 			return
@@ -102,9 +102,9 @@ func (a *App) displayCaps() string {
 		"ring_pixels": a.ring.Pixels(),
 		"ambilight":   a.strip.dev != nil,
 		"expressions": a.expressionOptions()[1:],
-		"scenarios":   a.scenarioNames(),
+		"scenarios":   a.lib.scenarioNames(),
 	}
-	if a.frontClips() {
+	if a.lib.hasFront() {
 		m["clips"] = a.front.Anims()
 	}
 	b, _ := json.Marshal(m)

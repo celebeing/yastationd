@@ -96,6 +96,7 @@ type App struct {
 	volume    volumeView  // the front display's volume indication (volume.go)
 	light     lightSensor // the ambient light sensor's readings (brightness.go, lightcal.go)
 	bright    dimmer      // the front display's level and its backlight (brightness.go)
+	lib       library     // what there is to show and play here (sounds.go)
 	stage     stage       // what shows where: the layers on the ring, the outer ring and the front display (stage.go)
 
 	topics  mqtt.Topics

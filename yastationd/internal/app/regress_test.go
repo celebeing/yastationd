@@ -533,7 +533,7 @@ func routineMoment(t *testing.T, name string, at ...int) {
 	for _, r := range []*regressApp{old, now} { // a blink clip (the minis' own is the firmware's)
 		os.WriteFile(filepath.Join(r.front.(display.Seg7Front).Clips.Dirs[0], "blink.scled"), happy, 0o644)
 	}
-	s, err := old.loadScenario(name)
+	s, err := old.lib.scenario(name)
 	if err != nil {
 		t.Fatal(err)
 	}
