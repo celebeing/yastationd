@@ -3,6 +3,19 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.36.1 — 2026-11-30
+
+**Fixes**
+- Settings: after "Apply and restart" the changed settings showed their old values until the
+  speaker was back; they now keep the new values on screen through the restart.
+
+**Inside**
+- No change in behaviour: the daemon's central type was taken apart further. The light sensor and
+  brightness, the packs, the alerts and notifications, the sync, the config file with its trial,
+  the ambilight, the web login and the music display each became a type of their own, with what
+  they need of the speaker handed in at one place (`App.wire()`). The rules that keep it so, and a
+  test that holds them: [docs/code-structure.md](docs/code-structure.md).
+
 ## v0.36.0 — 2026-11-30
 
 **Voice**
