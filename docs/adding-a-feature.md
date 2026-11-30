@@ -12,6 +12,9 @@ are one definition. The web app reuses the settings page's widgets and the LED p
 vendor library runs in a child process. Read the doc of the area first ([docs/index.md](index.md)), and say
 in the doc what you built.
 
+How the code of a feature is laid out (a package, a type of its own, what may be a method on
+`App`), and the helpers that already exist: [code-structure.md](code-structure.md).
+
 ## Where things are
 
 | Path | What |

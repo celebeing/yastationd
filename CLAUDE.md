@@ -4,7 +4,7 @@ Custom firmware layer (CFW) that turns owned smart speakers (`bergamot` = Statio
 `pickle` = Station Mini 3 Pro, `orion` = Station 3) into offline Home Assistant speakers: the on-device agent
 `yastationd` + the voice front-end host `spotter-host`. What it does: [README.md](README.md). Where to start, by task:
 
-- a feature: [docs/adding-a-feature.md](docs/adding-a-feature.md); a bug: [docs/fixing-a-bug.md](docs/fixing-a-bug.md);
+- a feature: [docs/adding-a-feature.md](docs/adding-a-feature.md), and where its code goes: [docs/code-structure.md](docs/code-structure.md); a bug: [docs/fixing-a-bug.md](docs/fixing-a-bug.md);
   a new model: [docs/porting-a-speaker.md](docs/porting-a-speaker.md);
 - an owner's how-to (connect HA, music, calls, send diagnostics): [docs/guides/README.md](docs/guides/README.md);
 - something wrong on a unit: [docs/guides/troubleshooting.md](docs/guides/troubleshooting.md); installing/updating:
@@ -91,7 +91,16 @@ not be recoverable by us. Hence the hard rules:
 
 ## Adding a feature: follow the house patterns
 
-Read [docs/adding-a-feature.md](docs/adding-a-feature.md) before building one. In short:
+Read [docs/adding-a-feature.md](docs/adding-a-feature.md) before building one, and [docs/code-structure.md](docs/code-structure.md) before adding a
+type, a file or a package. In short:
+
+- **`App` does not grow.** A subsystem with state is a type of its own, with its own lock, in its
+  own file, and `App` holds one field for it; logic that does not need the speaker is a package
+  under `internal/` that never imports `internal/app`; a method on `App` is glue between two
+  subsystems. A name that must be added to two lists wants a table. There is one way to do each
+  common thing (the table in [docs/code-structure.md](docs/code-structure.md)): look for it before writing a helper.
+  `TestStructureBudgets` fails when `App`, a file or a function passes its budget; the budgets
+  only go down, and raising one needs the owner's say-so.
 
 - **A setting is a key in the registry** (below); an option HA and the web app both change is
   persisted state with an HA entity, a command and, if shareable, a `syncOptions` entry.

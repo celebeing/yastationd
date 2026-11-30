@@ -17,6 +17,7 @@ have their own indexes, read when the task needs them:
 | Document | What it covers |
 | --- | --- |
 | [architecture.md](architecture.md) | **Start here:** what runs where, how it talks to HA and the other speakers, the daemon's areas, time without the internet |
+| [code-structure.md](code-structure.md) | **Agent guide:** where a new piece of code goes (a package, a type of its own, glue), the one way to do each common thing, and the budgets a test holds so that `App` does not grow back |
 | [adding-a-feature.md](adding-a-feature.md) | **Agent guide:** a feature the house way — settings, moments, HA entities, the web app's widgets, the API, child processes, tests |
 | [fixing-a-bug.md](fixing-a-bug.md) | **Agent guide:** from a symptom to the code, reproducing without risking a speaker, a regression test, a dev unit, the changelog |
 | [porting-a-speaker.md](porting-a-speaker.md) | **Agent guide:** a new speaker model — the ground rules (no trial-and-error on unknown components), the survey, the profile keys, verification, the voice front-end |
