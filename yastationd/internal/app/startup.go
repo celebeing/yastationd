@@ -241,6 +241,9 @@ func (a *App) wire() {
 	a.shared.applyKeys = a.settings.applyKeys
 	a.alerts.host, a.alerts.cfg, a.alerts.log = a, a.cfg, a.log
 	a.music.speaker, a.music.log, a.music.feedFx = a, a.log, a.strip.feed
+	a.web.cfg, a.web.log, a.web.prof, a.web.file = a.cfg, a.log, &a.prof, a.cfwFile
+	a.web.topics = func() mqtt.Topics { return a.topics }
+	a.web.publish, a.web.edit = a.publish, a.settings.edit
 	a.strip.cfg, a.strip.log, a.strip.spec = a.cfg, a.log, a.prof.Ambilight
 	a.strip.state = func() persistState { return a.store.get() }
 	a.strip.followed, a.strip.musicFresh = a.followedStrip, a.music.levelsFresh

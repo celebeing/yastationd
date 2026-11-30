@@ -39,7 +39,7 @@ func TestForgetSpeaker(t *testing.T) {
 		"homeassistant/sensor/yastation_gone/lux/config": "{}",
 	}}
 	a.forgetBus = bus
-	a.onWebInfo("yastation/gone/web/info", []byte(`{"id":"gone","name":"Old"}`))
+	a.web.onInfo("yastation/gone/web/info", []byte(`{"id":"gone","name":"Old"}`))
 	a.web.throttle = web.Throttle{}
 	_, out := call(t, "POST", srv.URL+"/api/login", "", `{"user":"admin","password":"yastation"}`)
 	tok, _ := out["token"].(string)
@@ -74,11 +74,11 @@ func TestForgetSpeaker(t *testing.T) {
 // An empty web card (a forgotten speaker's, from the broker) takes the speaker off the list.
 func TestEmptyWebCardDropsPeer(t *testing.T) {
 	a, _ := newWebApp(t)
-	a.onWebInfo("yastation/gone/web/info", []byte(`{"id":"gone","name":"Old"}`))
+	a.web.onInfo("yastation/gone/web/info", []byte(`{"id":"gone","name":"Old"}`))
 	if _, ok := a.web.peers["gone"]; !ok {
 		t.Fatal("not listed")
 	}
-	a.onWebInfo("yastation/gone/web/info", nil)
+	a.web.onInfo("yastation/gone/web/info", nil)
 	if _, ok := a.web.peers["gone"]; ok {
 		t.Fatal("still listed")
 	}

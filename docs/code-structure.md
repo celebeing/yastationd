@@ -125,7 +125,7 @@ budget. The budgets are what the code is now, with a little room.
 
 Do not copy these; they are next ([backlog.md](backlog.md)):
 
-- `App` is still 63 fields and about 365 methods. Whole (state, methods, and what they need of
+- `App` is still 63 fields and about 357 methods. Whole (state, methods, and what they need of
   the speaker handed in by `wire()`): `lightSensor` and `dimmer` (`brightness.go`), `packStore`
   (`packs.go`, `ownpacks.go`), `alertState` (`alerts.go`, `notify.go`), `shared` (the sync, `sync.go`), `settingsFile` (the config file's writers and the trial, `settings.go`), `musicState`'s events, `stripLight` (the ambilight: the strip, its effects, its colour, `ambilightfx.go`), `acousticCal`; built on
   demand: `videoLib` (`App.videos()`), `volumeScale` (`App.volScale()`). `btState`, `baseLayers` and `volumeView` hold only state so far. Still `App` methods, each a subsystem

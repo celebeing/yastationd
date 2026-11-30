@@ -32,7 +32,7 @@ func (a *App) subscribe() {
 	a.alerts.subscribe()
 	a.alerts.subscribeNotify()
 	a.mqtt.Subscribe(t.Arbitration(), a.onArbitrationClaim)
-	a.mqtt.SubscribeTopic(t.WebInfoAll(), a.onWebInfo)
+	a.mqtt.SubscribeTopic(t.WebInfoAll(), a.web.onInfo)
 	a.mqtt.SubscribeTopic(t.TimerAll(), a.onSharedTimer) // timers that follow a person (sharedtimers.go)
 	a.shared.subscribe()
 	if a.vid != nil {

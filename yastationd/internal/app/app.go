@@ -389,7 +389,7 @@ func (a *App) onMQTTConnect() {
 	a.builder.Publish(a.mqtt)
 	a.subscribe()
 	a.publishAllState()
-	a.publishWebInfo()
+	a.web.publishInfo()
 	a.voiceFlush()
 	if a.vstore != nil {
 		a.voiceAnnounce()

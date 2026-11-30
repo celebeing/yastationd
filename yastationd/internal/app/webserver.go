@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -14,7 +15,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/board"
+	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
+	"github.com/celebeing/yastationd/yastationd/internal/mqtt"
 	"github.com/celebeing/yastationd/yastationd/internal/timesync"
 	"github.com/celebeing/yastationd/yastationd/internal/version"
 	"github.com/celebeing/yastationd/yastationd/internal/web"
@@ -32,8 +36,16 @@ const (
 )
 
 type webServer struct {
+	cfg     func() *config.Config
+	log     *slog.Logger
+	prof    *board.Profile
+	topics  func() mqtt.Topics
+	file    func(name string) string                             // a file under the CFW's root
+	publish func(topic, payload string)                          // retained, on the broker
+	edit    func(changes map[string][]string, note string) error // settingsFile.edit
+
 	tokens   web.Tokens
-	secret   []byte // signs the tokens with the login (webSecret)
+	secret   []byte // signs the tokens with the login (loadSecret)
 	throttle web.Throttle
 
 	mu       sync.Mutex
@@ -75,7 +87,7 @@ func (a *App) ddpInfo() *ddpInfo {
 func (a *App) startWeb(ctx context.Context) error {
 	a.web.tokens.TTL = tokenTTL
 	a.web.user, a.web.password = a.cfg().WebUser, a.cfg().WebPassword
-	a.web.secret = a.webSecret()
+	a.web.secret = a.web.loadSecret()
 	a.web.tokens.SetKey(web.TokenKey(a.web.secret, a.web.user, a.web.password))
 	ln, err := net.Listen("tcp", a.cfg().HTTPAddr)
 	if err != nil {
@@ -100,12 +112,12 @@ func (a *App) startWeb(ctx context.Context) error {
 func (a *App) webHandler() http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("/api/info", a.apiInfo)
-	api.HandleFunc("/api/login", a.apiLogin)
-	api.HandleFunc("/api/peers", a.web.authed(a.apiPeers))
+	api.HandleFunc("/api/login", a.web.apiLogin)
+	api.HandleFunc("/api/peers", a.web.authed(a.web.apiPeers))
 	api.HandleFunc("/api/peers/", a.web.authed(a.apiPeer))
 	api.HandleFunc("/api/state", a.web.authed(a.apiState))
 	api.HandleFunc("/api/control/", a.web.authed(a.apiControl))
-	api.HandleFunc("/api/password", a.web.authed(a.apiPassword))
+	api.HandleFunc("/api/password", a.web.authed(a.web.apiPassword))
 	api.HandleFunc("/api/config", a.web.authed(a.apiConfig))
 	api.HandleFunc("/api/settings", a.web.authed(a.apiSettings))
 	api.HandleFunc("/api/sync", a.web.authed(a.apiSync))
@@ -205,14 +217,14 @@ const (
 	textBody  = 256 << 10 // the config file's text
 )
 
-func (a *App) selfInfo(r *http.Request) peerInfo {
-	return peerInfo{ID: a.cfg().DeviceID, Name: a.cfg().DeviceName, Board: a.prof.Name, Model: a.prof.Model,
-		Version: version.Version, URL: a.selfURL(r)}
+func (ws *webServer) selfInfo(r *http.Request) peerInfo {
+	return peerInfo{ID: ws.cfg().DeviceID, Name: ws.cfg().DeviceName, Board: ws.prof.Name, Model: ws.prof.Model,
+		Version: version.Version, URL: ws.selfURL(r)}
 }
 
 // fullInfo is selfInfo with what only the app asks for: the tabs and the DDP details.
 func (a *App) fullInfo(r *http.Request) peerInfo {
-	p := a.selfInfo(r)
+	p := a.web.selfInfo(r)
 	p.Features = a.features()
 	p.DDP = a.ddpInfo()
 	return p
@@ -220,15 +232,15 @@ func (a *App) fullInfo(r *http.Request) peerInfo {
 
 // selfURL is how the LAN reaches this server: the request's host when there is one, else the
 // address the default route leaves from.
-func (a *App) selfURL(r *http.Request) string {
+func (ws *webServer) selfURL(r *http.Request) string {
 	port := ""
-	if _, p, err := net.SplitHostPort(a.cfg().HTTPAddr); err == nil && p != "80" && p != "" {
+	if _, p, err := net.SplitHostPort(ws.cfg().HTTPAddr); err == nil && p != "80" && p != "" {
 		port = ":" + p
 	}
 	if r != nil && r.Host != "" {
 		return "http://" + r.Host + "/"
 	}
-	if ip := outboundIP(a.cfg().Path("/proc/net/route")); ip != "" {
+	if ip := outboundIP(ws.cfg().Path("/proc/net/route")); ip != "" {
 		return "http://" + ip + port + "/"
 	}
 	return ""
@@ -251,13 +263,13 @@ func (a *App) apiInfo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, a.fullInfo(r))
 }
 
-func (a *App) apiLogin(w http.ResponseWriter, r *http.Request) {
+func (ws *webServer) apiLogin(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "POST")
 		return
 	}
 	client, _, _ := net.SplitHostPort(r.RemoteAddr)
-	if d := a.web.throttle.Wait(client); d > 0 {
+	if d := ws.throttle.Wait(client); d > 0 {
 		writeJSON(w, http.StatusTooManyRequests, map[string]any{"error": "too many attempts", "retry_s": int(d.Seconds()) + 1})
 		return
 	}
@@ -266,22 +278,22 @@ func (a *App) apiLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "bad request")
 		return
 	}
-	a.web.mu.Lock()
-	user, hash := a.web.user, a.web.password
-	a.web.mu.Unlock()
+	ws.mu.Lock()
+	user, hash := ws.user, ws.password
+	ws.mu.Unlock()
 	ok := in.User == user && web.CheckPassword(hash, in.Password)
-	a.web.throttle.Result(client, ok)
+	ws.throttle.Result(client, ok)
 	if !ok {
-		a.log.Info("web: login failed", "client", client, "user", in.User)
+		ws.log.Info("web: login failed", "client", client, "user", in.User)
 		writeErr(w, http.StatusUnauthorized, "wrong user or password")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"token": a.web.tokens.New(), "default_password": hash == ""})
+	writeJSON(w, http.StatusOK, map[string]any{"token": ws.tokens.New(), "default_password": hash == ""})
 }
 
 // apiPassword changes the login: it is written into the config file (the daemon keeps running),
 // every token is revoked and the caller gets a new one.
-func (a *App) apiPassword(w http.ResponseWriter, r *http.Request) {
+func (ws *webServer) apiPassword(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "POST")
 		return
@@ -291,37 +303,37 @@ func (a *App) apiPassword(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "a password of 4 characters or more")
 		return
 	}
-	a.web.mu.Lock()
-	user := a.web.user
-	a.web.mu.Unlock()
+	ws.mu.Lock()
+	user := ws.user
+	ws.mu.Unlock()
 	if in.User != "" {
 		user = in.User
 	}
 	hash := web.HashPassword(in.Password)
-	if err := a.settings.edit(map[string][]string{"web_user": {user}, "web_password": {hash}}, "set from the web UI"); err != nil {
+	if err := ws.edit(map[string][]string{"web_user": {user}, "web_password": {hash}}, "set from the web UI"); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	a.web.mu.Lock()
-	a.web.user, a.web.password = user, hash
-	a.web.mu.Unlock()
-	a.web.tokens.SetKey(web.TokenKey(a.web.secret, user, hash)) // everyone else is logged out
-	a.log.Info("web: login changed", "user", user)
-	writeJSON(w, http.StatusOK, map[string]string{"token": a.web.tokens.New()})
+	ws.mu.Lock()
+	ws.user, ws.password = user, hash
+	ws.mu.Unlock()
+	ws.tokens.SetKey(web.TokenKey(ws.secret, user, hash)) // everyone else is logged out
+	ws.log.Info("web: login changed", "user", user)
+	writeJSON(w, http.StatusOK, map[string]string{"token": ws.tokens.New()})
 }
 
-// webSecret is the speaker's token secret, <cfw>/web.secret: 32 random bytes written on first use,
+// loadSecret is the speaker's token secret, <cfw>/web.secret: 32 random bytes written on first use,
 // so a login survives restarts and redeploys. When it cannot be kept, a secret for this run only
 // (a restart logs everyone out, as before).
-func (a *App) webSecret() []byte {
-	path := a.cfwFile(webSecretFile)
+func (ws *webServer) loadSecret() []byte {
+	path := ws.file(webSecretFile)
 	if b, err := os.ReadFile(path); err == nil && len(b) >= 32 {
 		return b
 	}
 	b := make([]byte, 32)
 	rand.Read(b)
 	if err := fsutil.WriteAtomic(path, b, 0o600); err != nil {
-		a.log.Warn("web: token secret not kept, a restart logs everyone out", "err", err)
+		ws.log.Warn("web: token secret not kept, a restart logs everyone out", "err", err)
 	}
 	return b
 }
@@ -410,18 +422,18 @@ func (a *App) apiControl(w http.ResponseWriter, r *http.Request) {
 
 // Discovery: our retained card on <prefix>/<id>/web/info, everyone's on <prefix>/+/web/info.
 
-func (a *App) publishWebInfo() {
-	if a.cfg().HTTPAddr == "" {
+func (ws *webServer) publishInfo() {
+	if ws.cfg().HTTPAddr == "" {
 		return
 	}
-	b, _ := json.Marshal(a.selfInfo(nil))
-	a.publish(a.topics.WebInfo(), string(b))
+	b, _ := json.Marshal(ws.selfInfo(nil))
+	ws.publish(ws.topics().WebInfo(), string(b))
 }
 
-func (a *App) onWebInfo(topic string, payload []byte) {
+func (ws *webServer) onInfo(topic string, payload []byte) {
 	if len(payload) == 0 { // its card cleared: the speaker was forgotten (forget.go)
-		if id := a.topics.WebInfoID(topic); id != "" {
-			a.web.dropPeer(id)
+		if id := ws.topics().WebInfoID(topic); id != "" {
+			ws.dropPeer(id)
 		}
 		return
 	}
@@ -430,24 +442,24 @@ func (a *App) onWebInfo(topic string, payload []byte) {
 		return
 	}
 	p.Seen = time.Now().Unix()
-	a.web.mu.Lock()
-	if a.web.peers == nil {
-		a.web.peers = map[string]peerInfo{}
+	ws.mu.Lock()
+	if ws.peers == nil {
+		ws.peers = map[string]peerInfo{}
 	}
-	a.web.peers[p.ID] = p
-	a.web.mu.Unlock()
+	ws.peers[p.ID] = p
+	ws.mu.Unlock()
 }
 
-func (a *App) apiPeers(w http.ResponseWriter, r *http.Request) {
-	self := a.selfInfo(r)
-	a.web.mu.Lock()
+func (ws *webServer) apiPeers(w http.ResponseWriter, r *http.Request) {
+	self := ws.selfInfo(r)
+	ws.mu.Lock()
 	out := []peerInfo{self}
-	for id, p := range a.web.peers {
+	for id, p := range ws.peers {
 		if id != self.ID {
 			out = append(out, p)
 		}
 	}
-	a.web.mu.Unlock()
+	ws.mu.Unlock()
 	sort.Slice(out[1:], func(i, j int) bool { return out[1+i].Name < out[1+j].Name })
 	writeJSON(w, http.StatusOK, out)
 }
