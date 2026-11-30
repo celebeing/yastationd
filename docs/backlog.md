@@ -56,9 +56,6 @@ Review of 2026-10-28 (whole repo).
 ## Duplication
 
 
-- **Board-overridable keys listed twice** — `internal/app/board.go` `resolveBoard` and
-  `settings.go` `boardValues` spell out the same ~11 keys. One table of
-  `{key, get(profile), set(profile, cfg)}`. M, low–medium risk.
 - **Two config write paths** — `settings.go` `saveConfigTrial` repeats `writeConfigFile`'s
   .bak/.new/rename with the trial marker in between. Split `writeConfigFile` into backup and
   commit steps. S, medium risk (rollback semantics).

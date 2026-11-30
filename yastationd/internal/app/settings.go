@@ -1,7 +1,6 @@
 package app
 
 import (
-	"cmp"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/celebeing/yastationd/yastationd/internal/board"
 	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
 	"github.com/celebeing/yastationd/yastationd/internal/health"
@@ -191,37 +189,6 @@ type settingView struct {
 	Changed  bool     `json:"changed"`         // set to something other than the default (or the board's)
 }
 
-// boardValues: what this board's profile has for the keys where it, not the config's default,
-// is the value in force when the key is unset — the hardware overrides, the mic calibration, the
-// brightness curve (its first level is the board's dimmest).
-func (a *App) boardValues() map[string][]string {
-	c := a.cfg()
-	p, err := board.Load(c.SysRoot, a.prof.Name, c.BoardFile)
-	if err != nil {
-		return nil
-	}
-	one := func(s string) []string { return []string{s} }
-	num := func(n int) []string { return one(strconv.Itoa(n)) }
-	def := config.Default()
-	return map[string][]string{
-		"aplay_device":          one(p.Audio.Playback),
-		"amixer_card":           one(p.Audio.Card),
-		"unmute":                append([]string{}, p.Audio.Unmute...),
-		"mic_pdm_gain":          num(p.Audio.MicGainValue),
-		"mic_device":            one(p.Mic.Device),
-		"mic_channels":          num(p.Mic.Channels),
-		"mic_rate":              num(p.Mic.Rate),
-		"mic_channel":           num(p.Mic.Voice),
-		"wake_model":            one(p.Wake.Model),
-		"command_model":         one(p.Wake.CommandModel),
-		"spotter_libs":          one(p.Wake.Libs),
-		"mic_spl_offset":        one(strconv.FormatFloat(p.Mic.SPLOffset, 'f', -1, 64)),
-		"auto_brightness_curve": one(config.CurveString(brightnessCurve(def, p))),
-		"auto_brightness_min":   num(max(p.Matrix.MinBrightness, 1)),
-		"preroll_ms":            num(cmp.Or(p.Wake.PrerollMs, defaultPrerollMs)),
-	}
-}
-
 // boardHas: this board has the hardware a key needs ("" = any board).
 func (a *App) boardHas(needs string) bool {
 	switch needs {
@@ -236,9 +203,6 @@ func (a *App) boardHas(needs string) bool {
 	}
 	return true
 }
-
-// zeroIsBoard: keys whose 0 means "the board's value".
-var zeroIsBoard = map[string]bool{"mic_spl_offset": true, "auto_brightness_min": true, "preroll_ms": true}
 
 // secretMask stands for a secret's value both ways: shown for a set secret, and sent back
 // unchanged it leaves the secret as it is.

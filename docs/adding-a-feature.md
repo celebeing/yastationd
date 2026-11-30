@@ -51,16 +51,16 @@ board's value is a profile key ([porting-a-speaker.md](porting-a-speaker.md)); t
 next to it, in one of two forms:
 
 - a hardware value read once at start: the key wrapped in `overrideV(...)` in `registry.go`
-  (it shows empty unless the file sets it) and applied over the profile in `resolveBoard`
-  (`internal/app/board.go`) when `cfg.Has(key)`; a restart key, `Advanced`. Examples:
-  `mic_channels`, `wake_model`;
+  (it shows empty unless the file sets it), with an `apply` in its row of `boardKeys`
+  (`internal/app/board.go`), which puts it over the profile at start when the file sets the key;
+  a restart key, `Advanced`. Examples: `mic_channels`, `wake_model`;
 - a value read at the point of use (through `a.cfg()`, so it may be `Runtime`): a key whose zero
   means "the board's", resolved by a small helper (`splOffset` in `roomsound.go` for
-  `mic_spl_offset`; also `auto_brightness_min`, `preroll_ms`), listed in `zeroIsBoard`
-  (`internal/app/settings.go`). Its `Doc` says "0 uses the board's".
+  `mic_spl_offset`; also `auto_brightness_min`, `preroll_ms`), its row marked `zeroIsBoard`.
+  Its `Doc` says "0 uses the board's".
 
-Both forms add the board's value to `boardValues` (`internal/app/settings.go`), so the settings
-row shows what the board would use.
+Both forms are a row of `boardKeys` with the board's own `value`, so the settings row shows what
+the board would use.
 
 Neither is `Sync` when the value is this unit's (a calibration); a preference over a board
 default (a temperature to warn at) may be.
@@ -259,7 +259,7 @@ The rules:
 | A child process with a line protocol, supervised | `internal/voiceid/host.go` (and its shell stand-in test) |
 | A config key with a page section of its own | the `voice_id` group in `registry.go` |
 | A web tab that reuses the settings rows | `web/src/voices.tsx` (the Guests card) |
-| A board default the owner may override | `mic_spl_offset` (`splOffset`); `mic_channels` (`overrideV`, `resolveBoard`) |
+| A board default the owner may override | `mic_spl_offset` (`splOffset`); `mic_channels` (`overrideV`, `boardKeys`) |
 | Self-monitoring: what is watched and the patterns | [health.md](health.md) |
 
 ## Before you call it done
