@@ -34,6 +34,11 @@ const ringPx = 12
 
 func newRegressApp(t *testing.T) *regressApp {
 	t.Helper()
+	// Every effect made in the test starts at one moment: the one a reaction pushes and the copy
+	// the test builds to compare with are then the same frame at any time.
+	t0 := time.Now()
+	display.TimeNow = func() time.Time { return t0 }
+	t.Cleanup(func() { display.TimeNow = time.Now })
 	bin := testutil.BinDir(t) // a sound started at a test's end may log after the test returns
 	r := &regressApp{aplayLog: filepath.Join(bin, "aplay.log")}
 	testutil.FakeBin(t, bin, "aplay", "#!/bin/sh\nfor a; do last=$a; done\necho \"$last\" >> "+r.aplayLog+"\nexec cat > /dev/null\n")
@@ -86,7 +91,7 @@ func (r *regressApp) ringIs(t *testing.T, slot string, prio int, want display.Re
 		}
 		exp, _ := want(at, display.Blank(ringPx))
 		for i := range got {
-			if d := absDiff(got[i], exp[i]); d > 16 { // a few ms between the trigger and the copy built here, on a fast pulse
+			if d := absDiff(got[i], exp[i]); d > 2 { // the clock is held (newRegressApp): the copy is the same frame
 				t.Fatalf("ring at %d ms, px %d: %v, want %v", ms, i, got[i], exp[i])
 			}
 		}

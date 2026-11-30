@@ -417,7 +417,11 @@ func (a *App) configTrialLoop(stop <-chan struct{}) {
 		a.trialFailed("health " + now.String() + ", was " + health.State(before).String())
 		return
 	}
+	// Under the config's lock: a save that found the trial under way keeps this trial's backup
+	// and marker (saveConfigTrial), so the marker must not go between its look and its write.
+	a.confMu.Lock()
 	os.Remove(a.trialMarker())
+	a.confMu.Unlock()
 	a.syncAccepted()
 	a.log.Info("config: accepted")
 }
@@ -425,6 +429,8 @@ func (a *App) configTrialLoop(stop <-chan struct{}) {
 // trialFailed rolls a config on trial back (no-op when none is): the .bak goes back, the marker
 // goes, the daemon restarts.
 func (a *App) trialFailed(why string) {
+	a.confMu.Lock() // no save in between: the rollback and a save write the same file
+	defer a.confMu.Unlock()
 	if _, err := os.Stat(a.trialMarker()); err != nil {
 		return
 	}

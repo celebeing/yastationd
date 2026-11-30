@@ -97,6 +97,7 @@ type App struct {
 	bluetoothDuckMu      sync.Mutex
 	bluetoothDuckRaw     int
 	media                mediaState                 // the music sources (media.go)
+	voiceGates           atomic.Int64               // wake words put through voice ID's gate so far (voiceGate)
 	lastVoice            atomic.Pointer[heardVoice] // the latest voice verdict here (sharedtimers.go)
 
 	ringStack   *display.Stack[display.RingFrame]

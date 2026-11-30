@@ -255,6 +255,7 @@ func (a *App) ignoringGuests() bool {
 // early verdict lets the held speech go to HA (go) or drops it. Without the gate go runs at once
 // and the early verdict only feeds the sensors.
 func (a *App) voiceGate(held *heldWake, start func()) {
+	a.voiceGates.Add(1)
 	t := held.take
 	if t == nil {
 		start()

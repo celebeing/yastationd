@@ -364,6 +364,21 @@ func (s *satellite) setAwaiting(on bool) {
 	})
 }
 
+// pendingStage is the stage a pending reply shows now: "thinking", "waiting" once it has taken
+// slowReplyAfter, "" when no reply is pending.
+func (s *satellite) pendingStage() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	if s.awaitUntil.IsZero() || !now.Before(s.awaitUntil) {
+		return ""
+	}
+	if since := s.a.cfg().ReplyTimeout - s.awaitUntil.Sub(now); since >= slowReplyAfter {
+		return "waiting"
+	}
+	return "thinking"
+}
+
 func (s *satellite) awaitingReply() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
