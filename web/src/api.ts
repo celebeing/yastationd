@@ -354,8 +354,8 @@ export const exportPack = (id: string, base: string, pack: string, as = '', name
 export const log = (id: string, base: string, source: string, lines: number) =>
   authed<{ source: string; lines: string[] }>(id, base, `/api/log?source=${encodeURIComponent(source)}&lines=${lines}`)
 /** showMoment plays a moment as it is set, or a draft of candidates (not saved). */
-export const showMoment = (id: string, base: string, name: string, draft?: Show[]) =>
-  authed<{ shown: boolean }>(id, base, '/api/moment/' + encodeURIComponent(name), { method: 'POST', body: draft ? JSON.stringify(draft) : '' })
+export const showMoment = (id: string, base: string, name: string, draft?: Show[], pack?: string) =>
+  authed<{ shown: boolean }>(id, base, '/api/moment/' + encodeURIComponent(name) + packQ(pack), { method: 'POST', body: draft ? JSON.stringify(draft) : '' })
 
 /** tapURL: the frame tap behind the login; the token goes in the query (EventSource). */
 export function tapURL(id: string, base: string, path: string): string {
@@ -438,6 +438,10 @@ export type SyncState = {
   options: Record<string, SharedAt>
   moments: Record<string, SharedAt>
   option_ids: string[]
+  /** shared settings whose value failed its trial here and is not taken ("setting/<key>") */
+  rejected: string[]
+  /** unix ms while the sync is paused by its fuse (0: not paused) */
+  paused_until: number
 }
 export type SyncKind = 'setting' | 'option' | 'moment'
 export type Vitals = {

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import * as api from './api'
 import type { Entity, Peer, SettingKey, Settings, SyncKind, SyncState } from './api'
 import { Control, name, Switch } from './controls'
+import { errText } from './util'
 
 // Configuration (docs/settings.md): pages over one registry of config keys, by topic. Each row:
 // the name, the control, a share switch that makes every speaker take the value, and a paragraph
@@ -47,7 +48,7 @@ function useSettings({ peer, base }: Ctx) {
       setSyncState(sy)
       setErr('')
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
   useEffect(() => {
@@ -60,7 +61,7 @@ function useSettings({ peer, base }: Ctx) {
       if (on) return
       await load()
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
   return { s, sync, err, setErr, load, share }
@@ -301,9 +302,15 @@ export function ConfigPage(p: Ctx & { page: ConfigPageID; ents?: Entity[]; reloa
   const intro = INTRO[p.page]
   if (!s) return err ? <p class="err">{err}</p> : <p class="muted">…</p>
 
+  const flashTimer = useRef(0)
+  /** flash shows m for a moment; say keeps a message until the next one (a flash's timer must not wipe it). */
   function flash(m: string) {
+    say(m)
+    flashTimer.current = window.setTimeout(() => setMsg(''), 2500)
+  }
+  function say(m: string) {
+    window.clearTimeout(flashTimer.current)
     setMsg(m)
-    setTimeout(() => setMsg(''), 2500)
   }
   // A key that applies at once is saved now; one that needs a restart waits for Apply.
   async function commit(k: SettingKey, v: string[]) {
@@ -323,19 +330,19 @@ export function ConfigPage(p: Ctx & { page: ConfigPageID; ents?: Entity[]; reloa
   async function apply() {
     setBusy(true)
     setErr('')
-    setMsg('')
+    say('')
     try {
       const r = await api.putSettings(p.peer.id, p.base, pending)
       setPending({})
       if (r.restarting) {
-        setMsg('The speaker restarts with the new settings on trial…')
+        say('The speaker restarts with the new settings on trial…')
         await waitBack(p.base)
         await api.tryLogin(p.peer.id, p.base)
         flash('Back up. The new settings are on trial for a minute: they stay if the speaker is as healthy as before, else the old ones come back by themselves.')
       } else flash(r.changed.length ? 'Applied.' : 'No changes.')
       await load()
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     } finally {
       setBusy(false)
     }
@@ -476,7 +483,7 @@ function AlertsNow(p: Ctx & { ents?: Entity[]; reload?: () => void }) {
       await api.control(p.peer.id, p.base, 'alerts_clear', '')
       p.reload?.()
     } catch (x: any) {
-      setErr(x.message || String(x))
+      setErr(errText(x))
     } finally {
       setBusy(false)
     }

@@ -45,6 +45,10 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
 - With no MQTT broker the web app never saw whether the speaker was playing.
 - A setting saved on the Wi-Fi setup page and one saved by the daemon at the same moment could
   undo each other (two locks for one file).
+- Web app, Moments: switching "Edit in" with a moment's editor open kept the old draft, and Save
+  wrote it into the newly chosen pack. Packs: a second sound added in a row took the first one's
+  name and replaced it; a refused new-pack name was wiped. LED: "stream interrupted" stayed after
+  the stream came back. Settings: a short "Applied" could wipe the message that followed it.
 - `make install-initd` left the rootfs writable when the copy failed.
 
 **Development**

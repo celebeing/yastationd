@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import * as api from './api'
 import type { Peer } from './api'
+import { errText } from './util'
 
 // Assets (docs/assets.md): the owner's own media on the speaker. Videos for the video mode are the
 // only kind so far: a video file converted here in the browser (no ffmpeg needed), or files made
@@ -34,7 +35,7 @@ export function VideosTab({ peer, base, reload }: { peer: Peer; base: string; re
         setA(x)
         setErr('')
       },
-      (e) => setErr(e.message || String(e)),
+      (e) => setErr(errText(e)),
     )
   useEffect(() => {
     load()
@@ -51,7 +52,7 @@ export function VideosTab({ peer, base, reload }: { peer: Peer; base: string; re
       await load()
       setTimeout(reload, 300)
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
     setBusy('')
   }
@@ -168,7 +169,7 @@ function AddVideo(p: { peer: Peer; base: string; screen: [number, number]; free:
       setAudio(null)
       p.onDone()
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
     setStage('')
   }

@@ -3,6 +3,7 @@ import * as api from './api'
 import type { Net, Peer } from './api'
 import { frontSize, LIN, LUT, paintFront, rgbCss, unhex } from './ledframe'
 import type { FrontFrame, FrontInfo } from './ledframe'
+import { errText, saveBlob } from './util'
 
 // The optional tabs: Wi-Fi, moments, the LED preview (docs/web-ui.md).
 
@@ -22,7 +23,7 @@ export function WifiTab({ peer, base }: { peer: Peer; base: string }) {
       setNets(w.networks)
       setCur(w.current)
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
   useEffect(() => {
@@ -40,7 +41,7 @@ export function WifiTab({ peer, base }: { peer: Peer; base: string }) {
       setPsk('')
       load()
     } catch (x: any) {
-      setErr(x.message || String(x))
+      setErr(errText(x))
     }
   }
 
@@ -136,6 +137,7 @@ export function LedTab({ peer, base }: { peer: Peer; base: string }) {
         let n = 0,
           t0 = performance.now()
         es.onmessage = (ev) => {
+          if (n === 0) setErr('') // frames again after an interruption
           draw(cv.current, i, JSON.parse(ev.data), pRef.current)
           n++
           const t = performance.now()
@@ -147,7 +149,7 @@ export function LedTab({ peer, base }: { peer: Peer; base: string }) {
         }
         es.onerror = () => setErr('stream interrupted, retrying…')
       })
-      .catch((e) => setErr(e.message || String(e)))
+      .catch((e) => setErr(errText(e)))
     return () => {
       closed = true
       es?.close()
@@ -573,7 +575,7 @@ export function LogTab({ peer, base }: { peer: Peer; base: string }) {
           setErr('')
           setText(r.lines)
         },
-        (e) => !stop && setErr(e.message || String(e)),
+        (e) => !stop && setErr(errText(e)),
       )
     load()
     const t = follow ? setInterval(load, 3000) : undefined
@@ -633,15 +635,10 @@ function DiagDownload({ peer, base }: { peer: Peer; base: string }) {
     setMsg('')
     try {
       const { blob, name } = await api.diag(peer.id, base, raw)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = name
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      saveBlob(blob, name)
       setMsg(`${name}, ${Math.round(blob.size / 1024)} KB`)
     } catch (e: any) {
-      setMsg(e.message || String(e))
+      setMsg(errText(e))
     }
     setBusy(false)
   }
@@ -679,7 +676,7 @@ export function CalibrationTab({ peer, base }: { peer: Peer; base: string }) {
   const load = () =>
     api.lightCal(peer.id, base).then(
       (c) => setCal(c),
-      (e) => setErr(e.status === 404 ? 'This speaker has no light sensor.' : e.message || String(e)),
+      (e) => setErr(e.status === 404 ? 'This speaker has no light sensor.' : errText(e)),
     )
   useEffect(() => {
     load()
@@ -699,7 +696,7 @@ export function CalibrationTab({ peer, base }: { peer: Peer; base: string }) {
           (c.before ? ` (it would have said ${Math.round(c.before)} lx before).` : '.'),
       )
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     } finally {
       setBusy(false)
     }
@@ -711,7 +708,7 @@ export function CalibrationTab({ peer, base }: { peer: Peer; base: string }) {
       setCal(await api.removeLightCal(peer.id, base))
       setMsg('The unit calibration is removed: the board\'s base calibration applies.')
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
 
@@ -804,7 +801,7 @@ export function AcousticCalCard({ peer, base }: { peer: Peer; base: string }) {
   const [level, setLevel] = useState(-40)
   const [confirm, setConfirm] = useState(false)
   const [err, setErr] = useState('')
-  const load = () => api.acousticCal(peer.id, base).then(setCal, (e: any) => setErr(e.message || String(e)))
+  const load = () => api.acousticCal(peer.id, base).then(setCal, (e: any) => setErr(errText(e)))
   useEffect(() => {
     load()
   }, [peer.id])
@@ -820,7 +817,7 @@ export function AcousticCalCard({ peer, base }: { peer: Peer; base: string }) {
     try {
       setCal(await api.startAcousticCal(peer.id, base, level))
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
   async function cancel() {
@@ -828,7 +825,7 @@ export function AcousticCalCard({ peer, base }: { peer: Peer; base: string }) {
     try {
       setCal(await api.cancelAcousticCal(peer.id, base))
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
   if (cal && !cal.supported) return null

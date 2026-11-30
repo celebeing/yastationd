@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import * as api from './api'
 import type { Peer } from './api'
+import { errText } from './util'
 
 export function BluetoothTab({ peer, base }: { peer: Peer; base: string }) {
   const [state, setState] = useState<api.Bluetooth | null>(null)
@@ -18,7 +19,7 @@ export function BluetoothTab({ peer, base }: { peer: Peer; base: string }) {
         const next = await api.bluetooth(peer.id, base)
         if (live) { setBluetoothState(next); setErr('') }
       } catch (e: unknown) {
-        if (live) setErr(e instanceof Error ? e.message : String(e))
+        if (live) setErr(errText(e))
       } finally {
         loadingRequest.current = false
         if (live) setLoading(false)
@@ -34,7 +35,7 @@ export function BluetoothTab({ peer, base }: { peer: Peer; base: string }) {
       setBluetoothState(await f())
       return true
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errText(e))
       return false
     }
   }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import * as api from './api'
 import type { Entity, Peer, SettingKey, VoiceEntry, VoiceGroup, VoicePreview, Voices } from './api'
 import { SettingRows } from './settings'
+import { errText, plural } from './util'
 
 // Configuration → People (docs/voice-id.md, "voices like faces in a photo album"). One speaker (the
 // store, voice_store) keeps every speaker's requests and groups their voiceprints into people; the
@@ -10,7 +11,6 @@ import { SettingRows } from './settings'
 type Props = { peer: Peer; base: string; peers: Peer[]; onSwitch: (id: string) => void; ents: Entity[] | null; reloadState: () => void }
 
 const NOISE = 'noise'
-const err2s = (e: any) => e?.message || String(e)
 
 /** since: "just now", "5 min ago", "3 h ago", "2 d ago", or the date. */
 function since(ms: number): string {
@@ -30,7 +30,6 @@ function when(ms: number): string {
   return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + t
 }
 
-const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
 export function VoicesTab(p: Props) {
   const [v, setV] = useState<Voices | null>(null)
@@ -41,7 +40,7 @@ export function VoicesTab(p: Props) {
         setV(x)
         setErr('')
       },
-      (e) => setErr(err2s(e)),
+      (e) => setErr(errText(e)),
     )
   useEffect(() => {
     load()
@@ -151,7 +150,7 @@ function Album(p: Props & { v: Voices; reload: () => Promise<void> }) {
     try {
       await f()
     } catch (e) {
-      setErr(err2s(e))
+      setErr(errText(e))
     }
     await p.reload()
     setTick((t) => t + 1)
@@ -450,7 +449,7 @@ function Log(
     // after an edit: as many rows as were showing
     api.voiceLog(p.peer.id, p.base, p.group, Math.max(PAGE, rows?.length || 0)).then(
       (r) => live && (setRows(r || []), setErr('')),
-      (e) => live && setErr(err2s(e)),
+      (e) => live && setErr(errText(e)),
     )
     return () => {
       live = false
@@ -467,7 +466,7 @@ function Log(
         setLoading(false)
       },
       (e) => {
-        setErr(err2s(e))
+        setErr(errText(e))
         setLoading(false)
       },
     )
@@ -604,7 +603,7 @@ function Preview(
     timer.current = setTimeout(() => {
       api.voicePreview(p.peer.id, p.base, th).then(
         (r) => live && (setPv(r), setErr('')),
-        (e) => live && setErr(err2s(e)),
+        (e) => live && setErr(errText(e)),
       )
     }, 300) as unknown as number
     return () => {

@@ -9,6 +9,7 @@ import { ConfigPage } from './settings'
 import { VideosTab } from './assets'
 import { PacksTab, SoundsTab } from './packs'
 import { Confirm, VoicesTab } from './voices'
+import { errText } from './util'
 
 // The app (docs/web-ui.md): the speakers on the LAN, and per speaker its sensors, runtime
 // controls, config and login. It is served by every speaker; the one it came from is "home" and
@@ -56,7 +57,7 @@ function Login(props: { peer: Peer; base: string; onDone: () => void; compact?: 
       await api.login(props.peer.id, props.base, user, password)
       props.onDone()
     } catch (x: any) {
-      setErr(x.message || String(x))
+      setErr(errText(x))
     } finally {
       setBusy(false)
     }
@@ -193,7 +194,7 @@ function Gone(props: { peer: Peer; onForget?: () => Promise<void> }) {
     try {
       await props.onForget!()
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
       setBusy(false)
     }
   }
@@ -332,7 +333,7 @@ function Speaker(props: { peer: Peer; base: string; status: Status; peers: Peer[
       setNeedLogin(false)
     } catch (e: any) {
       if (e instanceof api.ApiError && e.status === 401) setNeedLogin(true)
-      else setErr(e.message || String(e))
+      else setErr(errText(e))
     }
   }
 
@@ -428,7 +429,7 @@ function SpeakerCard(p: { peer: Peer; base: string; ents: Entity[] | null; reloa
       await api.control(peer.id, base, o, payload)
       setTimeout(p.reload, 300)
     } catch (x: any) {
-      setErr(x.message || String(x))
+      setErr(errText(x))
     }
   }
   const vol = ent('volume')
@@ -716,7 +717,7 @@ function Account({ peer, base }: { peer: Peer; base: string }) {
       setP1('')
       setP2('')
     } catch (x: any) {
-      setErr(x.message || String(x))
+      setErr(errText(x))
     }
   }
   return (

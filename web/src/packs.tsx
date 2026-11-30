@@ -4,6 +4,7 @@ import type { Pack, Packs, Peer } from './api'
 import { toWav } from './assets'
 import { Switch } from './controls'
 import { frontSize, LUT, paintFront } from './ledframe'
+import { errText, saveBlob } from './util'
 
 // Behaviour → Packs and Behaviour → Sounds (docs/asset-packs.md). A pack carries sounds, animations
 // and moments; the theme stack is the packs in force, top first, over the default theme. The
@@ -12,33 +13,28 @@ import { frontSize, LUT, paintFront } from './ledframe'
 const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/
 const fmtKB = (b: number) => (b >= 1 << 20 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB')
 
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10000)
-}
-
 /** usePacks loads the packs state and runs an action that returns the new one. */
 function usePacks(peer: Peer, base: string) {
   const [p, setP] = useState<Packs | null>(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const load = () => api.packs(peer.id, base).then(setP, (e) => setErr(e.message || String(e)))
+  const load = () => api.packs(peer.id, base).then(setP, (e) => setErr(errText(e)))
   useEffect(() => {
     load()
   }, [peer.id, base])
-  async function act(f: () => Promise<Packs>) {
+  /** act runs f and shows the packs it returns; false when it failed (the error is shown). */
+  async function act(f: () => Promise<Packs>): Promise<boolean> {
     setBusy(true)
     setErr('')
+    let ok = true
     try {
       setP(await f())
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
+      ok = false
     }
     setBusy(false)
+    return ok
   }
   return { p, err, setErr, busy, act, load }
 }
@@ -72,9 +68,9 @@ export function PacksTab({ peer, base }: { peer: Peer; base: string }) {
     try {
       const as = k.id === 'custom' ? 'my-theme' : ''
       const r = await api.exportPack(peer.id, base, k.id, as)
-      save(r.blob, r.name)
+      saveBlob(r.blob, r.name)
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
   const remove = (k: Pack) =>
@@ -185,7 +181,7 @@ export function PacksTab({ peer, base }: { peer: Peer; base: string }) {
           class="row"
           onSubmit={(e) => {
             e.preventDefault()
-            act(() => api.newPack(peer.id, base, newName)).then(() => setNewName(''))
+            act(() => api.newPack(peer.id, base, newName)).then((ok) => ok && setNewName('')) // a refused name stays, to be corrected
           }}
         >
           <input aria-label="New pack name" placeholder="name of a new pack" value={newName} onInput={(e) => setNewName(e.currentTarget.value)} />
@@ -277,7 +273,7 @@ function PackAnimationPreview(p: { peer: Peer; base: string; pack: string; name:
     setErr('')
     api.packAnimation(p.peer.id, p.base, p.pack, p.name).then(
       (animation) => live && setView(animation),
-      (e: unknown) => live && setErr(e instanceof Error ? e.message : String(e)),
+      (e: unknown) => live && setErr(errText(e)),
     )
     return () => {
       live = false
@@ -352,7 +348,7 @@ function AddPack(p: { peer: Peer; base: string; max: number; onDone: () => void;
         if (!im?.skipped) installed = true
         setImports((r) => [...r, { file: file.name, ...im }])
       } catch (e: unknown) {
-        const error = e instanceof Error ? e.message : String(e)
+        const error = errText(e)
         setImports((r) => [...r, { file: file.name, error }])
       }
     }
@@ -434,7 +430,7 @@ export function SoundsTab({ peer, base }: { peer: Peer; base: string }) {
     try {
       await api.showMoment(peer.id, base, 'volume_change', ['sound:' + n])
     } catch (e: any) {
-      setErr(e.message || String(e))
+      setErr(errText(e))
     }
   }
   return (
@@ -507,9 +503,10 @@ function AddSound(p: { peer: Peer; base: string; pack: string; packName: string;
       await api.uploadAsset(p.peer.id, p.base, api.packAssetPath(p.pack, 'sounds', name), body, () => {})
       setMsg(`${name}: added to ${p.packName}.`)
       setFile(null)
+      setName('') // the next file names itself; kept, it would replace this sound
       p.onDone()
     } catch (e: any) {
-      setMsg(e.message || String(e))
+      setMsg(errText(e))
     }
     setBusy(false)
   }

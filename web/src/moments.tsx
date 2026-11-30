@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import * as api from './api'
 import type { Moment, MomentCatalog, OwnPack, Peer, Show, Step } from './api'
+import { errText } from './util'
 
 // The Moments tab: what the speaker shows and plays when something happens, and an editor for it
 // (docs/display-expressions.md, "Moments"; docs/asset-packs.md). A moment is a list of
@@ -79,7 +80,7 @@ export function MomentsTab({ peer, base }: { peer: Peer; base: string }) {
   const [mine, setMine] = useState<OwnPack[]>([])
   const [stack, setStack] = useState<string[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
-  const fail = (e: any) => setErr(e.message || String(e))
+  const fail = (e: any) => setErr(errText(e))
   async function loadAll(pack?: string) {
     try {
       const [r, pk] = await Promise.all([api.moments(peer.id, base, pack), api.packs(peer.id, base)])
@@ -100,7 +101,7 @@ export function MomentsTab({ peer, base }: { peer: Peer; base: string }) {
   async function play(name: string, draft?: Show[]) {
     setErr('')
     try {
-      const r = await api.showMoment(peer.id, base, name, draft)
+      const r = await api.showMoment(peer.id, base, name, draft, target)
       if (!r.shown) setErr(`${name}: nothing to show on this speaker`)
     } catch (e: any) {
       fail(e)
@@ -172,6 +173,7 @@ export function MomentsTab({ peer, base }: { peer: Peer; base: string }) {
                 )}
                 {open === m.name && (
                   <MomentEditor
+                    key={target + '/' + m.name}
                     m={m}
                     cat={cat}
                     pack={tName}
