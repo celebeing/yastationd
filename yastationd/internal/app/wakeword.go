@@ -68,7 +68,7 @@ func joinInts(v []int) string {
 
 func (a *App) onWakeEvent(ev wake.Event) {
 	switch ev.Kind {
-	case "WAKE":
+	case wake.KindWake:
 		if a.cfg().WakeCapture {
 			a.captureWake(ev)
 		}
@@ -101,7 +101,7 @@ func (a *App) onWakeEvent(ev wake.Event) {
 			}
 			a.startWake(ev)
 		}
-	case "CMD":
+	case wake.KindCommand:
 		if a.alarmRinging() { // a «стоп» that did not stop a timer is diagnosed from these
 			a.log.Info("alarm: command heard", "phrase", ev.Phrase, "at", ev.At)
 		}
@@ -112,14 +112,14 @@ func (a *App) onWakeEvent(ev wake.Event) {
 			// The beep sits on the mics: a «стоп» over it often scores just under the threshold
 			// (seen 2026-11-05: a near miss, then a hit 2.4 s later). While it rings, a near miss of
 			// a stop word stops it; a wrong one costs only the ringing.
-			if ev.Kind == "SUBHIT:CMD" && isStop(ev.Phrase) {
+			if ev.Kind == wake.KindNearCommand && isStop(ev.Phrase) {
 				a.log.Info("alarm: stopped by a near «стоп»")
 				a.stopAlarm()
 			}
 		} else {
 			a.log.Debug("wake: near miss", "kind", ev.Kind, "phrase", ev.Phrase)
 		}
-		if ev.Kind == "SUBHIT:WAKE" {
+		if ev.Kind == wake.KindNearWake {
 			a.lastSubhit.Store(&ev)
 		}
 	}

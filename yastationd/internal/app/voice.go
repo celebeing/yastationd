@@ -107,7 +107,7 @@ func (s *satellite) startListening(src string) { s.startListeningWith(src, nil, 
 func (s *satellite) startListeningWith(src string, held *heldWake, dialogFollow bool) {
 	a := s.a
 	a.yieldVideo("voice") // its sound would drown the request
-	drop := func() { // not starting: the held speech goes nowhere
+	drop := func() {      // not starting: the held speech goes nowhere
 		if held != nil {
 			held.drop()
 		}

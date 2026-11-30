@@ -116,10 +116,18 @@ func (a *App) intercomPolicy(from string) string {
 }
 
 // icActive: a call is ringing, being placed or up.
-func (a *App) icActive() bool { return a.ic != nil && a.ic.m.Status().State != intercom.Idle }
+// icStateNow is the intercom's state now (Idle with the intercom off).
+func (a *App) icStateNow() intercom.State {
+	if a.ic == nil {
+		return intercom.Idle
+	}
+	return a.ic.m.Status().State
+}
+
+func (a *App) icActive() bool { return a.icStateNow() != intercom.Idle }
 
 // icInCall: a call is up (media flowing).
-func (a *App) icInCall() bool { return a.ic != nil && a.ic.m.Status().State == intercom.InCall }
+func (a *App) icInCall() bool { return a.icStateNow() == intercom.InCall }
 
 // ---- MQTT ----
 
@@ -253,7 +261,7 @@ func (a *App) cmdIntercomTarget(payload []byte) {
 // icCallOrAnswer answers a ringing call, or calls `to` (a device id or name; "" = the HA
 // select's target).
 func (a *App) icCallOrAnswer(to, src string) {
-	if a.ic.m.Status().State == intercom.Ringing {
+	if a.icStateNow() == intercom.Ringing {
 		if err := a.ic.m.Answer(); err != nil {
 			a.log.Info("intercom: answer", "err", err)
 		}
@@ -377,7 +385,7 @@ func (a *App) icInCallFront(start time.Time) display.RenderFunc[display.FrontFra
 
 // icListenIfRinging opens a session for the answer (also after HA's announcement ends).
 func (a *App) icListenIfRinging() {
-	if a.ic == nil || a.ic.m.Status().State != intercom.Ringing || a.sat.inDialog() || a.playing.Load() {
+	if a.icStateNow() != intercom.Ringing || a.sat.inDialog() || a.playing.Load() {
 		return
 	}
 	if a.cfg().WyomingPort > 0 {
@@ -587,7 +595,7 @@ func (a *App) icVoiceKey() bool {
 	if a.ic == nil {
 		return false
 	}
-	switch a.ic.m.Status().State {
+	switch a.icStateNow() {
 	case intercom.Ringing:
 		a.ic.m.Answer()
 		return true
@@ -626,7 +634,7 @@ func (a *App) cmdIntercomCall(payload []byte) {
 }
 
 // icRinging: an incoming call is waiting for an answer.
-func (a *App) icRinging() bool { return a.ic != nil && a.ic.m.Status().State == intercom.Ringing }
+func (a *App) icRinging() bool { return a.icStateNow() == intercom.Ringing }
 
 // icWoke opens the command window after «Алиса» during a call (see icCommand). While ringing,
 // «Алиса» on its own answers: unless a command follows within icRingAnswerAfter («Алиса, стоп»
@@ -686,7 +694,7 @@ func (a *App) icCommand(phrase string) bool {
 		return false
 	}
 	p := strings.ToLower(phrase)
-	st := a.ic.m.Status().State
+	st := a.icStateNow()
 	if st == intercom.Ringing || st == intercom.InCall {
 		a.log.Info("intercom: command heard", "phrase", phrase, "state", st, "window", a.icWindow())
 	}

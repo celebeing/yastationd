@@ -20,6 +20,15 @@ import (
 	"time"
 )
 
+// The kinds of spotter events (Event.Kind): a wake word or a command phrase heard for certain,
+// or nearly (a near miss: scored just under the threshold; the spotter's "SUBHIT" line).
+const (
+	KindWake        = "WAKE"
+	KindCommand     = "CMD"
+	KindNearWake    = "SUBHIT:WAKE"
+	KindNearCommand = "SUBHIT:CMD"
+)
+
 // Event is one spotter line: WAKE/CMD (confirmed) or SUBHIT (near miss, Kind "SUBHIT:WAKE").
 type Event struct {
 	Kind   string
