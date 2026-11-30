@@ -31,29 +31,30 @@ func TestSplitLevel(t *testing.T) {
 
 func TestStepBrightnessGlidesInLogSpace(t *testing.T) {
 	a := &App{store: newStateStore("", defaultState(128, 128, 4, false))}
+	a.bright.want = a.brightnessTarget
 	t0 := time.Now()
-	a.stepBrightness(t0)
-	if l := a.shownLevel(); l != 4 {
+	a.bright.step(t0)
+	if l := a.bright.level(); l != 4 {
 		t.Fatalf("first step jumps to the target, got %v", l)
 	}
 	a.store.update(func(s *persistState) { s.ClockBright = 5 })
-	a.stepBrightness(t0.Add(brightGlide))
+	a.bright.step(t0.Add(brightGlide))
 	// A small change: one time constant, 1-1/e of the way in log space.
-	if l := a.shownLevel(); math.Abs(l-4*math.Pow(5.0/4, 1-1/math.E)) > 0.01 {
+	if l := a.bright.level(); math.Abs(l-4*math.Pow(5.0/4, 1-1/math.E)) > 0.01 {
 		t.Fatalf("after one glide constant: %v", l)
 	}
 	a.store.update(func(s *persistState) { s.ClockBright = 64 })
 	t1 := t0.Add(brightGlide)
-	from := a.shownLevel()
+	from := a.bright.level()
 	for i := 1; i <= 20; i++ { // 1 s in 50 ms render ticks
-		a.stepBrightness(t1.Add(time.Duration(i) * 50 * time.Millisecond))
+		a.bright.step(t1.Add(time.Duration(i) * 50 * time.Millisecond))
 	}
 	// A big change runs at the capped pace.
-	if got, want := math.Log(a.shownLevel()/from), brightMaxRate; math.Abs(got-want) > 0.01 {
+	if got, want := math.Log(a.bright.level()/from), brightMaxRate; math.Abs(got-want) > 0.01 {
 		t.Fatalf("1 s of a big change: ln ratio %v, want %v", got, want)
 	}
-	a.stepBrightness(t1.Add(30 * time.Second))
-	if l := a.shownLevel(); l != 64 {
+	a.bright.step(t1.Add(30 * time.Second))
+	if l := a.bright.level(); l != 64 {
 		t.Fatalf("settles on the target, got %v", l)
 	}
 }
@@ -75,6 +76,7 @@ func TestBrightnessCurveMinimum(t *testing.T) {
 		t.Fatalf("the board's minimum is the default curve's darkest point (without touching the default): %v", c)
 	}
 	a := &App{prof: p, store: newStateStore("", defaultState(128, 128, 1, false))}
+	a.bright.want = a.brightnessTarget
 	if got := a.brightnessTarget(); got != 2 {
 		t.Fatalf("manual level floors at the minimum: %v", got)
 	}
@@ -84,6 +86,7 @@ func TestBrightnessCurveMinimum(t *testing.T) {
 // the curve's darkest level maps to the first, 255 to the second.
 func TestAutoBrightnessRange(t *testing.T) {
 	a := &App{store: newStateStore("", defaultState(128, 128, 200, true))}
+	a.bright.want = a.brightnessTarget
 	a.light.path = "x"
 	a.prof.Matrix.MinBrightness = 4
 	at := func(curveLevel float64) float64 {

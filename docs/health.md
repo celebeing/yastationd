@@ -34,7 +34,7 @@ archive ([guides/diagnostics.md](guides/diagnostics.md)) collects a snapshot of 
 | Do | Copy |
 |---|---|
 | A loop `func (a *App) xLoop(stop <-chan struct{})` that returns at once when the board lacks the hardware (an empty profile key), waits a short first delay, then polls at a fixed period and exits on `stop` | `powerLoop` (`power.go`) |
-| Start it with `go a.xLoop(stop)` in the start block of `app.go`, next to `powerLoop` / `luxLoop` / `netWatchLoop`; find the sysfs node once at start (`hw.FindPD(cfg.SysRoot, …)` into `a.pdDir`) | `app.go` |
+| Start it with `go a.xLoop(stop)` in the start block of `app.go`, next to `powerLoop` / `netWatchLoop`; find the sysfs node once at start (`hw.FindPD(cfg.SysRoot, …)` into `a.pdDir`) | `app.go` |
 | Read sysfs through the sysroot (`cfg.SysRoot`, `a.cfg().Path(…)`) so tests run against a fake tree | `vitals.go`, `hw/power.go` |
 | A hardware threshold (what counts as bad on this board) is a **profile key** (`power.min_mv`); a preference is a **registry key** ([settings.md](settings.md)); a threshold the owner may change is both: the board's default in the profile, the owner's override in the registry, 0 = the board's ([adding-a-feature.md](adding-a-feature.md), "A board default the owner may override"). Read config through `a.cfg()` at the point of use | `board.go` `PowerSpec`, `splOffset` (`roomsound.go`), [porting-a-speaker.md](porting-a-speaker.md) |
 | The condition as a diagnostic entity: `binary_sensor` with `device_class: problem`, `entity_category: diagnostic`, declared in `mqtt/discovery.go`; publish through `a.publish(a.topics.State("x"), onOff(bad))` (the web app's mirror and `/metrics` follow) | `power_problem` |

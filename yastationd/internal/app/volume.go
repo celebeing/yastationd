@@ -219,7 +219,7 @@ func (a *App) setMaster(v, edge int, report bool) {
 	if a.front == nil {
 		return
 	}
-	a.volume.once.Do(func() { a.volume.scene = a.front.Volume(a.brightness) })
+	a.volume.once.Do(func() { a.volume.scene = a.front.Volume(a.bright.drive) })
 	a.volume.scene.Set(pct, edge)
 	// Extend the bubble that is up rather than push it again: a new layer is a new top, and the
 	// screen would fade it in from black on every step of the ring.

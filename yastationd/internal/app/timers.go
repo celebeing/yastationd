@@ -111,14 +111,14 @@ func (a *App) refreshTimerDisplay() {
 	switch {
 	case len(active) > 0:
 		sort.Slice(active, func(i, j int) bool { return active[i].deadline.Before(active[j].deadline) })
-		a.stage.front.Push(slotTimer, display.PrioScenario, 0, a.front.Countdown(active[0].deadline, a.brightness))
+		a.stage.front.Push(slotTimer, display.PrioScenario, 0, a.front.Countdown(active[0].deadline, a.bright.drive))
 	case len(paused) > 0:
 		left := paused[0].left
 		a.stage.front.Push(slotTimer, display.PrioScenario, pausedShowFor, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
 			if now.UnixMilli()/500%2 == 1 {
 				return display.FrontFrame{}, false
 			}
-			f, _ := a.front.Countdown(now.Add(left), a.brightness)(now, display.FrontFrame{})
+			f, _ := a.front.Countdown(now.Add(left), a.bright.drive)(now, display.FrontFrame{})
 			return f, false
 		})
 	default:

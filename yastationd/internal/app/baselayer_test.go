@@ -18,7 +18,7 @@ func TestFrontBaseByMode(t *testing.T) {
 	a.loc = time.UTC
 	a.weather.linked, a.weather.condition, a.weather.temp = true, "rainy", "-6.2"
 	f := a.front.(display.PixelFront) // the faces' own drawings, to compare with
-	b := a.brightness()
+	b := a.bright.drive()
 	weather := display.Weather{Condition: "rainy", Temp: -6.2, Known: true}
 	for mode, want := range map[string]display.FrontFrame{
 		"clock":         f.Clock(now, time.UTC, b),
@@ -39,7 +39,7 @@ func TestFrontBaseByMode(t *testing.T) {
 	plain := weatherApp(t, "", "")
 	plain.loc = time.UTC
 	plain.store.update(func(s *persistState) { s.Mode = "clock_weather" })
-	if got := plain.matrixBase(now); !reflect.DeepEqual(got, f.Clock(now, time.UTC, plain.brightness())) {
+	if got := plain.matrixBase(now); !reflect.DeepEqual(got, f.Clock(now, time.UTC, plain.bright.drive())) {
 		t.Error("clock_weather with no weather entity: not the clock")
 	}
 

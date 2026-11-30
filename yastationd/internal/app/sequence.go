@@ -367,7 +367,7 @@ func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keep
 	if n := st.anim(); n != "" && a.frontClips() {
 		if c, ok := a.frontAnim(n); ok {
 			loop := c.Looping() || hold
-			a.stage.front.Push(slot, prio, d, c.Play(loop, !loop, a.brightness))
+			a.stage.front.Push(slot, prio, d, c.Play(loop, !loop, a.bright.drive))
 			front = true
 		}
 	}
@@ -408,12 +408,12 @@ func (a *App) elseFront(name string) display.RenderFunc[display.FrontFrame] {
 		return func(time.Time, display.FrontFrame) (display.FrontFrame, bool) { return display.FrontFrame{}, false }
 	case "setup":
 		return func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
-			return a.front.SetupMode(a.brightness()), false
+			return a.front.SetupMode(a.bright.drive()), false
 		}
 	case "alarm":
 		return func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
 			if now.UnixMilli()/400%2 == 0 {
-				return a.front.Text("00:00", a.brightness()), false
+				return a.front.Text("00:00", a.bright.drive()), false
 			}
 			return display.FrontFrame{}, false
 		}

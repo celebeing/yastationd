@@ -185,7 +185,7 @@ func (a *App) videoFrame(now time.Time) (display.FrontFrame, bool) {
 		return display.FrontFrame{}, false
 	}
 	if v != nil {
-		if f, ok := v.Frame(now.Sub(start), a.brightness()); ok {
+		if f, ok := v.Frame(now.Sub(start), a.bright.drive()); ok {
 			return f, true
 		}
 	}

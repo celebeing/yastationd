@@ -48,8 +48,8 @@ func (a *App) lightCalView() lightCalView {
 	v := lightCalView{Source: "none",
 		Reading: a.light.reading.Load(), Lux: a.light.lux.Load()}
 	switch {
-	case a.unitLuxCalibration() != nil:
-		v.Source, v.Calibration = "unit", luxcal.String(a.unitLuxCalibration())
+	case a.light.unitCalibration() != nil:
+		v.Source, v.Calibration = "unit", luxcal.String(a.light.unitCalibration())
 	case len(a.prof.Lux.Calibration) > 0:
 		v.Source = "board"
 	}
@@ -98,8 +98,8 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusUnprocessableEntity, "the sensor reads nothing: is it covered?")
 			return
 		}
-		before := luxcal.Lux(a.luxCalibration(), reading)
-		pts := mergeLightPoint(a.unitLuxCalibration(), luxcal.Point{Reading: reading, Lux: in.Lux})
+		before := luxcal.Lux(a.light.calibration(), reading)
+		pts := mergeLightPoint(a.light.unitCalibration(), luxcal.Point{Reading: reading, Lux: in.Lux})
 		if err := a.saveLuxCalibration(pts); err != nil {
 			writeErr(w, http.StatusInternalServerError, err.Error())
 			return

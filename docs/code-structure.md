@@ -109,11 +109,12 @@ budget. The budgets are what the code is now, with a little room.
 
 Do not copy these; they are next ([backlog.md](backlog.md)):
 
-- `App` is still 66 fields and about 480 methods. The light sensor, the dimmer, the ambilight's
-  cache, Bluetooth, the packs and the acoustic measurement have their state in types of their own
-  now (`lightSensor`, `dimmer`, `stripLight`, `btState`, `packStore`, `acousticCal`), but the code
-  that works on that state is still methods on `App`: move a method onto its type when you touch
-  it. Most HTTP handlers are `App` methods.
+- `App` is still 66 fields and about 470 methods. `lightSensor` and `dimmer` (`brightness.go`)
+  are whole: state, methods, and what they need of the speaker handed in at start (`dimmer.want`,
+  `lightSensor.cfg`, `.onLux`). `stripLight`, `btState`, `packStore`, `acousticCal`, `baseLayers`
+  and `volumeView` hold only state so far, the code that works on it is still methods on `App`:
+  move a method onto its type when you touch it, the way `brightness.go` does. Most HTTP handlers
+  are `App` methods.
 - An HA option is still described in three places and a fourth in the web app: its field in
   `persistState`, its entity in `mqtt/discovery.go`, its row in `controls` (`controls.go`: the
   command, the first state, the sharing), and `OPTIONS` in `web/src/settings.tsx`. One definition

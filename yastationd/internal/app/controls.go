@@ -77,6 +77,8 @@ var controls = []control{
 	{obj: "show_text", set: (*App).cmdShowText},
 	numberControl("text_duration", minDurationSecs, maxDurationSecs, func(s *persistState) *int { return &s.TextSecs }).share(),
 	numberControl("animation_duration", minDurationSecs, maxDurationSecs, func(s *persistState) *int { return &s.AnimSecs }).share(),
+	// own handlers, not switchControl/numberControl: each publishes both states (pinned by the
+	// command effects golden)
 	control{obj: "auto_brightness", set: (*App).cmdAutoBrightness,
 		state: stateOf(func(_ *App, s persistState) string { return onOff(s.ClockAuto) })}.share(),
 	control{obj: "clock_brightness", set: (*App).cmdClockBrightness,

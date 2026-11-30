@@ -111,12 +111,12 @@ func (a *App) bluetoothChanged(v bluetooth.View) {
 	}
 	a.stage.front.Push(slotBluetooth, display.PrioSetup, 0, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
 		if a.screen != nil {
-			return a.front.Text(v.Code[:3]+" "+v.Code[3:], a.brightness()), false
+			return a.front.Text(v.Code[:3]+" "+v.Code[3:], a.bright.drive()), false
 		}
 		if now.UnixMilli()/1000%2 == 0 {
-			return a.front.Text(v.Code[:3], a.brightness()), false
+			return a.front.Text(v.Code[:3], a.bright.drive()), false
 		}
-		return a.front.Text(v.Code[3:], a.brightness()), false
+		return a.front.Text(v.Code[3:], a.bright.drive()), false
 	})
 }
 

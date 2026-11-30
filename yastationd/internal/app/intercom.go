@@ -379,7 +379,7 @@ func (a *App) icInCallFront(start time.Time) display.RenderFunc[display.FrontFra
 		if m > 99 {
 			m = 99
 		}
-		return a.front.Text(fmt.Sprintf("%2d:%02d", m, sec), a.brightness()), false
+		return a.front.Text(fmt.Sprintf("%2d:%02d", m, sec), a.bright.drive()), false
 	}
 }
 

@@ -47,7 +47,7 @@ func TestWebLightCalibration(t *testing.T) {
 	if code != 200 || out["calibration"] != "12.5:250" || out["source"] != "unit" {
 		t.Fatalf("calibrate: %d %v", code, out)
 	}
-	if got := luxcal.Lux(a.luxCalibration(), 12.5); got != 250 {
+	if got := luxcal.Lux(a.light.calibration(), 12.5); got != 250 {
 		t.Fatalf("not live: %v", got)
 	}
 	b, _ := os.ReadFile(a.cfg().File)

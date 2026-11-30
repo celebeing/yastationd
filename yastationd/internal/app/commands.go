@@ -231,7 +231,7 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 		}
 		json.Unmarshal(args, &v)
 		a.stage.front.Push(name, prio, ttl, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
-			return a.front.Number(v.N, a.brightness()), false
+			return a.front.Number(v.N, a.bright.drive()), false
 		})
 	case "countdown":
 		var v struct {
@@ -245,7 +245,7 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 				deadline = dl
 			}
 		}
-		a.stage.front.Push(slotCountdown, prio, 0, a.front.Countdown(deadline, a.brightness))
+		a.stage.front.Push(slotCountdown, prio, 0, a.front.Countdown(deadline, a.bright.drive))
 	case "clear":
 		a.stage.front.Remove(name)
 		a.stage.front.Remove(slotCountdown)
@@ -280,7 +280,7 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 		if v.Loop != nil {
 			loop = *v.Loop
 		}
-		a.stage.front.Push(name, prio, ttl, c.Play(loop, false, a.brightness))
+		a.stage.front.Push(name, prio, ttl, c.Play(loop, false, a.bright.drive))
 	default:
 		a.log.Warn("matrix op unknown", "op", op)
 	}

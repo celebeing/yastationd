@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"os/exec"
 	"sort"
 	"strings"
@@ -97,6 +98,11 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 	a.conf.Store(&cfg)
 	if screen != nil && prof.Matrix.Backlight != "" {
 		a.bright.backlight = hw.NewBacklight(cfg.Path(prof.Matrix.Backlight))
+	}
+	a.bright.want = a.brightnessTarget
+	a.light.board, a.light.cfg, a.light.log = prof.Lux, a.cfg, log
+	a.light.onLux = func(lux float64) { // the curve may change live
+		a.bright.follow(curveLevel(brightnessCurve(*a.cfg(), a.prof), math.Max(lux, 1e-6)))
 	}
 	a.light.path = cfg.LuxPath
 	if a.light.path == "" {

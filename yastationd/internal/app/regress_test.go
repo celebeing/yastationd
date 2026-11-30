@@ -134,7 +134,7 @@ func (r *regressApp) clip(t *testing.T, name string) display.RenderFunc[display.
 	if !ok {
 		t.Fatalf("no %s animation", name)
 	}
-	return c.Play(true, false, r.brightness)
+	return c.Play(true, false, r.bright.drive)
 }
 
 // played waits for aplay to have been given the sound's file.

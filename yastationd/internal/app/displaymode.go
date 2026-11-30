@@ -27,13 +27,13 @@ func (a *App) faceOffered(name string) bool {
 // a face offered here).
 func (a *App) faceFrame(mode string, now time.Time) display.FrontFrame {
 	if !a.faceOffered(mode) {
-		return a.front.Clock(now, a.loc, a.brightness())
+		return a.front.Clock(now, a.loc, a.bright.drive())
 	}
 	var d display.FaceData
 	if mode == display.FaceWeather {
 		d.Weather = a.currentWeather(now)
 	}
-	return a.front.Face(mode, now, a.loc, d, a.brightness())
+	return a.front.Face(mode, now, a.loc, d, a.bright.drive())
 }
 
 // displayMode is the mode HA sees: "video" while one plays, else the persisted mode.

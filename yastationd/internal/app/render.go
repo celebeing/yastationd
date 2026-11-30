@@ -34,7 +34,7 @@ func (a *App) marqueeStep() time.Duration {
 // marqueeOf is text on the front display, scrolling at marquee_speed when it does not fit, at the
 // display's brightness (the caller has checked there is a front display).
 func (a *App) marqueeOf(text string) display.RenderFunc[display.FrontFrame] {
-	return a.front.Marquee(text, a.marqueeStep(), a.brightness)
+	return a.front.Marquee(text, a.marqueeStep(), a.bright.drive)
 }
 
 // matrixBase is the front display's bottom layer: the persisted display mode (clock, message,
@@ -55,7 +55,7 @@ func (a *App) matrixBase(now time.Time) display.FrontFrame {
 		// Long messages scroll; keep the marquee's phase across frames until the text changes.
 		// (marquee_speed is a runtime key: a new speed starts the line over too.)
 		if step := a.marqueeStep(); s.Message != a.base.marqueeText || step != a.base.marqueeAt || a.base.marquee == nil {
-			a.base.marqueeText, a.base.marqueeAt, a.base.marquee = s.Message, step, a.front.Marquee(s.Message, step, a.brightness)
+			a.base.marqueeText, a.base.marqueeAt, a.base.marquee = s.Message, step, a.front.Marquee(s.Message, step, a.bright.drive)
 		}
 		f, _ := a.base.marquee(now, display.FrontFrame{})
 		return f
@@ -64,11 +64,11 @@ func (a *App) matrixBase(now time.Time) display.FrontFrame {
 		// blinking colon. The digits appear once the time is confirmed — or at once on a board
 		// whose RTC kept the time, unless it plainly did not.
 		if a.clock != nil && !a.clock.Synced() && !a.rtcTimeTrusted(now) {
-			return a.front.Unsynced(now, a.brightness())
+			return a.front.Unsynced(now, a.bright.drive())
 		}
 		if a.musicLevelsWanted() {
 			if bands := a.musicBands(now); bands != nil { // music plays: the spectrum under the clock
-				return a.front.ClockLevels(now, a.loc, bands, a.brightness())
+				return a.front.ClockLevels(now, a.loc, bands, a.bright.drive())
 			}
 		}
 		return a.faceFrame(s.Mode, now)
@@ -151,13 +151,13 @@ func (a *App) renderLoop(stop <-chan struct{}) {
 		case now := <-ambiTick:
 			a.showAmbilight(now)
 		case now := <-screenTick:
-			a.stepBrightness(now)
+			a.bright.step(now)
 			if err := a.showScreen(a.stage.front.Frame(now), fade.Level(now, a.stage.front.Top())); err != nil {
 				a.log.Debug("matrix show", "err", err)
 			}
 		case now := <-t.C:
 			if screenTick == nil {
-				a.stepBrightness(now)
+				a.bright.step(now)
 			}
 			rf := a.stage.ring.Frame(now)
 			if err := a.ring.Show(rf); err != nil {
@@ -191,19 +191,9 @@ func (a *App) showScreen(frame display.FrontFrame, k float64) error {
 	if px == nil {
 		return fmt.Errorf("dot-matrix %dx%d is too small for display font", w, h)
 	}
-	bl := 0
-	if a.bright.backlight != nil {
-		bl = a.backlightFor()
-	}
+	bl := a.bright.light()
 	a.tap.Screen(display.ScalePixels(px, bl))
 	err := a.screen.Show(px)
-	if a.bright.backlight != nil {
-		// The screen shows a frame one write late: this write put the previous frame up, so its
-		// backlight goes with it now.
-		if a.bright.blPrev > 0 {
-			a.bright.backlight.Set(a.bright.blPrev)
-		}
-		a.bright.blPrev = bl
-	}
+	a.bright.shownWith(bl)
 	return err
 }

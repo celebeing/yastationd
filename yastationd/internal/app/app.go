@@ -258,7 +258,7 @@ func (a *App) Run(ctx context.Context) error {
 	go a.hmon.Run(stop, 10*time.Second, 2*time.Second)
 	go a.telemetryLoop(stop)
 	go a.powerLoop(stop)
-	go a.luxLoop(stop)
+	go a.light.run(stop)
 	if a.cfg().LogRemote != "" {
 		a.ship = a.newShipper()
 		go a.ship.Run(stop)
@@ -429,7 +429,7 @@ func (a *App) telemetryLoop(stop <-chan struct{}) {
 			if a.light.path != "" {
 				if b := a.light.lux.Load(); a.light.known.Load() && lux.due(b, time.Now()) {
 					a.publishState("lux", strconv.FormatFloat(b, 'f', 2, 64))
-					a.publishState("lux_attr", a.luxAttrs())
+					a.publishState("lux_attr", a.light.attrs())
 				}
 			}
 		}

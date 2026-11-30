@@ -27,7 +27,7 @@ func TestTimerDisplayPrefersSoonestActiveAndClearsCancelled(t *testing.T) {
 	deadline := a.timers.m["sooner"].deadline
 	a.timers.mu.Unlock()
 	now := time.Now()
-	want, _ := a.front.Countdown(deadline, a.brightness)(now, display.FrontFrame{})
+	want, _ := a.front.Countdown(deadline, a.bright.drive)(now, display.FrontFrame{})
 	if got := a.stage.front.Frame(now); got.Seg != want.Seg {
 		t.Fatalf("countdown = %+v, want sooner timer %+v", got.Seg, want.Seg)
 	}

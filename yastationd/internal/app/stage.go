@@ -209,7 +209,7 @@ func (a *App) ledLevel(held bool) float64 {
 		// reaches in a bright room), softened by a square root: the rings follow the display down,
 		// but less far (a dim room leaves the display near its bottom, and an LED colour near zero
 		// loses its hue). 1 in a bright room.
-		k *= math.Sqrt(min(a.shownLevel()/math.Max(float64(a.store.get().ClockBright), 1), 1))
+		k *= math.Sqrt(min(a.bright.level()/math.Max(float64(a.store.get().ClockBright), 1), 1))
 	}
 	return min(max(k, 0), 1)
 }

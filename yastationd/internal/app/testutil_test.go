@@ -30,6 +30,8 @@ func newTestApp(t *testing.T, opts ...appOpt) *App {
 		store: newStateStore("", defaultState(128, 128, 128, false)),
 	}
 	a.stage.ring, a.stage.level = ringStackOf(12), a.ledLevel
+	a.bright.want = a.brightnessTarget
+	a.light.cfg = a.cfg
 	a.stage.front = display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} })
 	for _, o := range opts {
 		o(t, a, &cfg)
