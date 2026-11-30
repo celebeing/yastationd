@@ -49,7 +49,7 @@ func (a *App) momentLayers(name string) [][]show { return a.momentLayersWith(nam
 // now; on top when pack is not worn. pack "" = as it is.
 func (a *App) momentLayersWith(name, pack string, draft []show) [][]show {
 	var out [][]show
-	packs := a.installedPacks()
+	packs := a.packs.all()
 	kind := a.packDisplay()
 	placed := pack == ""
 	for _, id := range a.themeStack() {

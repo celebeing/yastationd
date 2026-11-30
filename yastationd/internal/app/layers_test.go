@@ -15,14 +15,14 @@ func TestLayersPerSurface(t *testing.T) {
 	a := pixelPackApp(t)
 	os.WriteFile(filepath.Join(a.cfg().SysRoot, "cfw/sounds/calls_ringing_incoming.wav"), pcm.WAV(make([]byte, 3200), 16000), 0o644)
 	os.WriteFile(filepath.Join(a.cfg().SysRoot, "cfw/sounds/calls_connected.wav"), pcm.WAV(make([]byte, 3200), 16000), 0o644)
-	dir := filepath.Join(a.packDir("faces"), "anims", "pixels-21x12")
+	dir := filepath.Join(a.packs.dir("faces"), "anims", "pixels-21x12")
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "ringing.led"), []byte(ledFrame()), 0o644)
-	os.WriteFile(filepath.Join(a.packDir("faces"), "pack.json"), []byte(`{"id": "faces", "name": "Faces",
+	os.WriteFile(filepath.Join(a.packs.dir("faces"), "pack.json"), []byte(`{"id": "faces", "name": "Faces",
 		"moments": {"pixels-21x12": {
 			"call_incoming": ["ringing"],
 			"call_connected": [{"steps": [{"anim": "ringing", "sound": "none", "ring": "none", "hold": true}]}]}}}`), 0o644)
-	a.loadPacks()
+	a.packs.load()
 	c := *a.cfg()
 	c.Themes = []string{"faces"}
 	a.conf.Store(&c)

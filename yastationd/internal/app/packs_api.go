@@ -41,8 +41,8 @@ type packAnimationFrame struct {
 // packAnimationView reads an installed pack's animation for this display. The upload path already
 // validated it; parsing again keeps a hand-copied or later-corrupted file out of the browser.
 func (a *App) packAnimationView(id, name string) (packAnimationView, error) {
-	a.rescanPacks()
-	if !packFileName.MatchString(name) || !a.packExists(id) {
+	a.packs.rescan()
+	if !packFileName.MatchString(name) || !a.packs.exists(id) {
 		return packAnimationView{}, errors.New("no such pack animation")
 	}
 	kind := a.packDisplay()
@@ -50,7 +50,7 @@ func (a *App) packAnimationView(id, name string) (packAnimationView, error) {
 	if m == nil {
 		return packAnimationView{}, errors.New("this speaker has no supported display")
 	}
-	b, err := os.ReadFile(filepath.Join(a.packDir(id), "anims", kind, name+animExt(kind)))
+	b, err := os.ReadFile(filepath.Join(a.packs.dir(id), "anims", kind, name+animExt(kind)))
 	if err != nil {
 		return packAnimationView{}, errors.New("no such pack animation")
 	}
@@ -102,11 +102,11 @@ type packView struct {
 // packsNow is GET /api/packs: the installed packs, the stack, the ids it names but this speaker
 // lacks.
 func (a *App) packsNow() map[string]any {
-	a.rescanPacks()
+	a.packs.rescan()
 	stack := a.themeStack()
 	kind := a.packDisplay()
 	views := []packView{}
-	all := a.installedPacks()
+	all := a.packs.all()
 	ids := make([]string, 0, len(all)+1)
 	for id := range all {
 		if id != customPack {
@@ -129,10 +129,10 @@ func (a *App) packsNow() map[string]any {
 		}
 		v.pack.Moments = nil
 		sort.Strings(v.Moments)
-		v.Sounds = listNames(filepath.Join(a.packDir(id), "sounds"), ".wav")
-		v.Anims = listNames(filepath.Join(a.packDir(id), "anims", kind), animExt(kind))
+		v.Sounds = listNames(filepath.Join(a.packs.dir(id), "sounds"), ".wav")
+		v.Anims = listNames(filepath.Join(a.packs.dir(id), "anims", kind), animExt(kind))
 		v.Fits = len(v.Moments)+len(v.Sounds)+len(v.Anims) > 0
-		v.Bytes = dirBytes(a.packDir(id))
+		v.Bytes = dirBytes(a.packs.dir(id))
 		views = append(views, v)
 	}
 	var missing []string
@@ -243,7 +243,7 @@ func (a *App) apiPacks(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		for _, id := range in.Stack {
-			if !a.packExists(id) {
+			if !a.packs.exists(id) {
 				err = fmt.Errorf("no pack %q here", id)
 			}
 		}
@@ -256,13 +256,13 @@ func (a *App) apiPacks(w http.ResponseWriter, r *http.Request) {
 		_, err = a.copyPack(parts[0])
 	case len(parts) == 2 && r.Method == http.MethodPost && parts[1] == "rename":
 		if err = readName(); err == nil {
-			err = a.renamePack(parts[0], name.Name)
+			err = a.packs.rename(parts[0], name.Name)
 		}
 	case len(parts) == 1 && r.Method == http.MethodDelete:
 		err = a.removePack(parts[0])
 	case len(parts) == 2 && parts[1] == "export" && r.Method == http.MethodGet:
 		q := r.URL.Query()
-		b, err := a.exportPack(parts[0], q.Get("id"), q.Get("name"))
+		b, err := a.packs.export(parts[0], q.Get("id"), q.Get("name"))
 		if err != nil {
 			writeErr(w, http.StatusUnprocessableEntity, err.Error())
 			return
@@ -280,7 +280,7 @@ func (a *App) apiPacks(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, v)
 		return
 	case len(parts) == 3 && (parts[1] == "sounds" || parts[1] == "anims"):
-		err = a.packAsset(r, parts[0], parts[1], parts[2])
+		err = a.packs.putAsset(r, parts[0], parts[1], parts[2])
 	default:
 		writeErr(w, http.StatusNotFound, "no such packs call")
 		return

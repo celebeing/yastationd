@@ -83,7 +83,7 @@ func TestOwnerMoments(t *testing.T) {
 	}
 	// it is on flash and loads back
 	a.packs.installed.Store(nil)
-	if a.loadPacks(); !reflect.DeepEqual(a.momentCandidates("dialog_end"), seq) {
+	if a.packs.load(); !reflect.DeepEqual(a.momentCandidates("dialog_end"), seq) {
 		t.Fatalf("reload: %+v", a.momentCandidates("dialog_end"))
 	}
 	// the sequence plays: happy (ring + front), then the held wink, which stays

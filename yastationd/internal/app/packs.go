@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,8 +17,13 @@ import (
 
 // packStore is the asset packs on the speaker as last scanned.
 type packStore struct {
+	root    func() string // the packs' directory on the speaker
+	kind    func() string // this speaker's display kind as packs name it (App.packDisplay)
+	log     *slog.Logger
+	changed func() // called after every scan (the front display's pack layer follows)
+
 	installed atomic.Pointer[map[string]*pack] // by id
-	seen      atomic.Value                     // packsStamp of the last scan (string)
+	seen      atomic.Value                     // stamp of the last scan (string)
 	previews  sync.Map                         // pack id -> its animation library, for "@<pack>/<name>"
 }
 
@@ -70,11 +76,11 @@ func (a *App) packDisplay() string {
 	return ""
 }
 
-func (a *App) packDir(id string) string { return filepath.Join(a.cfwFile(packsDir), id) }
+func (ps *packStore) dir(id string) string { return filepath.Join(ps.root(), id) }
 
-// packExists: id is a pack on this speaker: an installed one, or the owner's own (custom), which
+// exists: id is a pack on this speaker: an installed one, or the owner's own (custom), which
 // is there whether or not it has a file yet.
-func (a *App) packExists(id string) bool { return id == customPack || a.installedPacks()[id] != nil }
+func (ps *packStore) exists(id string) bool { return id == customPack || ps.all()[id] != nil }
 
 // customName is how the owner's own pack is called before it has a manifest.
 const customName = "Your own"
@@ -90,16 +96,16 @@ func animExt(kind string) string {
 	return ".led"
 }
 
-// loadPacks reads every installed pack's manifest (a broken one is logged and left out).
-func (a *App) loadPacks() {
+// load reads every installed pack's manifest (a broken one is logged and left out).
+func (ps *packStore) load() {
 	m := map[string]*pack{}
-	ents, _ := os.ReadDir(a.cfwFile(packsDir))
-	a.packs.seen.Store(a.packsStamp(ents))
+	ents, _ := os.ReadDir(ps.root())
+	ps.seen.Store(ps.stamp(ents))
 	for _, e := range ents {
 		if !e.IsDir() || !packID.MatchString(e.Name()) {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(a.packDir(e.Name()), "pack.json"))
+		b, err := os.ReadFile(filepath.Join(ps.dir(e.Name()), "pack.json"))
 		if errors.Is(err, os.ErrNotExist) && e.Name() == customPack {
 			continue // the owner's sounds or animations, no manifest of its own
 		}
@@ -108,23 +114,23 @@ func (a *App) loadPacks() {
 			err = json.Unmarshal(b, &p)
 		}
 		if err != nil || p.ID != e.Name() {
-			a.log.Warn("packs: left out", "pack", e.Name(), "err", err)
+			ps.log.Warn("packs: left out", "pack", e.Name(), "err", err)
 			continue
 		}
 		m[p.ID] = &p
 	}
-	a.packs.installed.Store(&m)
-	a.packs.previews.Range(func(k, _ any) bool { a.packs.previews.Delete(k); return true })
-	a.refreshPackAnims()
+	ps.installed.Store(&m)
+	ps.previews.Range(func(k, _ any) bool { ps.previews.Delete(k); return true })
+	ps.changed()
 }
 
-// packsStamp sums up what is on disk under packs/ (each pack's manifest time), so a pack put
+// stamp sums up what is on disk under packs/ (each pack's manifest time), so a pack put
 // there by hand or by a script, not through the API, is seen without a restart.
-func (a *App) packsStamp(ents []os.DirEntry) string {
+func (ps *packStore) stamp(ents []os.DirEntry) string {
 	var b strings.Builder
 	for _, e := range ents {
 		var t int64
-		if fi, err := os.Stat(filepath.Join(a.packDir(e.Name()), "pack.json")); err == nil {
+		if fi, err := os.Stat(filepath.Join(ps.dir(e.Name()), "pack.json")); err == nil {
 			t = fi.ModTime().UnixNano()
 		}
 		fmt.Fprintf(&b, "%s:%d;", e.Name(), t)
@@ -132,11 +138,11 @@ func (a *App) packsStamp(ents []os.DirEntry) string {
 	return b.String()
 }
 
-// rescanPacks reloads the packs when the directory changed since the last load.
-func (a *App) rescanPacks() {
-	ents, _ := os.ReadDir(a.cfwFile(packsDir))
-	if seen, _ := a.packs.seen.Load().(string); seen != a.packsStamp(ents) {
-		a.loadPacks()
+// rescan reloads the packs when the directory changed since the last load.
+func (ps *packStore) rescan() {
+	ents, _ := os.ReadDir(ps.root())
+	if seen, _ := ps.seen.Load().(string); seen != ps.stamp(ents) {
+		ps.load()
 	}
 }
 
@@ -144,10 +150,10 @@ func (a *App) rescanPacks() {
 // pack is in the theme or not (the LED page previews a pack before it is applied).
 func (a *App) packAnim(ref string) (display.Anim, bool) {
 	id, name, ok := strings.Cut(strings.TrimPrefix(ref, "@"), "/")
-	if !ok || !a.packExists(id) {
+	if !ok || !a.packs.exists(id) {
 		return nil, false
 	}
-	dir := filepath.Join(a.packDir(id), "anims", a.packDisplay())
+	dir := filepath.Join(a.packs.dir(id), "anims", a.packDisplay())
 	switch f := a.front.(type) {
 	case display.PixelFront:
 		l, _ := a.packs.previews.LoadOrStore(id, &display.PixelLibrary{Dirs: []string{dir}, W: f.W, H: f.H, Gamma: f.Gamma})
@@ -159,8 +165,8 @@ func (a *App) packAnim(ref string) (display.Anim, bool) {
 	return nil, false
 }
 
-func (a *App) installedPacks() map[string]*pack {
-	if m := a.packs.installed.Load(); m != nil {
+func (ps *packStore) all() map[string]*pack {
+	if m := ps.installed.Load(); m != nil {
 		return *m
 	}
 	return nil
@@ -170,7 +176,7 @@ func (a *App) installedPacks() map[string]*pack {
 func (a *App) packSoundDirs() []string {
 	var out []string
 	for _, id := range a.themeStack() {
-		out = append(out, filepath.Join(a.packDir(id), "sounds"))
+		out = append(out, filepath.Join(a.packs.dir(id), "sounds"))
 	}
 	return out
 }
@@ -181,7 +187,7 @@ func (a *App) refreshPackAnims() {
 	kind := a.packDisplay()
 	var dirs []string
 	for _, id := range a.themeStack() {
-		dirs = append(dirs, filepath.Join(a.packDir(id), "anims", kind))
+		dirs = append(dirs, filepath.Join(a.packs.dir(id), "anims", kind))
 	}
 	if a.front != nil {
 		a.front.SetPackDirs(dirs)

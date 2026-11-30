@@ -32,6 +32,8 @@ func newTestApp(t *testing.T, opts ...appOpt) *App {
 	a.stage.ring, a.stage.level = ringStackOf(12), a.ledLevel
 	a.bright.want = a.brightnessTarget
 	a.light.cfg = a.cfg
+	a.packs.root, a.packs.kind = func() string { return a.cfwFile(packsDir) }, a.packDisplay
+	a.packs.log, a.packs.changed = a.log, a.refreshPackAnims
 	a.stage.front = display.NewStack(func(time.Time) display.FrontFrame { return display.FrontFrame{} })
 	for _, o := range opts {
 		o(t, a, &cfg)

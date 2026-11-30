@@ -98,14 +98,14 @@ func (a *App) importPack(zipData []byte, sameSkip bool) (packImport, error) {
 		return packImport{}, err
 	}
 	r := packImport{pack: p}
-	if old := a.installedPacks()[p.ID]; old != nil && !a.packEditable(p.ID) {
+	if old := a.packs.all()[p.ID]; old != nil && !a.packs.editable(p.ID) {
 		if sameSkip && old.Version == p.Version {
 			r.skipped = true
 			return r, nil
 		}
 		r.updated, r.was = true, old.Version
 	}
-	if a.packEditable(p.ID) {
+	if a.packs.editable(p.ID) {
 		return packImport{}, fmt.Errorf("%s is one of your packs here: export it under another id, or remove yours first", p.ID)
 	}
 	if p.Editable {
@@ -138,7 +138,7 @@ func (a *App) importPack(zipData []byte, sameSkip bool) (packImport, error) {
 			return packImport{}, err
 		}
 	}
-	dir := a.packDir(p.ID)
+	dir := a.packs.dir(p.ID)
 	old := dir + ".old"
 	os.RemoveAll(old)
 	if err := os.Rename(dir, old); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -149,7 +149,7 @@ func (a *App) importPack(zipData []byte, sameSkip bool) (packImport, error) {
 		return packImport{}, err
 	}
 	os.RemoveAll(old)
-	a.loadPacks()
+	a.packs.load()
 	return r, nil
 }
 
@@ -242,11 +242,11 @@ func checkPackFile(name string, b []byte) error {
 // removePack deletes a pack (an installed one, or one of the owner's) and takes it out of the
 // theme keys.
 func (a *App) removePack(id string) error {
-	_, err := os.Stat(a.packDir(id))
-	if a.installedPacks()[id] == nil && (id != customPack || err != nil) {
+	_, err := os.Stat(a.packs.dir(id))
+	if a.packs.all()[id] == nil && (id != customPack || err != nil) {
 		return errors.New("no such pack")
 	}
-	if err := os.RemoveAll(a.packDir(id)); err != nil {
+	if err := os.RemoveAll(a.packs.dir(id)); err != nil {
 		return err
 	}
 	for _, here := range []bool{false, true} {
@@ -259,6 +259,6 @@ func (a *App) removePack(id string) error {
 			return err
 		}
 	}
-	a.loadPacks()
+	a.packs.load()
 	return nil
 }

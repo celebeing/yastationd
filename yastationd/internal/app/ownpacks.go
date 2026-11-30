@@ -23,19 +23,19 @@ import (
 // They sit in the theme stack like any pack; the Moments page edits one of them, the Sounds page
 // adds sounds and animations to one. Installed packs are read-only.
 
-// packEditable: the pack is the owner's (custom always is, with or without a manifest yet).
-func (a *App) packEditable(id string) bool {
+// editable: the pack is the owner's (custom always is, with or without a manifest yet).
+func (ps *packStore) editable(id string) bool {
 	if id == customPack {
 		return true
 	}
-	p := a.installedPacks()[id]
+	p := ps.all()[id]
 	return p != nil && p.Editable
 }
 
-// editablePacks lists the owner's packs: custom first, then the others by id.
-func (a *App) editablePacks() []string {
+// editables lists the owner's packs: custom first, then the others by id.
+func (ps *packStore) editables() []string {
 	out := []string{customPack}
-	for id, p := range a.installedPacks() {
+	for id, p := range ps.all() {
 		if p.Editable && id != customPack {
 			out = append(out, id)
 		}
@@ -48,7 +48,7 @@ func (a *App) editablePacks() []string {
 // the stack, else custom.
 func (a *App) editTarget() string {
 	for _, id := range a.themeStack() {
-		if a.packEditable(id) {
+		if a.packs.editable(id) {
 			return id
 		}
 	}
@@ -57,15 +57,15 @@ func (a *App) editTarget() string {
 
 // momentKey is where an editable pack keeps this speaker's moments: its display kind ("any"
 // without a display).
-func (a *App) momentKey() string { return cmp.Or(a.packDisplay(), "any") }
+func (ps *packStore) momentKey() string { return cmp.Or(ps.kind(), "any") }
 
-// packMoment is a pack's own candidates for a moment on this speaker (its display kind, then any).
-func (a *App) packMoment(id, name string) ([]show, bool) {
-	p := a.installedPacks()[id]
+// moment is a pack's own candidates for a moment on this speaker (its display kind, then any).
+func (ps *packStore) moment(id, name string) ([]show, bool) {
+	p := ps.all()[id]
 	if p == nil {
 		return nil, false
 	}
-	for _, k := range []string{a.packDisplay(), "any"} {
+	for _, k := range []string{ps.kind(), "any"} {
 		if c, ok := p.Moments[k][name]; ok {
 			return c, true
 		}
@@ -74,8 +74,8 @@ func (a *App) packMoment(id, name string) ([]show, bool) {
 }
 
 // manifest reads a pack's pack.json from the disk (custom without one: a fresh "Your own").
-func (a *App) manifest(id string) (*pack, error) {
-	b, err := os.ReadFile(filepath.Join(a.packDir(id), "pack.json"))
+func (ps *packStore) manifest(id string) (*pack, error) {
+	b, err := os.ReadFile(filepath.Join(ps.dir(id), "pack.json"))
 	if errors.Is(err, os.ErrNotExist) && id == customPack {
 		p := customManifest()
 		return &p, nil
@@ -92,8 +92,8 @@ func (a *App) manifest(id string) (*pack, error) {
 
 // writeManifest saves an editable pack's pack.json (through a temporary file) and reloads the
 // packs.
-func (a *App) writeManifest(p *pack) error {
-	dir := a.packDir(p.ID)
+func (ps *packStore) writeManifest(p *pack) error {
+	dir := ps.dir(p.ID)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -105,20 +105,20 @@ func (a *App) writeManifest(p *pack) error {
 	if err := fsutil.WriteAtomic(path, append(b, '\n'), 0o644); err != nil {
 		return err
 	}
-	a.loadPacks()
+	ps.load()
 	return nil
 }
 
-// setPackMoment sets an editable pack's candidates for a moment on this speaker (nil: its entry
+// setMoment sets an editable pack's candidates for a moment on this speaker (nil: its entry
 // goes, for this display and for any).
-func (a *App) setPackMoment(id, name string, shows []show) error {
-	if !a.packEditable(id) {
+func (ps *packStore) setMoment(id, name string, shows []show) error {
+	if !ps.editable(id) {
 		return fmt.Errorf("%s is an installed pack: copy it to one of yours to change it", id)
 	}
 	if _, ok := momentByName[name]; !ok {
 		return fmt.Errorf("no moment %q", name)
 	}
-	p, err := a.manifest(id)
+	p, err := ps.manifest(id)
 	if err != nil {
 		return err
 	}
@@ -126,26 +126,26 @@ func (a *App) setPackMoment(id, name string, shows []show) error {
 		p.Moments = map[string]map[string][]show{}
 	}
 	if shows == nil {
-		for _, k := range []string{a.momentKey(), "any"} {
+		for _, k := range []string{ps.momentKey(), "any"} {
 			delete(p.Moments[k], name)
 			if len(p.Moments[k]) == 0 {
 				delete(p.Moments, k)
 			}
 		}
 	} else {
-		k := a.momentKey()
+		k := ps.momentKey()
 		if p.Moments[k] == nil {
 			p.Moments[k] = map[string][]show{}
 		}
 		p.Moments[k][name] = shows
 	}
-	return a.writeManifest(p)
+	return ps.writeManifest(p)
 }
 
 var slugBad = regexp.MustCompile(`[^a-z0-9]+`)
 
 // freeID is base made a pack id (lower-case letters, digits, -) that no pack has yet.
-func (a *App) freeID(base string) string {
+func (ps *packStore) freeID(base string) string {
 	s := strings.Trim(slugBad.ReplaceAllString(strings.ToLower(base), "-"), "-")
 	if s == "" || !packID.MatchString(s) {
 		s = "mine"
@@ -153,7 +153,7 @@ func (a *App) freeID(base string) string {
 	s = s[:min(len(s), 34)]
 	id := s
 	for n := 2; ; n++ {
-		if _, err := os.Stat(a.packDir(id)); errors.Is(err, os.ErrNotExist) && id != customPack {
+		if _, err := os.Stat(ps.dir(id)); errors.Is(err, os.ErrNotExist) && id != customPack {
 			return id
 		}
 		id = fmt.Sprintf("%s-%d", s, n)
@@ -172,42 +172,42 @@ func (a *App) createPack(name string) (string, error) {
 	if name == "" {
 		name = "My pack"
 	}
-	id := a.freeID(name)
-	if err := a.writeManifest(&pack{ID: id, Name: name, Editable: true}); err != nil {
+	id := a.packs.freeID(name)
+	if err := a.packs.writeManifest(&pack{ID: id, Name: name, Editable: true}); err != nil {
 		return "", err
 	}
 	return id, a.wearOnTop(id)
 }
 
-// renamePack renames one of the owner's packs (its id stays).
-func (a *App) renamePack(id, name string) error {
+// rename renames one of the owner's packs (its id stays).
+func (ps *packStore) rename(id, name string) error {
 	name = strings.TrimSpace(name)
-	if !a.packEditable(id) || name == "" {
+	if !ps.editable(id) || name == "" {
 		return errors.New("only your own packs are renamed, to a name that is not empty")
 	}
-	p, err := a.manifest(id)
+	p, err := ps.manifest(id)
 	if err != nil {
 		return err
 	}
 	p.Name = name
-	return a.writeManifest(p)
+	return ps.writeManifest(p)
 }
 
 // copyPack makes an editable copy of a pack, with all its files: "<id>-mine", "<name> (mine)". It
 // takes the original's place in the stack (the original stays installed, worn no more), or goes
 // on top.
 func (a *App) copyPack(id string) (string, error) {
-	src := a.installedPacks()[id]
+	src := a.packs.all()[id]
 	if src == nil {
 		return "", errors.New("no such pack")
 	}
-	nid := a.freeID(id + "-mine")
+	nid := a.packs.freeID(id + "-mine")
 	tmp, err := os.MkdirTemp(a.cfwFile(packsDir), ".copy-*")
 	if err != nil {
 		return "", err
 	}
 	defer os.RemoveAll(tmp)
-	from := a.packDir(id)
+	from := a.packs.dir(id)
 	err = filepath.WalkDir(from, func(fp string, e os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -226,12 +226,12 @@ func (a *App) copyPack(id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := os.Rename(tmp, a.packDir(nid)); err != nil {
+	if err := os.Rename(tmp, a.packs.dir(nid)); err != nil {
 		return "", err
 	}
 	p := *src
 	p.ID, p.Name, p.Editable = nid, src.Name+" (mine)", true
-	if err := a.writeManifest(&p); err != nil {
+	if err := a.packs.writeManifest(&p); err != nil {
 		return "", err
 	}
 	stack := a.themeStack()
@@ -242,12 +242,12 @@ func (a *App) copyPack(id string) (string, error) {
 	return nid, a.wearOnTop(nid)
 }
 
-// exportPack zips a pack (one of the owner's, or an installed one) for another speaker: its
+// export zips a pack (one of the owner's, or an installed one) for another speaker: its
 // manifest, without the editable mark (installed elsewhere it is read-only), its sounds and
 // animations. id and name, when given, rename the copy (custom must be given an id).
-func (a *App) exportPack(src, id, name string) ([]byte, error) {
-	p, err := a.manifest(src)
-	if err != nil || !a.packExists(src) {
+func (ps *packStore) export(src, id, name string) ([]byte, error) {
+	p, err := ps.manifest(src)
+	if err != nil || !ps.exists(src) {
 		return nil, errors.New("no such pack")
 	}
 	p.ID, p.Name, p.Editable = cmp.Or(id, p.ID), cmp.Or(name, p.Name), false
@@ -256,7 +256,7 @@ func (a *App) exportPack(src, id, name string) ([]byte, error) {
 	}
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
-	dir := a.packDir(src)
+	dir := ps.dir(src)
 	err = filepath.WalkDir(dir, func(fp string, e os.DirEntry, err error) error {
 		if err != nil || e.IsDir() {
 			return nil
@@ -283,8 +283,8 @@ func (a *App) exportPack(src, id, name string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(p.Displays) == 0 && a.packDisplay() != "" {
-		p.Displays = []string{a.packDisplay()}
+	if len(p.Displays) == 0 && ps.kind() != "" {
+		p.Displays = []string{ps.kind()}
 	}
 	man, _ := json.MarshalIndent(p, "", "  ")
 	w, err := zw.Create("pack.json")
@@ -298,16 +298,16 @@ func (a *App) exportPack(src, id, name string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// packAsset puts (PUT, the file as the body) or removes (DELETE) a sound or an animation of one of
+// putAsset puts (PUT, the file as the body) or removes (DELETE) a sound or an animation of one of
 // the owner's packs.
-func (a *App) packAsset(r *http.Request, id, kind, name string) error {
-	if !a.packEditable(id) {
+func (ps *packStore) putAsset(r *http.Request, id, kind, name string) error {
+	if !ps.editable(id) {
 		return fmt.Errorf("%s is an installed pack: copy it to one of yours to change it", id)
 	}
 	if !packFileName.MatchString(name) {
 		return errors.New("name: lower-case letters, digits, - and _, up to 40")
 	}
-	disp := a.packDisplay()
+	disp := ps.kind()
 	rel := "sounds/" + name + ".wav"
 	if kind == "anims" {
 		if disp == "" {
@@ -315,7 +315,7 @@ func (a *App) packAsset(r *http.Request, id, kind, name string) error {
 		}
 		rel = "anims/" + disp + "/" + name + animExt(disp)
 	}
-	dst := filepath.Join(a.packDir(id), filepath.FromSlash(rel))
+	dst := filepath.Join(ps.dir(id), filepath.FromSlash(rel))
 	switch r.Method {
 	case http.MethodDelete:
 		if err := os.Remove(dst); err != nil {
@@ -332,7 +332,7 @@ func (a *App) packAsset(r *http.Request, id, kind, name string) error {
 		if err := checkPackFile(rel, b); err != nil {
 			return err
 		}
-		if err := roomFor(a.cfwFile(""), int64(len(b))); err != nil {
+		if err := roomFor(filepath.Dir(ps.root()), int64(len(b))); err != nil {
 			return err
 		}
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
@@ -344,11 +344,11 @@ func (a *App) packAsset(r *http.Request, id, kind, name string) error {
 	default:
 		return errors.New("PUT or DELETE")
 	}
-	if _, err := os.Stat(filepath.Join(a.packDir(id), "pack.json")); errors.Is(err, os.ErrNotExist) {
-		if p, err := a.manifest(id); err == nil {
-			return a.writeManifest(p) // custom's first file: it becomes a pack with a manifest
+	if _, err := os.Stat(filepath.Join(ps.dir(id), "pack.json")); errors.Is(err, os.ErrNotExist) {
+		if p, err := ps.manifest(id); err == nil {
+			return ps.writeManifest(p) // custom's first file: it becomes a pack with a manifest
 		}
 	}
-	a.loadPacks() // drops the animation caches
+	ps.load() // drops the animation caches
 	return nil
 }

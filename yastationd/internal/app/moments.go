@@ -87,8 +87,8 @@ func (a *App) foldOldMoments() {
 		return
 	}
 	for name, shows := range m {
-		if _, ok := a.packMoment(customPack, name); !ok {
-			if err := a.setPackMoment(customPack, name, shows); err != nil {
+		if _, ok := a.packs.moment(customPack, name); !ok {
+			if err := a.packs.setMoment(customPack, name, shows); err != nil {
 				a.log.Warn("moments: folding the old moments.json", "err", err)
 				return
 			}
@@ -101,7 +101,7 @@ func (a *App) foldOldMoments() {
 // setMoment stores candidates for name in the pack the Moments page edits (editTarget; nil: the
 // pack's entry goes and the layers below show).
 func (a *App) setMoment(name string, shows []show) error {
-	return a.setPackMoment(a.editTarget(), name, shows)
+	return a.packs.setMoment(a.editTarget(), name, shows)
 }
 
 // frontKind is the front display's kind for the moment defaults ("" without one).

@@ -109,7 +109,7 @@ func (a *App) momentViews(pack string) []momentView {
 	var out []momentView
 	for _, m := range momentCatalog {
 		v := momentView{momentInfo: m, Default: a.momentDefault(m.Name), Shows: -1}
-		v.Custom, _ = a.packMoment(pack, m.Name)
+		v.Custom, _ = a.packs.moment(pack, m.Name)
 		_, v.From, _ = a.themeMoment(m.Name)
 		v.Current = a.momentCandidates(m.Name)
 		for i, c := range a.momentCandidates(m.Name) {
@@ -160,9 +160,9 @@ type editableView struct {
 func (a *App) editableViews() []editableView {
 	var out []editableView
 	stack := a.themeStack()
-	for _, id := range a.editablePacks() {
+	for _, id := range a.packs.editables() {
 		v := editableView{ID: id, Name: customName, On: slices.Contains(stack, id)}
-		if p := a.installedPacks()[id]; p != nil {
+		if p := a.packs.all()[id]; p != nil {
 			v.Name = p.Name
 		}
 		out = append(out, v)
@@ -205,7 +205,7 @@ func (a *App) apiMoments(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "PUT or DELETE")
 		return
 	}
-	if err := a.setPackMoment(pack, name, shows); err != nil {
+	if err := a.packs.setMoment(pack, name, shows); err != nil {
 		writeErr(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}

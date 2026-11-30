@@ -58,7 +58,7 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if err != nil || p.ID != "hl" {
 		t.Fatalf("install: %v %v", p, err)
 	}
-	if _, err := os.Stat(filepath.Join(a.packDir("hl"), "README.md")); err == nil {
+	if _, err := os.Stat(filepath.Join(a.packs.dir("hl"), "README.md")); err == nil {
 		t.Error("the readme was installed")
 	}
 	if a.soundPath("hl_tick") != "" {
@@ -97,7 +97,7 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if err := a.removePack("hl"); err != nil {
 		t.Fatal(err)
 	}
-	if slices.Contains(a.cfg().Themes, "hl") || a.installedPacks()["hl"] != nil || a.soundPath("hl_tick") != "" {
+	if slices.Contains(a.cfg().Themes, "hl") || a.packs.all()["hl"] != nil || a.soundPath("hl_tick") != "" {
 		t.Error("the pack is still there")
 	}
 }
@@ -112,14 +112,14 @@ func TestPackImportSkipsSameVersionUpdatesOthers(t *testing.T) {
 	if err != nil || !r.skipped || r.pack.ID != "hl" {
 		t.Fatalf("same version: %+v %v", r, err)
 	}
-	if got := a.installedPacks()["hl"].Name; got != "First" {
+	if got := a.packs.all()["hl"].Name; got != "First" {
 		t.Errorf("the same version was written over: %q", got)
 	}
 	r, err = a.importPack(packZip(t, map[string]string{"pack.json": `{"id": "hl", "name": "Newer", "version": "1.1"}`}), true)
 	if err != nil || r.skipped || !r.updated || r.was != "1.0" {
 		t.Fatalf("new version: %+v %v", r, err)
 	}
-	if got := a.installedPacks()["hl"].Name; got != "Newer" {
+	if got := a.packs.all()["hl"].Name; got != "Newer" {
 		t.Errorf("not updated: %q", got)
 	}
 	r, err = a.importPack(packZip(t, map[string]string{"pack.json": `{"id": "fresh", "version": "1"}`}), true)
@@ -158,10 +158,10 @@ func TestPackRefused(t *testing.T) {
 func TestExportCustom(t *testing.T) {
 	a := packTestApp(t)
 	a.setMoment("dialog_end", []show{{Ref: "happy"}})
-	dir := filepath.Join(a.packDir(customPack), "sounds")
+	dir := filepath.Join(a.packs.dir(customPack), "sounds")
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "mine.wav"), []byte(tick), 0o644)
-	b, err := a.exportPack(customPack, "my-theme", "Mine")
+	b, err := a.packs.export(customPack, "my-theme", "Mine")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,16 +192,16 @@ func pixelPackApp(t *testing.T) *App {
 // "@<pack>/<name>" before the pack is applied.
 func TestPackByHandAndPreview(t *testing.T) {
 	a := pixelPackApp(t)
-	a.loadPacks()
-	dir := filepath.Join(a.packDir("neco"), "anims", "pixels-21x12")
+	a.packs.load()
+	dir := filepath.Join(a.packs.dir("neco"), "anims", "pixels-21x12")
 	os.MkdirAll(dir, 0o755)
-	os.WriteFile(filepath.Join(a.packDir("neco"), "pack.json"), []byte(`{"id": "neco", "name": "Neco"}`), 0o644)
+	os.WriteFile(filepath.Join(a.packs.dir("neco"), "pack.json"), []byte(`{"id": "neco", "name": "Neco"}`), 0o644)
 	os.WriteFile(filepath.Join(dir, "happy.led"), []byte(ledFrame()), 0o644)
-	if a.installedPacks()["neco"] != nil {
+	if a.packs.all()["neco"] != nil {
 		t.Fatal("seen before a rescan")
 	}
 	now := a.packsNow()
-	if a.installedPacks()["neco"] == nil {
+	if a.packs.all()["neco"] == nil {
 		t.Fatalf("not seen after GET /api/packs: %v", now)
 	}
 	if _, ok := a.frontAnim("@neco/happy"); !ok {
@@ -257,7 +257,7 @@ func TestPackAnimationView(t *testing.T) {
 	if len(v.Frames[0].Screen) != 21*12*6 || v.Frames[0].Screen[:6] != "ffffff" || v.Frames[0].MS != 100 {
 		t.Errorf("frame: %+v", v.Frames[0])
 	}
-	if err := os.WriteFile(filepath.Join(a.packDir("neco"), "anims", "pixels-21x12", "happy.led"), []byte("not an animation\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(a.packs.dir("neco"), "anims", "pixels-21x12", "happy.led"), []byte("not an animation\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.packAnimationView("neco", "happy"); err == nil {
@@ -317,11 +317,11 @@ func TestOwnPacks(t *testing.T) {
 	if _, err := a.installPack(hl); err != nil {
 		t.Fatal(err)
 	}
-	if a.packEditable("hl") {
+	if a.packs.editable("hl") {
 		t.Fatal("an installed pack came in editable")
 	}
 	// read-only: its moments and files are not changed here
-	if err := a.setPackMoment("hl", "volume_change", nil); err == nil {
+	if err := a.packs.setMoment("hl", "volume_change", nil); err == nil {
 		t.Error("a moment of an installed pack was changed")
 	}
 	// the owner's moment goes into custom, worn on top by default: it wins over hl
@@ -346,16 +346,16 @@ func TestOwnPacks(t *testing.T) {
 	}
 	// a copy: editable, in hl's place, with hl's files; hl stays installed and read-only
 	id, err := a.copyPack("hl")
-	if err != nil || id != "hl-mine" || !a.packEditable(id) || a.installedPacks()[id].Name != "Half-Life (mine)" {
+	if err != nil || id != "hl-mine" || !a.packs.editable(id) || a.packs.all()[id].Name != "Half-Life (mine)" {
 		t.Fatalf("copy: %q %v", id, err)
 	}
 	if !slices.Equal(a.themeStack(), []string{"hl-mine"}) {
 		t.Errorf("stack after the copy: %v", a.themeStack())
 	}
-	if _, err := os.Stat(filepath.Join(a.packDir(id), "sounds", "hl_tick.wav")); err != nil {
+	if _, err := os.Stat(filepath.Join(a.packs.dir(id), "sounds", "hl_tick.wav")); err != nil {
 		t.Error("the copy lacks the pack's sound")
 	}
-	if err := a.setPackMoment(id, "volume_change", []show{{Ref: "sound:hl_tick"}, {Ref: "wink"}}); err != nil {
+	if err := a.packs.setMoment(id, "volume_change", []show{{Ref: "sound:hl_tick"}, {Ref: "wink"}}); err != nil {
 		t.Fatal(err)
 	}
 	if c := a.momentCandidates("volume_change"); len(c) != 2 {
@@ -370,22 +370,22 @@ func TestOwnPacks(t *testing.T) {
 	if err != nil || a.themeStack()[0] != nid || a.editTarget() != nid {
 		t.Fatalf("new pack %q: %v, stack %v", nid, err, a.themeStack())
 	}
-	if err := a.renamePack(nid, "Night"); err != nil || a.installedPacks()[nid].Name != "Night" {
+	if err := a.packs.rename(nid, "Night"); err != nil || a.packs.all()[nid].Name != "Night" {
 		t.Errorf("rename: %v", err)
 	}
-	if err := a.renamePack("hl", "x"); err == nil {
+	if err := a.packs.rename("hl", "x"); err == nil {
 		t.Error("an installed pack was renamed")
 	}
 	// export and back: it installs elsewhere read-only, with its moments and files
-	b, err := a.exportPack(id, "hl-v2", "")
+	b, err := a.packs.export(id, "hl-v2", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	p, err := a.installPack(b)
-	if err != nil || p.ID != "hl-v2" || a.packEditable("hl-v2") || p.Name != "Half-Life (mine)" {
+	if err != nil || p.ID != "hl-v2" || a.packs.editable("hl-v2") || p.Name != "Half-Life (mine)" {
 		t.Fatalf("round trip: %+v %v", p, err)
 	}
-	if c, ok := a.packMoment("hl-v2", "volume_change"); !ok || len(c) != 2 {
+	if c, ok := a.packs.moment("hl-v2", "volume_change"); !ok || len(c) != 2 {
 		t.Errorf("round trip moments: %v", c)
 	}
 	// removing one of the owner's packs takes it out of the stack
@@ -414,13 +414,13 @@ func TestWebMomentsInPacks(t *testing.T) {
 	if code != 200 || out["target"] != customPack {
 		t.Fatalf("set in the edit target: %d %v", code, out)
 	}
-	if c, ok := a.packMoment(customPack, "dialog_end"); !ok || c[0].Ref != "wink" {
+	if c, ok := a.packs.moment(customPack, "dialog_end"); !ok || c[0].Ref != "wink" {
 		t.Errorf("custom's entry: %v", c)
 	}
 	if code, _ := call(t, "DELETE", srv.URL+"/api/moments/dialog_end?pack=custom", tok, ""); code != 200 {
 		t.Errorf("reset: %d", code)
 	}
-	if _, ok := a.packMoment(customPack, "dialog_end"); ok {
+	if _, ok := a.packs.moment(customPack, "dialog_end"); ok {
 		t.Error("the entry stayed after the reset")
 	}
 	_, out = call(t, "GET", srv.URL+"/api/moments", tok, "")
@@ -433,11 +433,11 @@ func TestWebMomentsInPacks(t *testing.T) {
 // new stack's animations at once, as the Packs page's own change does.
 func TestThemeSettingRepointsAnimations(t *testing.T) {
 	a := pixelPackApp(t)
-	dir := filepath.Join(a.packDir("neco"), "anims", "pixels-21x12")
+	dir := filepath.Join(a.packs.dir("neco"), "anims", "pixels-21x12")
 	os.MkdirAll(dir, 0o755)
-	os.WriteFile(filepath.Join(a.packDir("neco"), "pack.json"), []byte(`{"id": "neco", "name": "Neco"}`), 0o644)
+	os.WriteFile(filepath.Join(a.packs.dir("neco"), "pack.json"), []byte(`{"id": "neco", "name": "Neco"}`), 0o644)
 	os.WriteFile(filepath.Join(dir, "happy.led"), []byte(ledFrame()), 0o644)
-	a.loadPacks()
+	a.packs.load()
 	lib := a.front.(display.PixelFront).PackPatterns
 	if slices.Contains(lib.Names(), "happy") {
 		t.Fatal("the pack's animation is known before the pack is worn")

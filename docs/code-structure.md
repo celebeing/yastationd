@@ -31,7 +31,7 @@ Ask in this order; take the first that fits.
    it is given: a function or a small interface (`stage.level` is `App.ledLevel`, handed in at
    start), not a pointer to `App`. Examples to copy: `stage` (`stage.go`), `sequences`
    (`sequence.go`), `timedSelect` (`commands.go`), `stateStore` (`state.go`), `roomSound`,
-   `libCache` in `display`.
+   `dimmer` and `lightSensor` (`brightness.go`), `packStore` (`packs.go`), `libCache` in `display`.
 3. **Is it glue?** What is left for a method on `App` is wiring: an event arrives, two
    subsystems are told. An `App` method that reads and writes one subsystem's fields only is that
    subsystem's method, misplaced.
@@ -109,12 +109,13 @@ budget. The budgets are what the code is now, with a little room.
 
 Do not copy these; they are next ([backlog.md](backlog.md)):
 
-- `App` is still 66 fields and about 460 methods. `lightSensor` and `dimmer` (`brightness.go`)
-  are whole: state, methods, and what they need of the speaker handed in at start (`dimmer.want`,
-  `lightSensor.cfg`, `.onLux`). `stripLight`, `btState`, `packStore`, `acousticCal`, `baseLayers`
-  and `volumeView` hold only state so far, the code that works on it is still methods on `App`:
-  move a method onto its type when you touch it, the way `brightness.go` does. Most HTTP handlers
-  are `App` methods.
+- `App` is still 66 fields and about 440 methods. Whole (state, methods, and what they need of
+  the speaker handed in at start as plain values and funcs): `lightSensor` and `dimmer`
+  (`brightness.go`), `packStore` (`packs.go`, `ownpacks.go`), `acousticCal`; built on demand:
+  `videoLib` (`App.videos()`), `volumeScale` (`App.volScale()`). `stripLight`, `btState`,
+  `baseLayers` and `volumeView` hold only state so far, the code that works on it is still
+  methods on `App`: move a method onto its type when you touch it. Most HTTP handlers, the
+  intercom's `ic*`, the sync and the alerts are `App` methods.
 - An HA option is still described in three places and a fourth in the web app: its field in
   `persistState`, its entity in `mqtt/discovery.go`, its row in `controls` (`controls.go`: the
   command, the first state, the sharing), and `OPTIONS` in `web/src/settings.tsx`. One definition

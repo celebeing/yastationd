@@ -100,6 +100,8 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 		a.bright.backlight = hw.NewBacklight(cfg.Path(prof.Matrix.Backlight))
 	}
 	a.bright.want = a.brightnessTarget
+	a.packs.root, a.packs.kind = func() string { return a.cfwFile(packsDir) }, a.packDisplay
+	a.packs.log, a.packs.changed = log, a.refreshPackAnims
 	a.light.board, a.light.cfg, a.light.log = prof.Lux, a.cfg, log
 	a.light.onLux = func(lux float64) { // the curve may change live
 		a.bright.follow(curveLevel(brightnessCurve(*a.cfg(), a.prof), math.Max(lux, 1e-6)))
@@ -136,7 +138,7 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 		a.stage.outer = display.NewStack(func(time.Time) display.RingFrame { return display.Blank(a.outer.Pixels()) })
 	}
 	a.stage.front = display.NewStack(a.matrixBase)
-	a.loadPacks()
+	a.packs.load()
 	a.foldOldMoments()
 	return a, nil
 }

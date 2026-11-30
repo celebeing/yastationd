@@ -35,7 +35,7 @@ const customOff = "-" + customPack
 // themeMoment is a moment's candidates from the first pack in the stack that has the moment, and
 // that pack's id.
 func (a *App) themeMoment(name string) ([]show, string, bool) {
-	packs := a.installedPacks()
+	packs := a.packs.all()
 	kind := a.packDisplay()
 	for _, id := range a.themeStack() {
 		p := packs[id]
@@ -62,7 +62,7 @@ func (a *App) themeList(here bool) []string {
 // applyPack puts a pack on top of the theme key, or (here) of theme_here, which starts as a copy of
 // the stack the speaker wears. The Packs page edits whichever is in force.
 func (a *App) applyPack(id string, here bool) error {
-	if !a.packExists(id) {
+	if !a.packs.exists(id) {
 		return errors.New("no such pack")
 	}
 	base := withCustom(a.cfg().Themes)
