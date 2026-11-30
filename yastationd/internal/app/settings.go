@@ -63,7 +63,7 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 		}
 		go func() {
 			time.Sleep(500 * time.Millisecond) // the reply goes out first
-			a.restart() // the supervisor starts us again with the new config
+			a.restart()                        // the supervisor starts us again with the new config
 		}()
 		return true, changed, nil
 	}

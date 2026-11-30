@@ -21,8 +21,11 @@ const (
 	followDelay   = 300 * time.Millisecond
 )
 
-// defaultTTSRate is the sample rate assumed when HA's audio events carry none (Piper's).
+// defaultTTSRate is the sample rate assumed when HA's audio events carry none (Piper's);
+// ttsFormat the whole format assumed then.
 const defaultTTSRate = 22050
+
+var ttsFormat = wyoming.AudioFormat{Rate: defaultTTSRate, Width: 2, Channels: 1}
 
 // sndQueueLen bounds buffered audio chunks per stream. HA sends 2 KiB chunks faster than
 // real time; 8192 of them is ~6 min of 22050 Hz mono — far beyond any announcement.
@@ -111,11 +114,7 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 			Version:     version.Version,
 		}))
 	case wyoming.TypePing:
-		pong := wyoming.Event{Type: wyoming.TypePong}
-		if t := ev.String("text"); t != "" {
-			pong.Data = map[string]any{"text": t}
-		}
-		c.Send(pong)
+		c.Send(wyoming.Pong(ev))
 	case wyoming.TypeRunSatellite:
 		a.log.Info("wyoming", "event", ev.Type, "peer", c.RemoteAddr())
 		s.mu.Lock()
@@ -180,13 +179,13 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 	case wyoming.TypeTimerStarted, wyoming.TypeTimerUpdated, wyoming.TypeTimerCancelled, wyoming.TypeTimerFinished:
 		a.onTimerEvent(ev)
 	case wyoming.TypeAudioStart:
-		s.startStream(c, ev.Int("rate", defaultTTSRate), ev.Int("width", 2), ev.Int("channels", 1))
+		s.startStream(c, ev.AudioFormat(ttsFormat))
 	case wyoming.TypeAudioChunk:
 		s.mu.Lock()
 		st := s.cur
 		s.mu.Unlock()
 		if st == nil || st.owner != c { // audio without audio-start: start from the chunk's format
-			st = s.startStream(c, ev.Int("rate", defaultTTSRate), ev.Int("width", 2), ev.Int("channels", 1))
+			st = s.startStream(c, ev.AudioFormat(ttsFormat))
 		}
 		if st != nil && len(ev.Payload) > 0 {
 			now := time.Now()
@@ -210,8 +209,9 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 
 // startStream begins c's stream; a new stream supersedes any current one (the player
 // interrupts it), whoever owns it.
-func (s *satellite) startStream(c *wyoming.Conn, rate, width, channels int) *sndStream {
+func (s *satellite) startStream(c *wyoming.Conn, f wyoming.AudioFormat) *sndStream {
 	a := s.a
+	rate, width, channels := f.Rate, f.Width, f.Channels
 	s.mu.Lock()
 	if prev := s.cur; prev != nil {
 		s.cur = nil

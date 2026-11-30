@@ -61,7 +61,7 @@ func (a *App) newWifiSetup() *wifisetup.Mode {
 		ConfFile:       c.File,
 		AuthorizedKeys: authorizedKeys,
 		SharedHTTP:     c.HTTPAddr != "",
-		Restart: a.restart,
+		Restart:        a.restart,
 		Reboot: func() {
 			a.log.Info("wifi setup: rebooting on request from the page")
 			exec.Command("reboot").Run()

@@ -21,7 +21,8 @@ in the doc what you built.
 | `yastationd/internal/board/profiles/` | per-model hardware profiles ([porting-a-speaker.md](porting-a-speaker.md)) |
 | `yastationd/internal/mqtt/` | the broker client, topics (`topics.go`), HA discovery (`discovery.go`) |
 | `yastationd/internal/display/`, `hw/` | the display stacks and front renderers; the hardware (LEDs, ALSA, input, sensors) |
-| `yastationd/internal/<feature>/` | self-contained logic with its own tests (`intercom`, `voiceid`, `wake`, `wyoming`, `sendspin`…) |
+| `yastationd/internal/<feature>/` | self-contained logic with its own tests (`intercom`, `voiceid`, `wake`, `wyoming`, `sendspin`, `ambifx`…) |
+| `yastationd/internal/{fsutil,pcm,child,testutil}/` | what several packages share: replacing a file atomically (`fsutil.WriteAtomic`: never write a file in place), the WAV container (`pcm`), a child process's last words (`child.Tail`), the tests' helpers |
 | `spotter-host/` | the C host of the vendor's voice libraries (wake word, VQE, voiceprints), one binary, several modes |
 | `web/src/` | the web app (Preact), below |
 
@@ -208,6 +209,7 @@ They pin what other people's setups depend on, and what was tuned by eye:
 | `TestDiscoveryGolden` (`internal/mqtt`) | `discovery_min.golden`, `discovery_full.golden` | every HA discovery topic and config: entity ids, names, topics, options |
 | `TestContractCommandSet`, `TestContractCommandEffects` (`internal/app`) | `contract_commands.golden`, `contract_command_effects.golden` | the command objects per feature; what each command publishes, persists and shows |
 | `TestContractRingEffects`, `TestContractMoments`, `TestContractInitialState` (`internal/app`) | `contract_ring_effects.golden`, `contract_moments.golden`, `contract_initial_state.golden` | each ring effect by name with its colours and priority; the moment catalogue with where each shows and what it plays by default per display; the states a fresh speaker publishes |
+| `TestGoldenSatelliteEvents` (`internal/wyoming`) | `satellite_events.golden` | the events a satellite sends to HA, byte for byte |
 | `TestGoldenRegistry` (`internal/config`) | `registry.golden` | every setting in order: section, kind, range, options, flags, default (not the explaining texts) |
 | `TestGoldenProfiles` (`internal/board`) | `<board>.golden` | every built-in board profile as parsed |
 | `TestContractHTTPRoutes` (`internal/app`) | `contract_http_routes.golden` | the API's routes: login needed, methods refused, the error texts |

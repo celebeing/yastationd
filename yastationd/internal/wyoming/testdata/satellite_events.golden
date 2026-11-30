@@ -1,0 +1,11 @@
+{"type":"detection","data_length":16,"version":"1.10.0"}
+{"name":"alisa"}{"type":"run-pipeline","data_length":62,"version":"1.10.0"}
+{"end_stage":"tts","restart_on_end":false,"start_stage":"asr"}{"type":"audio-start","data_length":51,"version":"1.10.0"}
+{"channels":1,"rate":16000,"timestamp":0,"width":2}{"type":"audio-chunk","data_length":51,"payload_length":4,"version":"1.10.0"}
+{"channels":1,"rate":16000,"timestamp":0,"width":2}{"type":"audio-chunk","data_length":54,"payload_length":2,"version":"1.10.0"}
+{"channels":1,"rate":16000,"timestamp":1234,"width":2}{"type":"audio-stop","version":"1.10.0"}
+{"type":"pong","version":"1.10.0"}
+{"type":"pong","data_length":13,"version":"1.10.0"}
+{"text":"hi"}{"type":"played","version":"1.10.0"}
+{"type":"info","data_length":497,"version":"1.10.0"}
+{"asr":[],"handle":[],"intent":[],"satellite":{"active_wake_words":[],"attribution":{"name":"yastation_cfw","url":""},"description":"A speaker","has_vad":false,"installed":true,"max_active_wake_words":0,"name":"Kitchen","supports_trigger":false,"version":"v1"},"snd":[{"attribution":{"name":"yastation_cfw","url":""},"description":"ALSA default (dmix) on the Station's speaker","installed":true,"name":"aplay","snd_format":{"channels":1,"rate":22050,"width":2},"version":"v1"}],"tts":[],"wake":[]}

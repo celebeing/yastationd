@@ -146,21 +146,15 @@ func (s *satellite) startListeningWith(src string, held *heldWake, dialogFollow 
 	a.log.Info("voice: listening", "src", src)
 	a.moment(slotVoice, "listening", stageTTL)
 	if src == srcWake { // lets HA show which wake word started the run
-		c.Send(wyoming.Event{Type: wyoming.TypeDetection, Data: map[string]any{"name": "alisa"}})
+		c.Send(wyoming.Detection("alisa"))
 	}
-	c.Send(wyoming.Event{Type: wyoming.TypeRunPipeline, Data: map[string]any{
-		"start_stage": "asr", "end_stage": "tts", "restart_on_end": false,
-	}})
-	c.Send(wyoming.Event{Type: wyoming.TypeAudioStart, Data: map[string]any{
-		"rate": hw.MicOutRate, "width": 2, "channels": 1, "timestamp": 0,
-	}})
+	c.Send(wyoming.RunPipeline("asr", "tts"))
+	mic := wyoming.AudioFormat{Rate: hw.MicOutRate, Width: 2, Channels: 1}
+	c.Send(wyoming.AudioStart(mic))
 	start := time.Now()
 	send := func(pcm []byte) {
 		v.lvl.Add(pcm)
-		c.Send(wyoming.Event{Type: wyoming.TypeAudioChunk, Data: map[string]any{
-			"rate": hw.MicOutRate, "width": 2, "channels": 1,
-			"timestamp": time.Since(start).Milliseconds(),
-		}, Payload: pcm})
+		c.Send(wyoming.AudioChunk(mic, time.Since(start).Milliseconds(), pcm))
 	}
 	if held != nil {
 		held.attach(send)
