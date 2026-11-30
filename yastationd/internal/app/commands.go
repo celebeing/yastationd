@@ -264,7 +264,7 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 		var c display.Anim
 		if op == "clip" {
 			var ok bool
-			if c, ok = a.lib.anim(v.Name); !ok {
+			if c, ok = a.shows.lib.anim(v.Name); !ok {
 				a.log.Info("display/cmd: no such clip", "name", v.Name)
 				return
 			}

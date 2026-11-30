@@ -297,13 +297,13 @@ func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
 	// show starts step i (the first one before returning, so the caller's slot is never empty)
 	// and reports how long it lasts; held = it stays until the slot moves on.
 	show := func(i int) (d time.Duration, held bool) {
-		st := a.lib.roll(steps[i])
+		st := a.shows.lib.roll(steps[i])
 		if i == len(steps)-1 && st.Hold {
 			a.showStep(p, st, 0, true, keepRing)
 			a.loopSound(slot, steps[i], st, stop, mine)
 			return 0, true
 		}
-		d = a.lib.stepLength(st)
+		d = a.shows.lib.stepLength(st)
 		a.showStep(p, st, d, false, keepRing)
 		return d, false
 	}
@@ -364,8 +364,8 @@ func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keep
 	if !outer && !(keepRing && st.Outer == "") { // runSteps' ring keeps its outer mirror too
 		a.stage.removeOuter(slot)
 	}
-	if n := st.anim(); n != "" && a.lib.hasFront() {
-		if c, ok := a.lib.anim(n); ok {
+	if n := st.anim(); n != "" && a.shows.lib.hasFront() {
+		if c, ok := a.shows.lib.anim(n); ok {
 			loop := c.Looping() || hold
 			a.stage.front.Push(slot, prio, d, c.Play(loop, !loop, a.bright.drive))
 			front = true
@@ -431,7 +431,7 @@ func (a *App) loopSound(slot string, step, played scenarioStep, stop <-chan stru
 		return st.Phrase, true
 	}
 	name, _ := pick(played)
-	d := a.lib.soundLen(name)
+	d := a.shows.lib.soundLen(name)
 	if d == 0 {
 		return
 	}
@@ -446,9 +446,9 @@ func (a *App) loopSound(slot string, step, played scenarioStep, stop <-chan stru
 				return
 			}
 			// a random choice picks again on every repeat
-			name, phrase := pick(scenarioStep{Sound: oneOf(step.Sound, a.lib.soundOK), Phrase: oneOf(step.Phrase, a.lib.soundOK)})
+			name, phrase := pick(scenarioStep{Sound: oneOf(step.Sound, a.shows.lib.soundOK), Phrase: oneOf(step.Phrase, a.shows.lib.soundOK)})
 			a.playSound(slot, name, phrase)
-			d = a.lib.soundLen(name)
+			d = a.shows.lib.soundLen(name)
 		}
 	}()
 }

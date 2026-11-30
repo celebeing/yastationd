@@ -140,7 +140,7 @@ func TestAlertsModesAndFilter(t *testing.T) {
 func TestWithoutSound(t *testing.T) {
 	a := newMomentApp(t)
 	in := []scenarioStep{{Ring: "alert_info", Sound: "notification_sound", Ms: 2000}, {Ring: "alert", Phrase: "x", Hold: true}}
-	out := a.withoutSound(in)
+	out := a.shows.theme.withoutSound(in)
 	if out[0].Sound != "" || out[0].Ms != 2000 || out[1].Phrase != "" || !out[1].Hold || in[0].Sound == "" {
 		t.Fatalf("%+v (in %+v)", out, in)
 	}

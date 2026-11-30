@@ -98,7 +98,7 @@ func (lb *library) soundNames() []string {
 // channel cuts it); phrase plays it as speech instead, stopping other playback first. False when
 // the name has no sound here.
 func (a *App) playSound(channel, name string, phrase bool) bool {
-	p := a.lib.soundPath(name)
+	p := a.shows.lib.soundPath(name)
 	if p == "" || a.player == nil {
 		return false
 	}

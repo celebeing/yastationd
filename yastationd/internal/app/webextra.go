@@ -108,12 +108,12 @@ type animInfo struct {
 func (a *App) momentViews(pack string) []momentView {
 	var out []momentView
 	for _, m := range momentCatalog {
-		v := momentView{momentInfo: m, Default: a.momentDefault(m.Name), Shows: -1}
+		v := momentView{momentInfo: m, Default: a.shows.theme.defaults(m.Name), Shows: -1}
 		v.Custom, _ = a.packs.moment(pack, m.Name)
-		_, v.From, _ = a.themeMoment(m.Name)
-		v.Current = a.momentCandidates(m.Name)
-		for i, c := range a.momentCandidates(m.Name) {
-			if a.lib.available(c) {
+		_, v.From, _ = a.shows.theme.fromPack(m.Name)
+		v.Current = a.shows.theme.candidates(m.Name)
+		for i, c := range a.shows.theme.candidates(m.Name) {
+			if a.shows.lib.available(c) {
 				v.Shows = i
 				break
 			}
@@ -124,7 +124,7 @@ func (a *App) momentViews(pack string) []momentView {
 }
 
 func (a *App) momentCatalogView() momentCatalogView {
-	c := momentCatalogView{Display: a.frontKind(), Scenarios: a.lib.scenarioNames(), Sounds: a.lib.soundNames()}
+	c := momentCatalogView{Display: a.shows.lib.frontKind(), Scenarios: a.shows.lib.scenarioNames(), Sounds: a.shows.lib.soundNames()}
 	for e := range colourEffects {
 		c.ColourEffects = append(c.ColourEffects, e)
 	}
@@ -135,7 +135,7 @@ func (a *App) momentCatalogView() momentCatalogView {
 		}
 	}
 	for n := range expressions {
-		if a.lib.refAvailable(n) {
+		if a.shows.lib.refAvailable(n) {
 			c.Expressions = append(c.Expressions, n)
 		}
 	}
@@ -241,13 +241,13 @@ func (a *App) apiMoment(w http.ResponseWriter, r *http.Request) {
 	// As the moment itself shows (showMoment): its top show, with what the layers below give for
 	// the surfaces it leaves out. A draft stands where it would be saved: in the pack the editor
 	// edits (?pack=, else the edit target), instead of what that pack has now.
-	layers := a.momentLayers(name)
+	layers := a.shows.theme.layers(name)
 	var draft []show
 	if err := json.NewDecoder(io.LimitReader(r.Body, listBody)).Decode(&draft); err == nil && draft != nil {
 		if r.URL.Query().Get("top") != "" { // the draft by itself: a sound tried on the Sounds page
 			layers = [][]show{draft}
 		} else {
-			layers = a.momentLayersWith(name, cmp.Or(r.URL.Query().Get("pack"), a.editTarget()), draft)
+			layers = a.shows.theme.layersWith(name, cmp.Or(r.URL.Query().Get("pack"), a.editTarget()), draft)
 		}
 	}
 	p := placement{slot: slotMomentPreview, front: display.PrioExpression, ring: display.PrioScenario,

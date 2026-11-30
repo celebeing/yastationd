@@ -28,12 +28,12 @@ func TestLayersPerSurface(t *testing.T) {
 	a.conf.Store(&c)
 	a.refreshPackAnims()
 
-	layers := a.momentLayers("call_incoming")
-	s, ok := a.lib.firstAvailable(layers[0])
+	layers := a.shows.theme.layers("call_incoming")
+	s, ok := a.shows.lib.firstAvailable(layers[0])
 	if !ok || s.Ref != "ringing" {
 		t.Fatalf("top: %+v %v", s, ok)
 	}
-	ring, sound := a.layered(layers, 0, s)
+	ring, sound := a.shows.theme.layered(layers, 0, s)
 	if ring != "call_ringing" || len(sound) != 1 || sound[0].Sound != "calls_ringing_incoming|notification_sound" || !sound[0].Hold {
 		t.Fatalf("the ring %q and the sound %+v from below", ring, sound)
 	}
@@ -46,9 +46,9 @@ func TestLayersPerSurface(t *testing.T) {
 		t.Fatal("the layered ring tone or ring outlived the moment")
 	}
 
-	layers = a.momentLayers("call_connected")
-	s, _ = a.lib.firstAvailable(layers[0])
-	if ring, sound := a.layered(layers, 0, s); ring != "" || sound != nil {
+	layers = a.shows.theme.layers("call_connected")
+	s, _ = a.shows.lib.firstAvailable(layers[0])
+	if ring, sound := a.shows.theme.layered(layers, 0, s); ring != "" || sound != nil {
 		t.Fatalf("emptied on purpose, yet got the ring %q and the sound %+v", ring, sound)
 	}
 }

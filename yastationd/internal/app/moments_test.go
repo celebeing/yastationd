@@ -13,18 +13,18 @@ import (
 
 func TestMomentCandidates(t *testing.T) {
 	a := newExpressApp(t)
-	if c := a.momentCandidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"wink"})) {
+	if c := a.shows.theme.candidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"wink"})) {
 		t.Errorf("seg7 dialog_end = %v", c)
 	}
-	if c := a.momentCandidates("listening"); !reflect.DeepEqual(c, refs([]string{"listening"})) {
+	if c := a.shows.theme.candidates("listening"); !reflect.DeepEqual(c, refs([]string{"listening"})) {
 		t.Errorf("unmapped moment = %v, want the expression of the same name", c)
 	}
 	a.front = display.PixelFront{W: 21, H: 12}
-	if c := a.momentCandidates("dialog_end"); c[0].Ref != "blink" {
+	if c := a.shows.theme.candidates("dialog_end"); c[0].Ref != "blink" {
 		t.Errorf("pixels dialog_end = %v", c)
 	}
 	a.prof = board.Profile{Moments: map[string][]string{"dialog_end": {"happy"}, "startup": nil}}
-	if c := a.momentCandidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"happy"})) {
+	if c := a.shows.theme.candidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"happy"})) {
 		t.Errorf("profile override = %v", c)
 	}
 	if a.moment("x", "startup", 0) {
@@ -44,7 +44,7 @@ func TestMomentShows(t *testing.T) {
 	if !a.moment("voice", "dialog_end", 0) || !a.stage.ring.Has("voice") {
 		t.Fatal("fallback candidate not shown")
 	}
-	if !a.lib.refAvailable("scenario:startup") || a.lib.refAvailable("scenario:nope") {
+	if !a.shows.lib.refAvailable("scenario:startup") || a.shows.lib.refAvailable("scenario:nope") {
 		t.Error("scenario availability")
 	}
 }
@@ -78,13 +78,13 @@ func TestOwnerMoments(t *testing.T) {
 	if err := a.setMoment("dialog_end", seq); err != nil {
 		t.Fatal(err)
 	}
-	if c := a.momentCandidates("dialog_end"); !reflect.DeepEqual(c, seq) {
+	if c := a.shows.theme.candidates("dialog_end"); !reflect.DeepEqual(c, seq) {
 		t.Fatalf("owner's candidates = %+v", c)
 	}
 	// it is on flash and loads back
 	a.packs.installed.Store(nil)
-	if a.packs.load(); !reflect.DeepEqual(a.momentCandidates("dialog_end"), seq) {
-		t.Fatalf("reload: %+v", a.momentCandidates("dialog_end"))
+	if a.packs.load(); !reflect.DeepEqual(a.shows.theme.candidates("dialog_end"), seq) {
+		t.Fatalf("reload: %+v", a.shows.theme.candidates("dialog_end"))
 	}
 	// the sequence plays: happy (ring + front), then the held wink, which stays
 	if !a.moment("voice", "dialog_end", 0) || !a.stage.ring.Has("voice") {
@@ -103,7 +103,7 @@ func TestOwnerMoments(t *testing.T) {
 	}
 	// back to the defaults
 	a.setMoment("dialog_end", nil)
-	if c := a.momentCandidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"wink"})) {
+	if c := a.shows.theme.candidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"wink"})) {
 		t.Fatalf("reset = %+v", c)
 	}
 }
@@ -192,17 +192,17 @@ func TestSequenceTTLCutsShort(t *testing.T) {
 
 func TestStepLength(t *testing.T) {
 	a := newMomentApp(t)
-	if d := a.lib.stepLength(scenarioStep{Anim: "wink", Ms: 700}); d != 700*time.Millisecond {
+	if d := a.shows.lib.stepLength(scenarioStep{Anim: "wink", Ms: 700}); d != 700*time.Millisecond {
 		t.Errorf("ms: %v", d)
 	}
 	c, _ := a.front.Anim("wink")
-	if d := a.lib.stepLength(scenarioStep{Anim: "wink"}); d != c.Duration() || d == 0 {
+	if d := a.shows.lib.stepLength(scenarioStep{Anim: "wink"}); d != c.Duration() || d == 0 {
 		t.Errorf("auto: %v, the clip is %v", d, c.Duration())
 	}
-	if d := a.lib.stepLength(scenarioStep{Text: "x"}); d != stepDefault {
+	if d := a.shows.lib.stepLength(scenarioStep{Text: "x"}); d != stepDefault {
 		t.Errorf("default: %v", d)
 	}
-	if d := a.lib.stepLength(scenarioStep{Anim: "wink", Ms: 1 << 30}); d != maxSequenceMs*time.Millisecond {
+	if d := a.shows.lib.stepLength(scenarioStep{Anim: "wink", Ms: 1 << 30}); d != maxSequenceMs*time.Millisecond {
 		t.Errorf("cap: %v", d)
 	}
 }
@@ -225,12 +225,12 @@ func TestOwnerMomentFallbacks(t *testing.T) {
 	if a.moment("voice", "dialog_end", 0) {
 		t.Fatal("an empty list showed something")
 	}
-	if c := a.momentCandidates("dialog_end"); c == nil || len(c) != 0 {
+	if c := a.shows.theme.candidates("dialog_end"); c == nil || len(c) != 0 {
 		t.Fatalf("empty list became %v", c)
 	}
 	// the owner's choice beats the board profile
 	a.prof.Moments = map[string][]string{"dialog_end": {"wink"}}
-	if len(a.momentCandidates("dialog_end")) != 0 {
+	if len(a.shows.theme.candidates("dialog_end")) != 0 {
 		t.Fatal("the profile beat the owner")
 	}
 }
@@ -241,7 +241,7 @@ func TestOldMomentsFile(t *testing.T) {
 	a := newMomentApp(t)
 	os.WriteFile(a.momentPath(), []byte(`{"dialog_end": ["happy"]}`), 0o644)
 	a.foldOldMoments()
-	if c := a.momentCandidates("dialog_end"); len(c) != 1 || c[0].Ref != "happy" {
+	if c := a.shows.theme.candidates("dialog_end"); len(c) != 1 || c[0].Ref != "happy" {
 		t.Fatalf("folded: %v", c)
 	}
 	if _, err := os.Stat(a.momentPath()); err == nil {
@@ -250,7 +250,7 @@ func TestOldMomentsFile(t *testing.T) {
 	b := newMomentApp(t)
 	os.WriteFile(b.momentPath(), []byte(`{"dialog_end": [{"steps": []}]}`), 0o644)
 	b.foldOldMoments()
-	if c := b.momentCandidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"wink"})) {
+	if c := b.shows.theme.candidates("dialog_end"); !reflect.DeepEqual(c, refs([]string{"wink"})) {
 		t.Fatalf("defaults lost: %v", c)
 	}
 }

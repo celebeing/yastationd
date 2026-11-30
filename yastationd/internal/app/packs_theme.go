@@ -32,12 +32,12 @@ func withCustom(l []string) []string {
 // customOff in a theme list turns custom off (unlisted, it is worn on top).
 const customOff = "-" + customPack
 
-// themeMoment is a moment's candidates from the first pack in the stack that has the moment, and
+// fromPack is a moment's candidates from the first pack in the stack that has the moment, and
 // that pack's id.
-func (a *App) themeMoment(name string) ([]show, string, bool) {
-	packs := a.packs.all()
-	kind := a.packDisplay()
-	for _, id := range a.themeStack() {
+func (th *theme) fromPack(name string) ([]show, string, bool) {
+	packs := th.packs.all()
+	kind := th.kind()
+	for _, id := range th.stack() {
 		p := packs[id]
 		if p == nil {
 			continue

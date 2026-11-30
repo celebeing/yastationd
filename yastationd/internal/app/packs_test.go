@@ -61,11 +61,11 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(a.packs.dir("hl"), "README.md")); err == nil {
 		t.Error("the readme was installed")
 	}
-	if a.lib.soundPath("hl_tick") != "" {
+	if a.shows.lib.soundPath("hl_tick") != "" {
 		t.Error("a pack out of the stack plays its sound")
 	}
 	// installed, not in the stack: the default theme rules
-	if c := a.momentCandidates("volume_change"); len(c) != 1 || c[0].Ref != "sound:volume_sound" {
+	if c := a.shows.theme.candidates("volume_change"); len(c) != 1 || c[0].Ref != "sound:volume_sound" {
 		t.Errorf("before apply: %+v", c)
 	}
 	if err := a.applyPack("hl", false); err != nil {
@@ -74,10 +74,10 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if !slices.Equal(a.cfg().Themes, []string{"hl", customPack}) {
 		t.Errorf("stack %v", a.cfg().Themes)
 	}
-	if c := a.momentCandidates("volume_change"); len(c) != 1 || c[0].Ref != "sound:hl_tick" {
+	if c := a.shows.theme.candidates("volume_change"); len(c) != 1 || c[0].Ref != "sound:hl_tick" {
 		t.Errorf("after apply: %+v", c)
 	}
-	if a.lib.soundPath("hl_tick") == "" {
+	if a.shows.lib.soundPath("hl_tick") == "" {
 		t.Error("the applied pack's sound is not found")
 	}
 	if !a.hook("volume_change") {
@@ -87,17 +87,17 @@ func TestPackInstallApplyRemove(t *testing.T) {
 	if err := a.setMoment("volume_change", []show{{Ref: "sound:mine"}}); err != nil {
 		t.Fatal(err)
 	}
-	if c := a.momentCandidates("volume_change"); c[0].Ref != "sound:hl_tick" {
+	if c := a.shows.theme.candidates("volume_change"); c[0].Ref != "sound:hl_tick" {
 		t.Errorf("the theme should override the owner's moment: %+v", c)
 	}
 	a.applyPack(customPack, false)
-	if c := a.momentCandidates("volume_change"); c[0].Ref != "sound:mine" {
+	if c := a.shows.theme.candidates("volume_change"); c[0].Ref != "sound:mine" {
 		t.Errorf("custom on top: %+v", c)
 	}
 	if err := a.removePack("hl"); err != nil {
 		t.Fatal(err)
 	}
-	if slices.Contains(a.cfg().Themes, "hl") || a.packs.all()["hl"] != nil || a.lib.soundPath("hl_tick") != "" {
+	if slices.Contains(a.cfg().Themes, "hl") || a.packs.all()["hl"] != nil || a.shows.lib.soundPath("hl_tick") != "" {
 		t.Error("the pack is still there")
 	}
 }
@@ -204,14 +204,14 @@ func TestPackByHandAndPreview(t *testing.T) {
 	if a.packs.all()["neco"] == nil {
 		t.Fatalf("not seen after GET /api/packs: %v", now)
 	}
-	if _, ok := a.lib.anim("@neco/happy"); !ok {
+	if _, ok := a.shows.lib.anim("@neco/happy"); !ok {
 		t.Error("the pack's animation does not play by @neco/happy")
 	}
-	if _, ok := a.lib.anim("happy"); ok {
+	if _, ok := a.shows.lib.anim("happy"); ok {
 		t.Error("an animation of a pack out of the theme plays by its bare name")
 	}
 	for _, bad := range []string{"@neco/nope", "@nope/happy", "@neco", "@../neco/happy"} {
-		if _, ok := a.lib.anim(bad); ok {
+		if _, ok := a.shows.lib.anim(bad); ok {
 			t.Errorf("%s resolved", bad)
 		}
 	}
@@ -231,7 +231,7 @@ func TestApplyHere(t *testing.T) {
 		t.Fatalf("theme %v, here %v", a.cfg().Themes, a.cfg().ThemesHere)
 	}
 
-	if _, ok := a.lib.anim("happy"); !ok {
+	if _, ok := a.shows.lib.anim("happy"); !ok {
 		t.Error("the pack applied here does not play by its bare name")
 	}
 	if err := a.setThemes(nil, true); err != nil {
@@ -240,7 +240,7 @@ func TestApplyHere(t *testing.T) {
 	if len(a.cfg().ThemesHere) != 0 || !slices.Equal(a.themeStack(), []string{customPack}) {
 		t.Errorf("not back to the shared theme: %v", a.themeStack())
 	}
-	if _, ok := a.lib.anim("happy"); ok {
+	if _, ok := a.shows.lib.anim("happy"); ok {
 		t.Error("the pack still plays after its stack ended")
 	}
 }
@@ -333,7 +333,7 @@ func TestOwnPacks(t *testing.T) {
 		t.Fatalf("stack after apply: %v", a.themeStack())
 	}
 	a.setThemes([]string{customPack, "hl"}, false)
-	if c := a.momentCandidates("volume_change"); c[0].Ref != "sound:mine" {
+	if c := a.shows.theme.candidates("volume_change"); c[0].Ref != "sound:mine" {
 		t.Errorf("custom on top: %v", c)
 	}
 	// custom off: the stack without it says so, and the pack's moment shows
@@ -341,7 +341,7 @@ func TestOwnPacks(t *testing.T) {
 	if slices.Contains(a.themeStack(), customPack) {
 		t.Fatalf("custom still worn: %v (%v)", a.themeStack(), a.cfg().Themes)
 	}
-	if c := a.momentCandidates("volume_change"); c[0].Ref != "sound:hl_tick" {
+	if c := a.shows.theme.candidates("volume_change"); c[0].Ref != "sound:hl_tick" {
 		t.Errorf("custom off: %v", c)
 	}
 	// a copy: editable, in hl's place, with hl's files; hl stays installed and read-only
@@ -358,7 +358,7 @@ func TestOwnPacks(t *testing.T) {
 	if err := a.packs.setMoment(id, "volume_change", []show{{Ref: "sound:hl_tick"}, {Ref: "wink"}}); err != nil {
 		t.Fatal(err)
 	}
-	if c := a.momentCandidates("volume_change"); len(c) != 2 {
+	if c := a.shows.theme.candidates("volume_change"); len(c) != 2 {
 		t.Errorf("the copy's edit: %v", c)
 	}
 	// installing over one of the owner's packs is refused

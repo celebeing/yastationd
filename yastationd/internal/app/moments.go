@@ -12,6 +12,13 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
 
+// showEngine is the speaker's shows: the library (what there is to show and play here) and the
+// theme (what a moment shows, by layer).
+type showEngine struct {
+	lib   library
+	theme theme
+}
+
 // Moments: what happens in the CFW's life that the speaker reacts to (docs/display-expressions.md,
 // "Moments"). Code that reacts to an event calls moment(), never express() with a picture: which
 // picture fits is a per-platform choice. A moment resolves through the theme stack's packs, top
@@ -105,22 +112,22 @@ func (a *App) setMoment(name string, shows []show) error {
 }
 
 // frontKind is the front display's kind for the moment defaults ("" without one).
-func (a *App) frontKind() string {
-	if a.front == nil {
+func (lb *library) frontKind() string {
+	if lb.front() == nil {
 		return ""
 	}
-	if k := a.front.Kind(); !strings.HasPrefix(k, "pixels") {
+	if k := lb.front().Kind(); !strings.HasPrefix(k, "pixels") {
 		return k
 	}
 	return "pixels"
 }
 
-// momentDefault lists what a moment shows without the owner's choice, in order.
-func (a *App) momentDefault(name string) []show {
-	if c, ok := a.prof.Moments[name]; ok {
+// defaults lists what a moment shows without the owner's choice, in order.
+func (th *theme) defaults(name string) []show {
+	if c, ok := th.board()[name]; ok {
 		return refs(c)
 	}
-	if c, ok := kindTheme[a.frontKind()][name]; ok {
+	if c, ok := kindTheme[th.lib.frontKind()][name]; ok {
 		return c
 	}
 	if c, ok := defaultTheme[name]; ok {
@@ -129,12 +136,12 @@ func (a *App) momentDefault(name string) []show {
 	return refs([]string{name})
 }
 
-// momentCandidates lists what a moment may show on this speaker, in order.
-func (a *App) momentCandidates(name string) []show {
-	if c, _, ok := a.themeMoment(name); ok {
+// candidates lists what a moment may show on this speaker, in order.
+func (th *theme) candidates(name string) []show {
+	if c, _, ok := th.fromPack(name); ok {
 		return c
 	}
-	return a.momentDefault(name)
+	return th.defaults(name)
 }
 
 // A reference is what a moment's candidate names besides steps of its own: "scenario:<name>"
@@ -254,14 +261,14 @@ func (a *App) momentAt(slot, name string, ttl time.Duration, prio int) bool {
 	return shown
 }
 
-// showSteps is what a show runs as steps; false for a bare expression, which express() shows.
-func (a *App) showSteps(s show) ([]scenarioStep, bool) {
+// steps is what a show runs as steps; false for a bare expression, which express() shows.
+func (th *theme) steps(s show) ([]scenarioStep, bool) {
 	if s.Steps != nil {
 		return s.Steps, true
 	}
 	r := parseRef(s.Ref)
 	if r.kind == refScenario {
-		sc, _ := a.lib.scenario(r.name)
+		sc, _ := th.lib.scenario(r.name)
 		return sc.Steps, true
 	}
 	if st, ok := r.step(); ok {

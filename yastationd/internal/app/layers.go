@@ -12,6 +12,18 @@ import (
 // A layer that wants a surface empty says so: "sound": "none", "ring": "none", "anim": "none"
 // in a step, or the references "sound:none", "ring:none", "anim:none".
 
+// theme is what a moment shows on this speaker: its definitions by layer (the packs of the stack,
+// then the board's and the built-in defaults), and what the layers under the top show add for the
+// surfaces it leaves out. It only works out what to show (data: shows and steps); showing it is
+// the App's (showLayers).
+type theme struct {
+	lib   *library
+	packs *packStore
+	stack func() []string            // the packs worn, top first (App.themeStack)
+	kind  func() string              // this speaker's display kind as packs name it
+	board func() map[string][]string // the board profile's own moments
+}
+
 // surfaceNone is the name that empties a surface on purpose.
 const surfaceNone = "none"
 
@@ -26,9 +38,9 @@ func stepSurfaces(st scenarioStep) surfaces {
 	}
 }
 
-// showSurfaces: what a show names.
-func (a *App) showSurfaces(s show) surfaces {
-	if steps, ok := a.showSteps(s); ok {
+// surfacesOf: what a show names.
+func (th *theme) surfacesOf(s show) surfaces {
+	if steps, ok := th.steps(s); ok {
 		var u surfaces
 		for _, st := range steps {
 			v := stepSurfaces(st)
@@ -40,19 +52,19 @@ func (a *App) showSurfaces(s show) surfaces {
 	return surfaces{front: true, ring: refExpression(s.Ref).ring != ""}
 }
 
-// momentLayers: the moment's definitions, top first: each pack of the stack that defines it,
+// layers: the moment's definitions, top first: each pack of the stack that defines it,
 // then the built-in theme.
-func (a *App) momentLayers(name string) [][]show { return a.momentLayersWith(name, "", nil) }
+func (th *theme) layers(name string) [][]show { return th.layersWith(name, "", nil) }
 
-// momentLayersWith is momentLayers as it would be with draft saved as pack's definition of the
+// layersWith is layers as it would be with draft saved as pack's definition of the
 // moment (the moments editor's preview): in pack's place in the stack, instead of what pack has
 // now; on top when pack is not worn. pack "" = as it is.
-func (a *App) momentLayersWith(name, pack string, draft []show) [][]show {
+func (th *theme) layersWith(name, pack string, draft []show) [][]show {
 	var out [][]show
-	packs := a.packs.all()
-	kind := a.packDisplay()
+	packs := th.packs.all()
+	kind := th.kind()
 	placed := pack == ""
-	for _, id := range a.themeStack() {
+	for _, id := range th.stack() {
 		if id == pack {
 			out, placed = append(out, draft), true
 			continue
@@ -71,7 +83,7 @@ func (a *App) momentLayersWith(name, pack string, draft []show) [][]show {
 	if !placed {
 		out = append([][]show{draft}, out...)
 	}
-	return append(out, a.momentDefault(name))
+	return append(out, th.defaults(name))
 }
 
 // firstAvailable is a layer's first show this speaker can play.
@@ -87,24 +99,24 @@ func (lb *library) firstAvailable(layer []show) (show, bool) {
 // layered is what a moment adds under the top show for the surfaces the top one leaves out: a
 // ring effect kept under the whole show, and steps that play only sound (both "" / nil when the
 // top names them, or nothing below has them). top is the index of the top show's layer.
-func (a *App) layered(layers [][]show, top int, s0 show) (ring string, sound []scenarioStep) {
-	need := a.showSurfaces(s0)
+func (th *theme) layered(layers [][]show, top int, s0 show) (ring string, sound []scenarioStep) {
+	need := th.surfacesOf(s0)
 	for _, layer := range layers[top+1:] {
 		if need.ring && need.sound {
 			break
 		}
-		s, ok := a.lib.firstAvailable(layer)
+		s, ok := th.lib.firstAvailable(layer)
 		if !ok {
 			continue
 		}
-		have := a.showSurfaces(s)
+		have := th.surfacesOf(s)
 		if !need.ring && have.ring {
 			need.ring = true
-			ring = a.showRing(s)
+			ring = th.ringOf(s)
 		}
 		if !need.sound && have.sound {
 			need.sound = true
-			sound = a.soundOnly(s)
+			sound = th.soundOnly(s)
 		}
 	}
 	if ring == surfaceNone {
@@ -113,9 +125,9 @@ func (a *App) layered(layers [][]show, top int, s0 show) (ring string, sound []s
 	return ring, sound
 }
 
-// showRing: the ring effect a show starts with (its first step's, or a bare expression's).
-func (a *App) showRing(s show) string {
-	steps, ok := a.showSteps(s)
+// ringOf: the ring effect a show starts with (its first step's, or a bare expression's).
+func (th *theme) ringOf(s show) string {
+	steps, ok := th.steps(s)
 	if !ok {
 		return refExpression(s.Ref).ring
 	}
@@ -129,11 +141,11 @@ func (a *App) showRing(s show) string {
 
 // soundOnly is a show's steps with only their sounds, each lasting as long as before (a step
 // that showed something but played nothing becomes a pause).
-func (a *App) soundOnly(s show) []scenarioStep {
-	steps, _ := a.showSteps(s)
+func (th *theme) soundOnly(s show) []scenarioStep {
+	steps, _ := th.steps(s)
 	out := make([]scenarioStep, 0, len(steps))
 	silent := true
-	for _, st := range a.timed(steps) {
+	for _, st := range th.timed(steps) {
 		n := scenarioStep{Sound: st.Sound, Phrase: st.Phrase, Ms: st.Ms, Hold: st.Hold}
 		if n.Sound == surfaceNone {
 			n.Sound = ""
@@ -153,8 +165,8 @@ func (a *App) soundOnly(s show) []scenarioStep {
 }
 
 // withoutSound is steps with their sounds taken out, each lasting as long as before.
-func (a *App) withoutSound(steps []scenarioStep) []scenarioStep {
-	out := a.timed(steps)
+func (th *theme) withoutSound(steps []scenarioStep) []scenarioStep {
+	out := th.timed(steps)
 	for i := range out {
 		out[i].Sound, out[i].Phrase = "", ""
 	}
@@ -163,11 +175,11 @@ func (a *App) withoutSound(steps []scenarioStep) []scenarioStep {
 
 // timed is a copy of steps with each step's length written into it (but a held last step, which
 // has none), so a step lasts the same after a part that set its length is taken out of it.
-func (a *App) timed(steps []scenarioStep) []scenarioStep {
+func (th *theme) timed(steps []scenarioStep) []scenarioStep {
 	out := make([]scenarioStep, len(steps))
 	for i, st := range steps {
 		if st.Ms == 0 && !(st.Hold && i == len(steps)-1) {
-			st.Ms = int(a.lib.stepLength(st) / time.Millisecond)
+			st.Ms = int(th.lib.stepLength(st) / time.Millisecond)
 		}
 		out[i] = st
 	}
@@ -190,7 +202,7 @@ func bareSteps(ref string, ttl time.Duration) []scenarioStep {
 // layers below give for the surfaces it leaves out. Reports whether it showed anything and when its
 // last sound ends.
 func (a *App) showMoment(p placement, name string, silent bool) (bool, time.Duration) {
-	return a.showLayers(p, a.momentLayers(name), silent)
+	return a.showLayers(p, a.shows.theme.layers(name), silent)
 }
 
 // showLayers is showMoment of the given layers, top first (a moment's own, or with a draft of the
@@ -199,17 +211,17 @@ func (a *App) showLayers(p placement, layers [][]show, silent bool) (bool, time.
 	// The top layer is the first that defines the moment: when nothing of it plays here (or it is
 	// an empty list, the moment turned off), nothing shows — the surfaces below come only under
 	// a show of it.
-	if s, ok := a.lib.firstAvailable(layers[0]); ok {
-		ring, sound := a.layered(layers, 0, s)
-		steps, isSteps := a.showSteps(s)
+	if s, ok := a.shows.lib.firstAvailable(layers[0]); ok {
+		ring, sound := a.shows.theme.layered(layers, 0, s)
+		steps, isSteps := a.shows.theme.steps(s)
 		if silent { // the picture and the ring only (alerts in the quiet mode)
 			sound = nil
 			if isSteps {
-				steps = a.withoutSound(steps)
+				steps = a.shows.theme.withoutSound(steps)
 			}
 		}
 		if !isSteps {
-			ref := oneOf(s.Ref, a.lib.refAvailable)
+			ref := oneOf(s.Ref, a.shows.lib.refAvailable)
 			if ring == "" && sound == nil {
 				return a.expressAt(p.slot, ref, p.ttl, p.front), 0
 			}
@@ -219,7 +231,7 @@ func (a *App) showLayers(p placement, layers [][]show, silent bool) (bool, time.
 		if sound != nil {
 			a.runSteps(p.sound(), sound, "")
 		}
-		return true, max(a.lib.soundEnd(steps), a.lib.soundEnd(sound))
+		return true, max(a.shows.lib.soundEnd(steps), a.shows.lib.soundEnd(sound))
 	}
 	return false, 0
 }

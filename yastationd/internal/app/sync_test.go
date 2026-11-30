@@ -314,7 +314,7 @@ func TestMomentsNotShared(t *testing.T) {
 	}
 	s2.shared.onMessage(oldKind, "listening", []byte(`{"v": ["wink"], "at": 1, "by": "old"}`))
 	b.flush()
-	if c := s2.momentCandidates("listening"); len(c) != 1 || c[0].Ref != "listening" {
+	if c := s2.shows.theme.candidates("listening"); len(c) != 1 || c[0].Ref != "listening" {
 		t.Fatalf("a retained shared moment was taken: %v", c)
 	}
 }

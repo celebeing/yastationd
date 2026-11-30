@@ -95,8 +95,8 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 	shown := false
 	var clip display.Anim
 	haveClip := false
-	if a.lib.hasFront() {
-		clip, haveClip = a.lib.anim(name)
+	if a.shows.lib.hasFront() {
+		clip, haveClip = a.shows.lib.anim(name)
 	}
 	// Replace in place (Push over the same slot), never remove-then-push: a render between the two
 	// would show the layer below for a frame. A state without a front part (speaking -> error)

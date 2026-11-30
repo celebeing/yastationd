@@ -34,16 +34,16 @@ func themeTestApp(t *testing.T, sounds ...string) *App {
 
 func TestSoundFallbacks(t *testing.T) {
 	a := themeTestApp(t, "calls_ended")
-	if p := a.lib.soundPath("calls_busy|calls_ended"); filepath.Base(p) != "calls_ended.wav" {
+	if p := a.shows.lib.soundPath("calls_busy|calls_ended"); filepath.Base(p) != "calls_ended.wav" {
 		t.Errorf("fallback: %q", p)
 	}
-	if a.lib.soundPath("calls_busy") != "" || a.lib.soundPath("../etc/passwd") != "" {
+	if a.shows.lib.soundPath("calls_busy") != "" || a.shows.lib.soundPath("../etc/passwd") != "" {
 		t.Error("a missing or bad name resolved")
 	}
-	if d := a.lib.soundLen("calls_ended"); d < 90*time.Millisecond || d > 110*time.Millisecond {
+	if d := a.shows.lib.soundLen("calls_ended"); d < 90*time.Millisecond || d > 110*time.Millisecond {
 		t.Errorf("length %v", d)
 	}
-	if got := a.lib.soundNames(); len(got) != 1 || got[0] != "calls_ended" {
+	if got := a.shows.lib.soundNames(); len(got) != 1 || got[0] != "calls_ended" {
 		t.Errorf("names %v", got)
 	}
 }
@@ -112,21 +112,21 @@ func TestRandomChoice(t *testing.T) {
 	a := themeTestApp(t, "nya", "hmm")
 	seen := map[string]int{}
 	for range 200 {
-		seen[a.lib.roll(scenarioStep{Sound: "nya, hmm,missing"}).Sound]++
+		seen[a.shows.lib.roll(scenarioStep{Sound: "nya, hmm,missing"}).Sound]++
 	}
 	if seen["nya"] == 0 || seen["hmm"] == 0 || len(seen) != 2 {
 		t.Errorf("picks: %v", seen)
 	}
-	if got := a.lib.roll(scenarioStep{Sound: "missing,gone"}).Sound; got != "" {
+	if got := a.shows.lib.roll(scenarioStep{Sound: "missing,gone"}).Sound; got != "" {
 		t.Errorf("nothing to pick from: %q", got)
 	}
-	if st := a.lib.roll(scenarioStep{Sound: "nya|hmm"}); st.Sound != "nya|hmm" {
+	if st := a.shows.lib.roll(scenarioStep{Sound: "nya|hmm"}); st.Sound != "nya|hmm" {
 		t.Errorf("a fallback list is no choice: %q", st.Sound)
 	}
-	if !a.lib.available(show{Ref: "sound:missing,hmm"}) || a.lib.available(show{Ref: "sound:missing,gone"}) {
+	if !a.shows.lib.available(show{Ref: "sound:missing,hmm"}) || a.shows.lib.available(show{Ref: "sound:missing,gone"}) {
 		t.Error("a choice is available when one of its names is")
 	}
-	if d := a.lib.soundLen("nya,missing"); d < 90*time.Millisecond {
+	if d := a.shows.lib.soundLen("nya,missing"); d < 90*time.Millisecond {
 		t.Errorf("a choice's length: %v", d)
 	}
 }

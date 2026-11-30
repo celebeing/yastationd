@@ -99,7 +99,7 @@ func TestContractMoments(t *testing.T) {
 			kind string
 			a    *App
 		}{{"seg7", seg}, {"pixels", px}} {
-			layers, err := json.Marshal(k.a.momentLayers(m.Name))
+			layers, err := json.Marshal(k.a.shows.theme.layers(m.Name))
 			if err != nil {
 				t.Fatal(err)
 			}
