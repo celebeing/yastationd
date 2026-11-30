@@ -140,9 +140,13 @@ func (a *App) holdWake(ev wake.Event) *heldWake {
 // leaves the pending reply alone.
 func (a *App) interruptWithWake(held *heldWake) {
 	held.ignored = func() {
-		if a.sat.awaitingReply() {
-			a.sat.voiceStage("thinking") // the reply is still coming: the gate's indication took its place
-		}
+		// the voice_guest moment has the slot for errorTTL; then, with the reply still coming, the
+		// stage the gate's indication took the place of
+		time.AfterFunc(errorTTL, func() {
+			if a.sat.awaitingReply() {
+				a.sat.voiceStage("thinking")
+			}
+		})
 	}
 	a.voiceGate(held, func() {
 		if !a.sat.awaitingReply() { // answered or given up while the voice was checked

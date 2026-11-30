@@ -25,7 +25,8 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
 - `egress.sh lock` said "EGRESS LOCKED" even when a firewall rule failed to apply; it now says the
   lock did not apply, or that it is on with a LAN rule missing, and exits 1.
 - A setting changed in the minute a restart setting was on trial replaced the backup: a failed
-  trial then "rolled back" to the config that had failed. The backup now stays until the trial ends.
+  trial then "rolled back" to the config that had failed. The backup now stays until the trial ends,
+  whatever is saved meanwhile.
 - When the voice front-end or the music player crashes, the log now has the last lines it wrote
   (they were thrown away); a race at start that could drop the first microphone frames is gone.
 - Voice ID: with "Ignore guests" on, a guest's wake word during a pending reply still cut the

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -12,47 +11,6 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
-
-// goldenNear is golden for lines of hex colours that may be a few steps off (a ring effect's clock
-// starts when it is made).
-func goldenNear(t *testing.T, name, got string, tol int64) {
-	t.Helper()
-	if *updateGolden {
-		golden(t, name, []byte(got))
-		return
-	}
-	want := string(readGolden(t, name))
-	g, w := strings.Split(got, "\n"), strings.Split(want, "\n")
-	for i := 0; i < len(g) || i < len(w); i++ {
-		var a, b string
-		if i < len(g) {
-			a = g[i]
-		}
-		if i < len(w) {
-			b = w[i]
-		}
-		if a == b {
-			continue
-		}
-		fa, fb := strings.Fields(a), strings.Fields(b)
-		ok := len(fa) == len(fb)
-		for k := 0; ok && k < len(fa); k++ {
-			if fa[k] == fb[k] {
-				continue
-			}
-			ok = len(fa[k]) == 6 && len(fb[k]) == 6
-			for c := 0; ok && c < 6; c += 2 {
-				x, e1 := strconv.ParseInt(fa[k][c:c+2], 16, 32)
-				y, e2 := strconv.ParseInt(fb[k][c:c+2], 16, 32)
-				ok = e1 == nil && e2 == nil && x-y <= tol && y-x <= tol
-			}
-		}
-		if !ok {
-			t.Fatalf("%s differs from the golden file at line %d:\n  got:  %s\n  want: %s\n"+
-				"If the change is meant: go test ./internal/app -run Contract -update", name, i+1, a, b)
-		}
-	}
-}
 
 // The ring effects by name: where each name is known (HA's effect list, a step's "ring", the
 // status moments, the light's base layer), its priority as an overlay, and what it draws.
@@ -83,6 +41,9 @@ func TestContractRingEffects(t *testing.T) {
 	}
 	sort.Strings(sorted)
 
+	start := time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC) // every effect made below starts here
+	display.TimeNow = func() time.Time { return start }
+	defer func() { display.TimeNow = time.Now }()
 	var b strings.Builder
 	fmt.Fprintf(&b, "HA effect list: %s\n", strings.Join(ringEffects, " "))
 	fmt.Fprintf(&b, "status effects: %s\n", strings.Join(statusEffects, " "))
@@ -99,19 +60,16 @@ func TestContractRingEffects(t *testing.T) {
 	for _, n := range sorted {
 		fmt.Fprintf(&b, "%q: ha=%v overlay_prio=%d warning=%v strip_follows=%v holds=%v\n",
 			n, validRingEffect(n), overlayPrio(n), warningLights[n], stripFollows(n), ringHolds(n))
-		start := time.Now()
 		if r := effect(n); r != nil {
 			fmt.Fprintf(&b, "  effect %s\n  effect %s\n", hex(r, start, 110), hex(r, start, 425)) // off every effect's edges (a blink's flip, a strobe's phase)
 		} else {
 			b.WriteString("  effect: none\n")
 		}
-		start = time.Now()
 		if r := stepEffect(n, []int{10, 200, 30}, 0); r != nil {
 			fmt.Fprintf(&b, "  step (10,200,30) %s\n", hex(r, start, 110))
 		} else {
 			b.WriteString("  step: none\n")
 		}
-		start = time.Now()
 		if r := baseEffect(n, hw.RGB{R: 100, G: 50, B: 25}, 128); r != nil {
 			fmt.Fprintf(&b, "  base (100,50,25)@128 %s\n", hex(r, start, 110))
 		} else {
@@ -127,7 +85,7 @@ func TestContractRingEffects(t *testing.T) {
 	for _, n := range ex {
 		fmt.Fprintf(&b, "  %s: %+v\n", n, expressions[n])
 	}
-	goldenNear(t, "contract_ring_effects.golden", b.String(), 3)
+	golden(t, "contract_ring_effects.golden", []byte(b.String()))
 }
 
 // The moments: the catalogue in the web app's order with where each shows, and what each plays by

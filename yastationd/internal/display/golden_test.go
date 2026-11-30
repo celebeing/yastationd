@@ -198,9 +198,9 @@ func TestGoldenSeg7Scenes(t *testing.T) {
 	for _, s := range []string{"", "Hi", "12:30", "23.5", "-5", "HELP", "Привет", "abcdefghijklmnopqrstuvwxyz", "0123456789"} {
 		picture(&b, fmt.Sprintf("text %q", s), f.Text(s, 200), 0)
 		t0 := goldenAt(12, 0, 0, 0) // a seg7 marquee starts when it is made: at the clock the test holds
-		timeNow = func() time.Time { return t0 }
+		TimeNow = func() time.Time { return t0 }
 		r := f.Marquee(s, 300*time.Millisecond, bright)
-		timeNow = time.Now
+		TimeNow = time.Now
 		for _, d := range []time.Duration{50 * time.Millisecond, 950 * time.Millisecond, 2150 * time.Millisecond} {
 			fr, done := r(t0.Add(d), FrontFrame{})
 			picture(&b, fmt.Sprintf("marquee %q +%v, done=%v", s, d, done), fr, 0)
@@ -245,12 +245,12 @@ func TestGoldenRingEffects(t *testing.T) {
 		{"wigwag 900ms", func() RenderFunc[RingFrame] { return WigWag(hw.RGB{R: 255}, blue, 900*time.Millisecond) }},
 	}
 	start := goldenAt(12, 0, 0, 0)
-	timeNow = func() time.Time { return start }
-	defer func() { timeNow = time.Now }()
+	TimeNow = func() time.Time { return start }
+	defer func() { TimeNow = time.Now }()
 	var b strings.Builder
 	for _, n := range []int{12, 36} {
 		for _, e := range effects {
-			r := e.make() // its clock starts now: at start, which the test holds (timeNow)
+			r := e.make() // its clock starts now: at start, which the test holds (TimeNow)
 			for _, ms := range []int{20, 110, 260, 410, 660, 1010, 1730} {
 				f, done := r(start.Add(time.Duration(ms)*time.Millisecond), Blank(n))
 				fmt.Fprintf(&b, "%s, %d px, +%d ms, done=%v:", e.name, n, ms, done)

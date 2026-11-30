@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -204,6 +204,10 @@ func (a *App) boardHas(needs string) bool {
 	return true
 }
 
+// sameLines: two values of a key are the same text (a key set to nothing and a key with no lines
+// are: "theme =" against the default of none).
+func sameLines(a, b []string) bool { return strings.Join(a, "\n") == strings.Join(b, "\n") }
+
 // secretMask stands for a secret's value both ways: shown for a set secret, and sent back
 // unchanged it leaves the secret as it is.
 const secretMask = "••••••••"
@@ -230,7 +234,7 @@ func (a *App) settingViews() []settingView {
 		if v.Board != nil {
 			ref = v.Board
 		}
-		v.Changed = v.Set && !slices.Equal(v.Value, ref) && !(zeroIsBoard[k.Name] && slices.Equal(v.Value, []string{"0"}))
+		v.Changed = v.Set && !sameLines(v.Value, ref) && !(zeroIsBoard[k.Name] && sameLines(v.Value, []string{"0"}))
 		if k.Kind == "secret" {
 			v.Default = []string{}
 			if len(v.Value) == 1 && v.Value[0] != "" {
@@ -286,6 +290,11 @@ func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 		// read and written under one lock (applyConfigKeys): an edit of the sync's arriving
 		// meanwhile must not be undone by this one
 		restart, changed, err := a.applyConfigKeys(changes, "set from the web app", "settings")
+		var cannotRead *fs.PathError
+		if errors.As(err, &cannotRead) { // the config file itself: the speaker's trouble, not the request's
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
 		if err != nil {
 			writeErr(w, http.StatusUnprocessableEntity, err.Error())
 			return
@@ -366,9 +375,12 @@ func (a *App) apiConfig(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) saveConfigTrial(old, data []byte) error {
-	// A restart already pending (several shared keys arriving at once): the .bak and the marker
-	// keep the config and the health from before the first change, so a rollback goes all the way.
-	if _, err := os.Stat(a.trialMarker()); err == nil && a.restartPending.Load() {
+	// A trial already under way — a restart pending (several shared keys arriving at once), or the
+	// minute after it (a second restart key saved while the first is judged): the .bak and the
+	// marker keep the config and the health from before the first change, so a rollback goes all
+	// the way.
+	if _, err := os.Stat(a.trialMarker()); err == nil {
+		a.restartPending.Store(true)
 		return fsutil.WriteAtomic(a.cfg().File, data, 0o600)
 	}
 	if err := os.WriteFile(a.cfg().File+".bak", old, 0o600); err != nil {

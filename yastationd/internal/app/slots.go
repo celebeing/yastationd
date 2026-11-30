@@ -11,8 +11,8 @@ const (
 	slotAlarm        = "alarm"         // a timer that went off
 	slotTimer        = "timer"         // a running timer's own indication
 	slotCountdown    = "countdown"     // a countdown on the front (display/cmd)
-	slotAlert        = "alert"         // an alert as it arrives
-	slotAlertFire    = "alert-fire"    // alerts that are on (held)
+	slotAlert        = "alert"         // alerts that are on (held)
+	slotAlertFire    = "alert-fire"    // an alert as it arrives, and as it is resolved
 	slotNotify       = "notify"        // a notification
 	slotMusic        = "music"         // pause/next/previous on the front
 	slotMusicTitle   = "music_title"   // the track's title scrolling

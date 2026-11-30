@@ -287,8 +287,7 @@ func (s *satellite) interruptForWake(h *heldWake) {
 		h.drop()
 		return
 	}
-	s.held = h
-	s.mu.Unlock()
+	// (the timer is set before the held wake is published: resumeHeldWake stops it)
 	h.timer = time.AfterFunc(reconnectWait, func() {
 		s.mu.Lock()
 		mine := s.held == h
@@ -302,6 +301,8 @@ func (s *satellite) interruptForWake(h *heldWake) {
 			a.hook("voice_error")
 		}
 	})
+	s.held = h
+	s.mu.Unlock()
 	a.moment(slotVoice, "listening", stageTTL)
 	s.setAwaiting(false)
 	s.dropConn("wake word interrupts a pending reply")

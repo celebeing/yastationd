@@ -105,7 +105,7 @@ func Marquee(s string, step time.Duration, brightness func() int) RenderFunc[Mat
 	}
 	rs := []rune(strings.NewReplacer(":", "", ".", "").Replace(s))
 	padded := append(append([]rune("    "), rs...), []rune("    ")...)
-	start := timeNow()
+	start := TimeNow()
 	return func(now time.Time, _ MatrixFrame) (MatrixFrame, bool) {
 		// In from the middle (two cells of the leading padding skipped), out at the left.
 		i := (int(now.Sub(start)/step) + marqueeLead) % (len(padded) - hw.Digits + 1)
