@@ -40,7 +40,7 @@ func TestMomentShows(t *testing.T) {
 	}
 	// a candidate this speaker lacks is skipped for the next one
 	a.prof = board.Profile{Moments: map[string][]string{"dialog_end": {"no-such-anim", "happy"}}}
-	a.unexpress("voice")
+	a.shows.unexpress("voice")
 	if !a.moment("voice", "dialog_end", 0) || !a.stage.ring.Has("voice") {
 		t.Fatal("fallback candidate not shown")
 	}
@@ -95,8 +95,8 @@ func TestOwnerMoments(t *testing.T) {
 		t.Fatalf("held step: front %v ring %v", a.stage.front.Has("voice"), a.stage.ring.Has("voice"))
 	}
 	// anything else in the slot stops the sequence
-	a.express("voice", "error", 0)
-	a.unexpress("voice")
+	a.shows.express("voice", "error", 0)
+	a.shows.unexpress("voice")
 	time.Sleep(50 * time.Millisecond)
 	if a.stage.front.Has("voice") || a.stage.ring.Has("voice") {
 		t.Fatal("the slot did not move on")
@@ -120,7 +120,7 @@ func TestVoiceStageKeepsRing(t *testing.T) {
 	}
 	// a show that ends clears its slot; a ttl ends a held one
 	a.setMoment("listening", []show{{Steps: []scenarioStep{{Anim: "wink", Hold: true}}}})
-	a.momentAt("voice", "listening", 80*time.Millisecond, display.PrioExpression)
+	a.shows.momentAt("voice", "listening", 80*time.Millisecond, display.PrioExpression)
 	time.Sleep(200 * time.Millisecond)
 	if a.stage.ring.Has("voice") || a.stage.front.Has("voice") {
 		t.Fatal("the ttl did not end the show")
@@ -144,7 +144,7 @@ func layers(a *App, slot string) (ring, front bool) {
 func TestSequenceEndsAndReplacesInPlace(t *testing.T) {
 	a := newMomentApp(t)
 	steps := []scenarioStep{{Express: "happy", Ms: 40}, {Anim: "wink", Ms: 40}, {Text: "hi", Ms: 40}}
-	a.runSteps(placeIn("x"), steps, "")
+	a.shows.runSteps(placeIn("x"), steps, "")
 	// the front is never empty while the sequence runs (steps replace in place)
 	deadline := time.Now().Add(100 * time.Millisecond)
 	for time.Now().Before(deadline) {
@@ -162,19 +162,19 @@ func TestSequenceEndsAndReplacesInPlace(t *testing.T) {
 func TestSequenceStoppedBySlot(t *testing.T) {
 	a := newMomentApp(t)
 	// step 2 would start at 50 ms; an express in the slot at 10 ms must stop the sequence
-	a.runSteps(placeIn("voice"), []scenarioStep{{Anim: "wink", Ms: 50}, {Express: "happy", Hold: true}}, "")
+	a.shows.runSteps(placeIn("voice"), []scenarioStep{{Anim: "wink", Ms: 50}, {Express: "happy", Hold: true}}, "")
 	time.Sleep(10 * time.Millisecond)
-	a.express("voice", "listening", 0)
+	a.shows.express("voice", "listening", 0)
 	time.Sleep(100 * time.Millisecond)
 	if !a.stage.ring.Has("voice") {
 		t.Fatal("the express was undone by the stopped sequence")
 	}
-	if a.seqs.running("voice") {
+	if a.shows.seqs.running("voice") {
 		t.Fatal("the sequence still runs")
 	}
 	// a new sequence in the slot replaces the old one
-	a.runSteps(placeIn("voice"), []scenarioStep{{Anim: "wink", Ms: 30}}, "")
-	a.runSteps(placeIn("voice"), []scenarioStep{{Anim: "wink", Hold: true}}, "")
+	a.shows.runSteps(placeIn("voice"), []scenarioStep{{Anim: "wink", Ms: 30}}, "")
+	a.shows.runSteps(placeIn("voice"), []scenarioStep{{Anim: "wink", Hold: true}}, "")
 	time.Sleep(80 * time.Millisecond)
 	if _, f := layers(a, "voice"); !f {
 		t.Fatal("the first sequence's end cleared the second's slot")
@@ -183,7 +183,7 @@ func TestSequenceStoppedBySlot(t *testing.T) {
 
 func TestSequenceTTLCutsShort(t *testing.T) {
 	a := newMomentApp(t)
-	a.runSteps(placeIn("x").lasting(50*time.Millisecond), []scenarioStep{{Anim: "wink", Ms: 500}, {Express: "happy", Ms: 500}}, "")
+	a.shows.runSteps(placeIn("x").lasting(50*time.Millisecond), []scenarioStep{{Anim: "wink", Ms: 500}, {Express: "happy", Ms: 500}}, "")
 	time.Sleep(120 * time.Millisecond)
 	if r, f := layers(a, "x"); r || f {
 		t.Fatal("the ttl did not end the sequence")
@@ -215,7 +215,7 @@ func TestOwnerMomentFallbacks(t *testing.T) {
 		t.Fatal("the available fallback did not play")
 	}
 	// none available: nothing, and false
-	a.unexpress("voice")
+	a.shows.unexpress("voice")
 	a.setMoment("dialog_end", []show{{Ref: "nope"}, {Ref: "scenario:nope"}})
 	if a.moment("voice", "dialog_end", 0) {
 		t.Fatal("showed something with no candidate available")
@@ -266,14 +266,14 @@ func TestVoiceStagesHandOver(t *testing.T) {
 	}
 	// thinking (the default expression) takes the slot: the sequence stops, its ring goes
 	a.moment("voice", "thinking", time.Minute)
-	if a.seqs.running("voice") {
+	if a.shows.seqs.running("voice") {
 		t.Fatal("listening's sequence still runs under thinking")
 	}
 	if r, _ := layers(a, "voice"); !r {
 		t.Fatal("thinking has no ring")
 	}
 	// the end of the dialog clears everything
-	a.unexpress("voice")
+	a.shows.unexpress("voice")
 	time.Sleep(30 * time.Millisecond)
 	if r, f := layers(a, "voice"); r || f {
 		t.Fatal("left over after unexpress")

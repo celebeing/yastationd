@@ -41,7 +41,7 @@ func TestLayersPerSurface(t *testing.T) {
 		t.Fatal("the picture or the ring did not show")
 	}
 	a.endHook("call_incoming")
-	left := a.seqs.running(soundSlot("intercom"))
+	left := a.shows.seqs.running(soundSlot("intercom"))
 	if left || a.stage.ring.Has("intercom") {
 		t.Fatal("the layered ring tone or ring outlived the moment")
 	}

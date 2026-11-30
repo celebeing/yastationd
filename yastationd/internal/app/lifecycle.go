@@ -104,7 +104,7 @@ func (a *App) showLife(s life) {
 	case lifeBootFailed:
 		a.hook("boot_failed")
 	case lifeReady:
-		a.endShow(slotLife)
+		a.shows.endShow(slotLife)
 		a.greetOncePerBoot()
 	}
 }

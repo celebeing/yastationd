@@ -201,37 +201,37 @@ func bareSteps(ref string, ttl time.Duration) []scenarioStep {
 // showMoment shows a moment where p says, from its layers: the top available show, with what the
 // layers below give for the surfaces it leaves out. Reports whether it showed anything and when its
 // last sound ends.
-func (a *App) showMoment(p placement, name string, silent bool) (bool, time.Duration) {
-	return a.showLayers(p, a.shows.theme.layers(name), silent)
+func (se *showEngine) showMoment(p placement, name string, silent bool) (bool, time.Duration) {
+	return se.showLayers(p, se.theme.layers(name), silent)
 }
 
 // showLayers is showMoment of the given layers, top first (a moment's own, or with a draft of the
 // owner's on top: the moments editor's preview).
-func (a *App) showLayers(p placement, layers [][]show, silent bool) (bool, time.Duration) {
+func (se *showEngine) showLayers(p placement, layers [][]show, silent bool) (bool, time.Duration) {
 	// The top layer is the first that defines the moment: when nothing of it plays here (or it is
 	// an empty list, the moment turned off), nothing shows — the surfaces below come only under
 	// a show of it.
-	if s, ok := a.shows.lib.firstAvailable(layers[0]); ok {
-		ring, sound := a.shows.theme.layered(layers, 0, s)
-		steps, isSteps := a.shows.theme.steps(s)
+	if s, ok := se.lib.firstAvailable(layers[0]); ok {
+		ring, sound := se.theme.layered(layers, 0, s)
+		steps, isSteps := se.theme.steps(s)
 		if silent { // the picture and the ring only (alerts in the quiet mode)
 			sound = nil
 			if isSteps {
-				steps = a.shows.theme.withoutSound(steps)
+				steps = se.theme.withoutSound(steps)
 			}
 		}
 		if !isSteps {
-			ref := oneOf(s.Ref, a.shows.lib.refAvailable)
+			ref := oneOf(s.Ref, se.lib.refAvailable)
 			if ring == "" && sound == nil {
-				return a.expressAt(p.slot, ref, p.ttl, p.front), 0
+				return se.expressAt(p.slot, ref, p.ttl, p.front), 0
 			}
 			steps = bareSteps(ref, p.ttl)
 		}
-		a.runSteps(p, steps, ring)
+		se.runSteps(p, steps, ring)
 		if sound != nil {
-			a.runSteps(p.sound(), sound, "")
+			se.runSteps(p.sound(), sound, "")
 		}
-		return true, max(a.shows.lib.soundEnd(steps), a.shows.lib.soundEnd(sound))
+		return true, max(se.lib.soundEnd(steps), se.lib.soundEnd(sound))
 	}
 	return false, 0
 }

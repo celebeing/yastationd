@@ -42,7 +42,6 @@ type alertOn struct {
 type alertHost interface {
 	fireAs(name string, silent bool) (shown bool, soundEnd time.Duration)
 	endHook(name string)
-	endShow(slot string)
 	publishState(obj, payload string)
 	publishStateEvent(obj, payload string)
 	showNoticeText(text string)
@@ -51,11 +50,12 @@ type alertHost interface {
 
 // alertState is the alerts and the notifications (notify.go) on this speaker.
 type alertState struct {
-	host  alertHost
-	cfg   func() *config.Config
-	log   *slog.Logger
-	store func() *stateStore                          // the persisted state (the modes)
-	sub   func(topic string, fn func(payload []byte)) // subscribes on the broker
+	host    alertHost
+	endShow func(slot string) // ends a show in a slot (showEngine.endShow)
+	cfg     func() *config.Config
+	log     *slog.Logger
+	store   func() *stateStore                          // the persisted state (the modes)
+	sub     func(topic string, fn func(payload []byte)) // subscribes on the broker
 
 	mu      sync.Mutex
 	on      map[string]alertOn // by fingerprint
@@ -202,7 +202,7 @@ func (st *alertState) setMode(payload []byte) {
 	st.store().update(func(s *persistState) { s.AlertsMode = m })
 	st.host.publishState("alerts_mode", m)
 	if m == alertsOff {
-		st.host.endShow(slotAlertFire)
+		st.endShow(slotAlertFire)
 		st.clear()
 	}
 }

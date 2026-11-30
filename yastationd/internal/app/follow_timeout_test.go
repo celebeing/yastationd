@@ -164,7 +164,7 @@ func TestFollowListenDeadline(t *testing.T) {
 				nextConn := <-h.connected
 				s.OnEvent(nextConn, wyoming.Event{Type: wyoming.TypeRunSatellite})
 				s.startListening(srcWake)
-				a.unexpress("voice")
+				a.shows.unexpress("voice")
 				s.OnEvent(c, wyoming.Event{Type: wyoming.TypeTranscribe})
 				if a.stage.ring.Has("voice") || a.stage.front.Has("voice") {
 					t.Error("old connection changed the new session's indication")

@@ -112,7 +112,7 @@ func (st *alertState) setNotifyMode(payload []byte) {
 	}
 	st.store().update(func(s *persistState) { s.NotifyMode = m })
 	if m == alertsOff {
-		st.host.endShow(slotNotify)
+		st.endShow(slotNotify)
 		st.host.hideNoticeText()
 	}
 	st.host.publishState("notify_mode", m)

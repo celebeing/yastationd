@@ -164,10 +164,10 @@ func TestRenewedShowKeepsItsRing(t *testing.T) {
 	a := r.App
 	const slot = "voice"
 	steps := []scenarioStep{{Text: "x", Hold: true}}
-	a.runSteps(placement{slot: slot, front: display.PrioVoice, ring: display.PrioVoice, kept: display.PrioVoice, ttl: 300 * time.Millisecond}, steps, "listening")
-	a.seqs.mark(slot, "listening")
+	a.shows.runSteps(placement{slot: slot, front: display.PrioVoice, ring: display.PrioVoice, kept: display.PrioVoice, ttl: 300 * time.Millisecond}, steps, "listening")
+	a.shows.seqs.mark(slot, "listening")
 	time.Sleep(150 * time.Millisecond)
-	if !a.renewMoment(slot, "listening", 2*time.Second) {
+	if !a.shows.renewMoment(slot, "listening", 2*time.Second) {
 		t.Fatal("the running show was not renewed")
 	}
 	time.Sleep(400 * time.Millisecond) // past the first TTL
@@ -178,5 +178,5 @@ func TestRenewedShowKeepsItsRing(t *testing.T) {
 	if !a.stage.front.Has(slot) {
 		t.Fatal("the renewed show's front went too")
 	}
-	a.endShow(slot)
+	a.shows.endShow(slot)
 }

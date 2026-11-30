@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
@@ -12,11 +13,28 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
 
-// showEngine is the speaker's shows: the library (what there is to show and play here) and the
-// theme (what a moment shows, by layer).
+// showHost is what a running show does on the speaker's surfaces and with its sound.
+type showHost interface {
+	putRing(slot string, prio int, ttl time.Duration, name string, follow bool, r ringFunc)
+	putOuter(slot string, prio int, ttl time.Duration, name string, r ringFunc)
+	outerEffect(slot, outer, ring string) string
+	marqueeOf(text string) display.RenderFunc[display.FrontFrame]
+	playSound(channel, name string, phrase bool) bool
+	stopSound(slot string)
+}
+
+// showEngine is the speaker's shows: the library (what there is to show and play here), the
+// theme (what a moment shows, by layer), and the shows running now, one per slot (seqs): it
+// starts them (showLayers, runSteps, expressAt) and ends them (endShow, unexpress).
 type showEngine struct {
 	lib   library
 	theme theme
+	seqs  sequences
+
+	host  showHost
+	stage *stage
+	drive func() int // the front display's drive scale now (dimmer.drive)
+	log   *slog.Logger
 }
 
 // Moments: what happens in the CFW's life that the speaker reacts to (docs/display-expressions.md,
@@ -244,19 +262,19 @@ func (lb *library) available(s show) bool {
 // moment shows the first available candidate of the moment in slot for ttl and reports whether
 // anything was shown.
 func (a *App) moment(slot, name string, ttl time.Duration) bool {
-	return a.momentAt(slot, name, ttl, display.PrioExpression)
+	return a.shows.momentAt(slot, name, ttl, display.PrioExpression)
 }
 
 // momentAt is moment with the front part at prio.
-func (a *App) momentAt(slot, name string, ttl time.Duration, prio int) bool {
-	if a.renewMoment(slot, name, ttl) {
+func (se *showEngine) momentAt(slot, name string, ttl time.Duration, prio int) bool {
+	if se.renewMoment(slot, name, ttl) {
 		return true // the voice stage again (HA's next event of it): its show goes on
 	}
 	e := expressions[name] // a voice stage: the ring under it, as the built-in layer's
 	p := placement{slot: slot, front: prio, ring: display.PrioScenario, kept: cmp.Or(e.ringPrio, display.PrioScenario), ttl: ttl}
-	shown, _ := a.showMoment(p, name, false)
+	shown, _ := se.showMoment(p, name, false)
 	if shown {
-		a.seqs.mark(slot, name)
+		se.seqs.mark(slot, name)
 	}
 	return shown
 }
@@ -298,11 +316,11 @@ func (a *App) fireAs(name string, silent bool) (shown bool, soundEnd time.Durati
 	} else {
 		a.stage.setYield(p.slot, nil)
 	}
-	if shown, end := a.showMoment(p, name, silent); shown {
+	if shown, end := a.shows.showMoment(p, name, silent); shown {
 		return true, end
 	}
 	if m.slot != "" {
-		a.unexpress(p.slot) // nothing here: what the shared slot showed ends anyway (a voice stage)
+		a.shows.unexpress(p.slot) // nothing here: what the shared slot showed ends anyway (a voice stage)
 	}
 	return false, 0
 }
@@ -327,5 +345,5 @@ func (m momentInfo) placement() placement {
 
 // endHook ends a held moment of the catalogue: its layers, its sequence and its sound.
 func (a *App) endHook(name string) {
-	a.endShow(catalogued(name).placement().slot)
+	a.shows.endShow(catalogued(name).placement().slot)
 }

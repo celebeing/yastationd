@@ -68,9 +68,8 @@ type App struct {
 	diagBusy   atomic.Bool                // a diagnostics archive is being made (diag.go)
 	lifeState  atomic.Int32               // lifecycle (lifecycle.go)
 	front      display.Front              // the front display's scenes and animations; nil = no front display
-	seqs       sequences
-	music      musicState  // Music Assistant player; music.host nil when off
-	playing    atomic.Bool // our aplay is running
+	music      musicState                 // Music Assistant player; music.host nil when off
+	playing    atomic.Bool                // our aplay is running
 	sat        *satellite
 	muted      atomic.Bool      // mic-mute switch latch
 	clock      *timesync.Syncer // nil when time_sync is off

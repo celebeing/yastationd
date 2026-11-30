@@ -186,7 +186,7 @@ func (a *App) musicMoment(name string) {
 	if a.cfg().MusicClips {
 		// Under the title: Music Assistant's stream restart after a skip looks like a short pause
 		// (the speed drops to 0 and back), and the new track's title covers it.
-		a.momentAt(slotMusic, name, 0, display.PrioMusicClip)
+		a.shows.momentAt(slotMusic, name, 0, display.PrioMusicClip)
 	}
 }
 

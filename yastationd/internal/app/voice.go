@@ -227,7 +227,7 @@ func (s *satellite) expireFollowUp(v *voiceSession) {
 	if !cur {
 		return
 	}
-	s.a.unexpress(slotVoice)
+	s.a.shows.unexpress(slotVoice)
 	s.dropConn("follow-up: no speech")
 	s.stopListening(v, "follow-up: no speech")
 }

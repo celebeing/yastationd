@@ -78,38 +78,38 @@ func (lb *library) anim(name string) (display.Anim, bool) {
 // express shows state name in slot on every surface it has a part for; ttl 0 = until replaced,
 // removed or (for a one-shot clip) played out. A name that is no expression but a clip plays
 // that clip once. It reports whether anything was shown.
-func (a *App) express(slot, name string, ttl time.Duration) bool {
-	return a.expressAt(slot, name, ttl, display.PrioExpression)
+func (se *showEngine) express(slot, name string, ttl time.Duration) bool {
+	return se.expressAt(slot, name, ttl, display.PrioExpression)
 }
 
 // expressAt is express with the front part at prio. It stops a sequence running in slot.
-func (a *App) expressAt(slot, name string, ttl time.Duration, prio int) bool {
-	a.seqs.cancelSteps(slot)
-	return a.expressIn(slot, name, ttl, prio, false)
+func (se *showEngine) expressAt(slot, name string, ttl time.Duration, prio int) bool {
+	se.seqs.cancelSteps(slot)
+	return se.expressIn(slot, name, ttl, prio, false)
 }
 
 // expressIn shows the expression in slot (a sequence's step); keepRing leaves the slot's ring
 // alone when the expression has no ring part.
-func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing bool) bool {
+func (se *showEngine) expressIn(slot, name string, ttl time.Duration, prio int, keepRing bool) bool {
 	e := expressions[name] // no expression: an animation name, front only
 	shown := false
 	var clip display.Anim
 	haveClip := false
-	if a.shows.lib.hasFront() {
-		clip, haveClip = a.shows.lib.anim(name)
+	if se.lib.hasFront() {
+		clip, haveClip = se.lib.anim(name)
 	}
 	// Replace in place (Push over the same slot), never remove-then-push: a render between the two
 	// would show the layer below for a frame. A state without a front part (speaking -> error)
 	// removes the previous state's clip.
 	if haveClip {
 		// A short clip asked for ttl keeps its last frame.
-		a.stage.front.Push(slot, prio, ttl, clip.Play(e.loop, !e.loop && ttl > 0, a.bright.drive))
+		se.stage.front.Push(slot, prio, ttl, clip.Play(e.loop, !e.loop && ttl > 0, se.drive))
 		shown = true
 	} else {
-		a.stage.front.Remove(slot)
+		se.stage.front.Remove(slot)
 	}
 	if e.ring == "" && !keepRing { // the slot moves on as a whole: no ring part left from before
-		a.stage.clearRing(slot)
+		se.stage.clearRing(slot)
 	}
 	if e.ring != "" {
 		if r := effect(e.ring); r != nil {
@@ -122,10 +122,10 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 					rttl = clip.Duration()
 				}
 			}
-			a.putRing(slot, e.ringPrio, rttl, "", false, r)
-			if eff := a.outerEffect(slot, "", e.ring); eff != "" {
+			se.host.putRing(slot, e.ringPrio, rttl, "", false, r)
+			if eff := se.host.outerEffect(slot, "", e.ring); eff != "" {
 				if o := effect(eff); o != nil {
-					a.putOuter(slot, e.ringPrio, rttl, "", o)
+					se.host.putOuter(slot, e.ringPrio, rttl, "", o)
 				}
 			}
 			shown = true
@@ -135,9 +135,9 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 }
 
 // unexpress clears slot on every surface (and stops a sequence running there).
-func (a *App) unexpress(slot string) {
-	a.seqs.cancelSteps(slot)
-	a.stage.clear(slot)
+func (se *showEngine) unexpress(slot string) {
+	se.seqs.cancelSteps(slot)
+	se.stage.clear(slot)
 }
 
 // newFront picks the front display's scene catalogue by its kind. Animations are searched in the

@@ -313,7 +313,7 @@ func (a *App) onIntercomState(st intercom.Status) {
 	a.ic.applied = st.Since
 	a.log.Info("intercom: state", "state", st.State, "peer", st.Peer, "ended", st.Ended)
 	a.publishIntercom(st)
-	a.endShow(slotIntercom) // the state before: its ring, front and ring tone
+	a.shows.endShow(slotIntercom) // the state before: its ring, front and ring tone
 	if st.State != intercom.Idle {
 		a.yieldVideo("intercom")
 	}
@@ -657,7 +657,7 @@ func (a *App) icWoke() {
 		a.ic.mu.Unlock()
 		if still && a.icRinging() {
 			a.log.Info("intercom: answered by «Алиса»")
-			a.unexpress(slotVoice)
+			a.shows.unexpress(slotVoice)
 			a.ic.m.Answer()
 		}
 	})
@@ -702,11 +702,11 @@ func (a *App) icCommand(phrase string) bool {
 		switch {
 		case intercom.IsAnswerCommand(p):
 			a.log.Info("intercom: answered by voice", "phrase", phrase)
-			a.unexpress(slotVoice)
+			a.shows.unexpress(slotVoice)
 			a.ic.m.Answer()
 		case intercom.IsDeclineCommand(p):
 			a.log.Info("intercom: declined by voice", "phrase", phrase)
-			a.unexpress(slotVoice)
+			a.shows.unexpress(slotVoice)
 			a.ic.m.Hangup("declined by voice")
 		default:
 			return true
@@ -734,7 +734,7 @@ func (a *App) icCommand(phrase string) bool {
 		a.ic.mu.Lock()
 		a.ic.wokeAt = time.Time{} // one command per «Алиса»
 		a.ic.mu.Unlock()
-		a.unexpress(slotVoice)
+		a.shows.unexpress(slotVoice)
 		return true
 	}
 	return false

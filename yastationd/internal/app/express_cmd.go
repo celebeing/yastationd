@@ -25,12 +25,12 @@ func (a *App) expressionOptions() []string {
 func (a *App) cmdExpressionSelect(payload []byte) {
 	name := strings.TrimSpace(string(payload))
 	if name == animOff {
-		a.unexpress(slotHA)
+		a.shows.unexpress(slotHA)
 		a.exprSel.chosen(a, "expression", animOff, 0)
 		return
 	}
 	d := time.Duration(a.store.get().AnimSecs) * time.Second
-	if !a.express(slotHA, name, d) {
+	if !a.shows.express(slotHA, name, d) {
 		a.log.Info("expression not available here", "name", name)
 		a.exprSel.chosen(a, "expression", animOff, 0)
 		return
@@ -48,14 +48,14 @@ func (a *App) cmdExpress(payload []byte) {
 		c.Name = strings.TrimSpace(string(payload))
 	}
 	if c.Name == "" || c.Name == animOff {
-		a.unexpress(slotHA)
+		a.shows.unexpress(slotHA)
 		return
 	}
 	ttl := time.Duration(c.TTLms) * time.Millisecond
 	if ttl <= 0 {
 		ttl = time.Duration(a.store.get().AnimSecs) * time.Second
 	}
-	if !a.express(slotHA, c.Name, ttl) {
+	if !a.shows.express(slotHA, c.Name, ttl) {
 		a.log.Info("expression not available here", "name", c.Name)
 	}
 }

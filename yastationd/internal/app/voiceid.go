@@ -284,7 +284,7 @@ func (a *App) voiceGate(held *heldWake, start func()) {
 		if v.State == voiceid.Guest || (v.State == voiceid.Unknown && a.cfg().VoiceUnsure == "drop") {
 			held.drop()
 			a.log.Info("voice id: request ignored", "state", v.State, "score", v.Score)
-			a.unexpress(slotVoice)
+			a.shows.unexpress(slotVoice)
 			a.hook("voice_guest")
 			a.voiceSend(t, v, true)
 			if held.ignored != nil {

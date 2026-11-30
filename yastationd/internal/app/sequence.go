@@ -166,19 +166,19 @@ func (q *sequences) finish(slot string, r *seqRun, then func()) {
 // of the show starting again. The voice stages are fired again on every HA event of the stage,
 // and a show that starts over would play its sound again ("hm" twice at the wake). Hooks (a
 // volume key's sound) always start again.
-func (a *App) renewMoment(slot, name string, ttl time.Duration) bool {
-	a.seqs.mu.Lock()
-	defer a.seqs.mu.Unlock()
-	r := a.seqs.runs[slot]
+func (se *showEngine) renewMoment(slot, name string, ttl time.Duration) bool {
+	se.seqs.mu.Lock()
+	defer se.seqs.mu.Unlock()
+	r := se.seqs.runs[slot]
 	if r == nil || r.moment != name {
 		return false
 	}
 	if r.deadline != nil && ttl > 0 {
 		r.deadline.Reset(ttl)
 		if r.keptRing { // its layer was pushed for the first TTL: it lives on with the show
-			a.stage.ring.Keep(slot, ttl)
-			if a.stage.outer != nil {
-				a.stage.outer.Keep(slot, ttl)
+			se.stage.ring.Keep(slot, ttl)
+			if se.stage.outer != nil {
+				se.stage.outer.Keep(slot, ttl)
 			}
 		}
 	}
@@ -268,26 +268,26 @@ func (p placement) sound() placement { p.slot, p.kept = soundSlot(p.slot), 0; re
 // ends with its last step, or stays on a last step marked hold. keptRing, when set, is a ring
 // effect kept under the whole show at p.kept (a voice stage's ring under the owner's front-only
 // sequence).
-func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
+func (se *showEngine) runSteps(p placement, steps []scenarioStep, keptRing string) {
 	slot, ttl := p.slot, p.ttl
-	a.seqs.cancelSteps(slot)
+	se.seqs.cancelSteps(slot)
 	keepRing := keptRing != ""
-	run := a.seqs.begin(slot, ttl, keepRing)
+	run := se.seqs.begin(slot, ttl, keepRing)
 	stop := run.stop
 	if keepRing {
 		if r := effect(keptRing); r != nil {
-			a.putRing(slot, p.kept, ttl, keptRing, false, r)
+			se.host.putRing(slot, p.kept, ttl, keptRing, false, r)
 		}
-		if eff := a.outerEffect(slot, "", keptRing); eff != "" {
+		if eff := se.host.outerEffect(slot, "", keptRing); eff != "" {
 			if r := effect(eff); r != nil {
-				a.putOuter(slot, p.kept, ttl, eff, r)
+				se.host.putOuter(slot, p.kept, ttl, eff, r)
 			}
 		}
 	}
-	mine := func() bool { return a.seqs.current(slot, run) } // the slot still runs this show
+	mine := func() bool { return se.seqs.current(slot, run) } // the slot still runs this show
 	end := func() {
-		a.seqs.finish(slot, run, func() {
-			a.stage.clear(slot)
+		se.seqs.finish(slot, run, func() {
+			se.stage.clear(slot)
 		})
 	}
 	var deadline <-chan time.Time
@@ -297,14 +297,14 @@ func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
 	// show starts step i (the first one before returning, so the caller's slot is never empty)
 	// and reports how long it lasts; held = it stays until the slot moves on.
 	show := func(i int) (d time.Duration, held bool) {
-		st := a.shows.lib.roll(steps[i])
+		st := se.lib.roll(steps[i])
 		if i == len(steps)-1 && st.Hold {
-			a.showStep(p, st, 0, true, keepRing)
-			a.loopSound(slot, steps[i], st, stop, mine)
+			se.showStep(p, st, 0, true, keepRing)
+			se.loopSound(slot, steps[i], st, stop, mine)
 			return 0, true
 		}
-		d = a.shows.lib.stepLength(st)
-		a.showStep(p, st, d, false, keepRing)
+		d = se.lib.stepLength(st)
+		se.showStep(p, st, d, false, keepRing)
 		return d, false
 	}
 	if len(steps) == 0 {
@@ -341,66 +341,66 @@ func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
 // showStep puts one step on the surfaces where p says, replacing the previous step's layers in place;
 // a surface the step does not name is cleared (the ring not when keepRing). d is the step's
 // length (0 = until the slot moves on); hold loops its animation.
-func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keepRing bool) {
+func (se *showEngine) showStep(p placement, st scenarioStep, d time.Duration, hold, keepRing bool) {
 	slot, prio, ringPrio := p.slot, p.front, p.ring
 	ring, front := keepRing, false
 	if st.Express != "" {
-		a.expressIn(slot, st.Express, d, prio, keepRing) // replaces or clears both surfaces itself
+		se.expressIn(slot, st.Express, d, prio, keepRing) // replaces or clears both surfaces itself
 		ring, front = true, true
 	}
 	if st.Ring != "" {
 		if r := stepEffect(st.Ring, st.Color, st.Period); r != nil {
-			a.putRing(slot, ringPrio, d, st.Ring, st.Strip == "follow", r)
+			se.host.putRing(slot, ringPrio, d, st.Ring, st.Strip == "follow", r)
 			ring = true
 		}
 	}
 	outer := false
-	if eff := a.outerEffect(slot, st.Outer, st.Ring); eff != "" {
+	if eff := se.host.outerEffect(slot, st.Outer, st.Ring); eff != "" {
 		if r := stepEffect(eff, st.Color, st.Period); r != nil {
-			a.putOuter(slot, ringPrio, d, eff, r)
+			se.host.putOuter(slot, ringPrio, d, eff, r)
 			outer = true
 		}
 	}
 	if !outer && !(keepRing && st.Outer == "") { // runSteps' ring keeps its outer mirror too
-		a.stage.removeOuter(slot)
+		se.stage.removeOuter(slot)
 	}
-	if n := st.anim(); n != "" && a.shows.lib.hasFront() {
-		if c, ok := a.shows.lib.anim(n); ok {
+	if n := st.anim(); n != "" && se.lib.hasFront() {
+		if c, ok := se.lib.anim(n); ok {
 			loop := c.Looping() || hold
-			a.stage.front.Push(slot, prio, d, c.Play(loop, !loop, a.bright.drive))
+			se.stage.front.Push(slot, prio, d, c.Play(loop, !loop, se.drive))
 			front = true
 		}
 	}
-	if st.Text != "" && a.front != nil {
-		a.stage.front.Push(slot, prio, d, a.marqueeOf(st.Text))
+	if st.Text != "" && se.lib.front() != nil {
+		se.stage.front.Push(slot, prio, d, se.host.marqueeOf(st.Text))
 		front = true
 	}
 	if !front && st.Else != "" {
-		if r := a.elseFront(st.Else); r != nil {
-			a.stage.front.Push(slot, prio, d, r)
+		if r := se.elseFront(st.Else); r != nil {
+			se.stage.front.Push(slot, prio, d, r)
 			front = true
 		}
 	}
 	if st.Sound != "" {
-		a.playSound(slot, st.Sound, false)
+		se.host.playSound(slot, st.Sound, false)
 	}
 	if st.Phrase != "" {
-		a.playSound(slot, st.Phrase, true)
+		se.host.playSound(slot, st.Phrase, true)
 	}
 	if !ring { // (the outer ring's layer was dealt with above)
-		a.stage.ring.Remove(slot)
-		a.stage.unfollowRing(slot)
+		se.stage.ring.Remove(slot)
+		se.stage.unfollowRing(slot)
 	}
 	if !front {
-		a.stage.front.Remove(slot)
+		se.stage.front.Remove(slot)
 	}
 }
 
 // elseFront is a step's front when its animation is not on this display: "blank" (a dark front:
 // the time is unknown while booting), "setup" (the display's setup-mode scene), "alarm" (a
 // blinking 00:00). nil for an unknown one or no front display.
-func (a *App) elseFront(name string) display.RenderFunc[display.FrontFrame] {
-	if a.front == nil {
+func (se *showEngine) elseFront(name string) display.RenderFunc[display.FrontFrame] {
+	if se.lib.front() == nil {
 		return nil
 	}
 	switch name {
@@ -408,12 +408,12 @@ func (a *App) elseFront(name string) display.RenderFunc[display.FrontFrame] {
 		return func(time.Time, display.FrontFrame) (display.FrontFrame, bool) { return display.FrontFrame{}, false }
 	case "setup":
 		return func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
-			return a.front.SetupMode(a.bright.drive()), false
+			return se.lib.front().SetupMode(se.drive()), false
 		}
 	case "alarm":
 		return func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
 			if now.UnixMilli()/400%2 == 0 {
-				return a.front.Text("00:00", a.bright.drive()), false
+				return se.lib.front().Text("00:00", se.drive()), false
 			}
 			return display.FrontFrame{}, false
 		}
@@ -423,7 +423,7 @@ func (a *App) elseFront(name string) display.RenderFunc[display.FrontFrame] {
 
 // loopSound repeats a held step's sound (soundLoopGap apart) while the slot runs this show (stop
 // open and mine): a ring tone. The step itself played it once already.
-func (a *App) loopSound(slot string, step, played scenarioStep, stop <-chan struct{}, mine func() bool) {
+func (se *showEngine) loopSound(slot string, step, played scenarioStep, stop <-chan struct{}, mine func() bool) {
 	pick := func(st scenarioStep) (string, bool) {
 		if st.Sound != "" {
 			return st.Sound, false
@@ -431,7 +431,7 @@ func (a *App) loopSound(slot string, step, played scenarioStep, stop <-chan stru
 		return st.Phrase, true
 	}
 	name, _ := pick(played)
-	d := a.shows.lib.soundLen(name)
+	d := se.lib.soundLen(name)
 	if d == 0 {
 		return
 	}
@@ -446,16 +446,21 @@ func (a *App) loopSound(slot string, step, played scenarioStep, stop <-chan stru
 				return
 			}
 			// a random choice picks again on every repeat
-			name, phrase := pick(scenarioStep{Sound: oneOf(step.Sound, a.shows.lib.soundOK), Phrase: oneOf(step.Phrase, a.shows.lib.soundOK)})
-			a.playSound(slot, name, phrase)
-			d = a.shows.lib.soundLen(name)
+			name, phrase := pick(scenarioStep{Sound: oneOf(step.Sound, se.lib.soundOK), Phrase: oneOf(step.Phrase, se.lib.soundOK)})
+			se.host.playSound(slot, name, phrase)
+			d = se.lib.soundLen(name)
 		}
 	}()
 }
 
 // endShow ends what slot shows and plays: the sequence, its layers and its sound.
-func (a *App) endShow(slot string) {
-	a.unexpress(slot)
+func (se *showEngine) endShow(slot string) {
+	se.unexpress(slot)
+	se.host.stopSound(slot)
+}
+
+// stopSound stops the sounds of a show in slot (its own and its layered one).
+func (a *App) stopSound(slot string) {
 	if a.player != nil {
 		a.player.StopBlipOn(slot)
 		a.player.StopBlipOn(soundSlot(slot))

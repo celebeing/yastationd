@@ -46,7 +46,7 @@ func TestAlertsLifecycle(t *testing.T) {
 		t.Error("the announcement right after should skip the chime, once")
 	}
 	// a repeat: no new reaction
-	a.endShow("alert-fire")
+	a.shows.endShow("alert-fire")
 	a.alerts.onMessage(note("firing", alert("firing", "f1", "Диск полон", "critical")))
 	if a.stage.ring.Has("alert-fire") {
 		t.Error("a repeat fired the moment again")
@@ -75,7 +75,7 @@ func TestAlertsLifecycle(t *testing.T) {
 		t.Fatal("the last resolve left the active ring")
 	}
 	// a resolve of an alert never seen: nothing
-	a.endShow("alert-fire")
+	a.shows.endShow("alert-fire")
 	a.alerts.onMessage(note("resolved", alert("resolved", "f9", "Old", "")))
 	if a.stage.ring.Has("alert-fire") {
 		t.Error("an unknown resolve showed the resolved moment")
@@ -116,7 +116,7 @@ func TestAlertsModesAndFilter(t *testing.T) {
 	if a.stage.ring.Has("alert") || a.alertsOnCount() != 0 {
 		t.Fatal("clear: the ring or the alert stayed")
 	}
-	a.endShow("alert-fire")
+	a.shows.endShow("alert-fire")
 	a.alerts.onMessage(note("resolved", alert("resolved", "f4", "Диск полон", "critical")))
 	if a.stage.ring.Has("alert-fire") {
 		t.Fatal("a cleared alert's resolve showed")
@@ -167,7 +167,7 @@ func TestNotifications(t *testing.T) {
 	}
 	// off: nothing
 	a.alerts.setNotifyMode([]byte("off"))
-	a.endShow("notify")
+	a.shows.endShow("notify")
 	a.alerts.onNotify([]byte("ничего"))
 	if a.stage.ring.Has("notify") {
 		t.Error("off showed a notification")
@@ -186,7 +186,7 @@ func TestNotifications(t *testing.T) {
 	if said() != "" {
 		t.Error("a repeat of a notification was said again")
 	}
-	a.endShow("notify")
+	a.shows.endShow("notify")
 	a.alerts.onMessage(note("resolved", strings.Replace(n, `"status":"firing"`, `"status":"resolved"`, 1)))
 	if a.stage.ring.Has("notify") {
 		t.Error("a notification's resolve showed something")

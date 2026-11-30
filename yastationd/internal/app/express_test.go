@@ -22,7 +22,7 @@ func newExpressApp(t *testing.T) *App {
 
 func TestExpressSurfaces(t *testing.T) {
 	a := newExpressApp(t)
-	if !a.express("voice", "listening", 0) {
+	if !a.shows.express("voice", "listening", 0) {
 		t.Fatal("listening showed nothing")
 	}
 	if !a.stage.ring.Has("voice") || !a.stage.front.Has("voice") {
@@ -32,23 +32,23 @@ func TestExpressSurfaces(t *testing.T) {
 		t.Fatalf("front frame is not a clip frame: %+v", f)
 	}
 	// error has no front part: the listening clip must not stay on the front display.
-	a.express("voice", "error", time.Second)
+	a.shows.express("voice", "error", time.Second)
 	if a.stage.front.Has("voice") || !a.stage.ring.Has("voice") {
 		t.Fatal("error left the front clip or dropped the ring")
 	}
-	a.unexpress("voice")
+	a.shows.unexpress("voice")
 	if a.stage.ring.Has("voice") || a.stage.front.Has("voice") {
 		t.Fatal("unexpress left layers")
 	}
 	// A clip name that is no expression plays front-only.
-	if !a.express("ha", "wink", 0) || a.stage.ring.Has("ha") || !a.stage.front.Has("ha") {
+	if !a.shows.express("ha", "wink", 0) || a.stage.ring.Has("ha") || !a.stage.front.Has("ha") {
 		t.Fatal("bare clip name")
 	}
 }
 
 func TestExpressOneShotRingEnds(t *testing.T) {
 	a := newExpressApp(t)
-	a.express("boot", "happy", 0) // one-shot clip + ring effect
+	a.shows.express("boot", "happy", 0) // one-shot clip + ring effect
 	clip, _ := a.front.Anim("happy")
 	now := time.Now()
 	if !a.stage.ring.Has("boot") {
@@ -62,8 +62,8 @@ func TestExpressOneShotRingEnds(t *testing.T) {
 
 func TestExpressWinkClearsRingAndHolds(t *testing.T) {
 	a := newExpressApp(t)
-	a.express("voice", "speaking", 0)
-	a.express("voice", "wink", 5*time.Second)
+	a.shows.express("voice", "speaking", 0)
+	a.shows.express("voice", "wink", 5*time.Second)
 	if a.stage.ring.Has("voice") || !a.stage.front.Has("voice") {
 		t.Fatal("wink must take over the slot: front only, no ring left")
 	}
@@ -89,13 +89,13 @@ func TestExpressPixelFront(t *testing.T) {
 	a := newExpressApp(t)
 	a.matrix = nil
 	a.front = display.PixelFront{W: 21, H: 12, Patterns: &display.PixelLibrary{Dirs: []string{dir}, W: 21, H: 12}}
-	if !a.express("voice", "speaking", 0) || !a.stage.front.Has("voice") {
+	if !a.shows.express("voice", "speaking", 0) || !a.stage.front.Has("voice") {
 		t.Fatal("speaking showed no front layer")
 	}
 	if f := a.stage.front.Frame(time.Now()); len(f.Px) != 252 {
 		t.Fatalf("front frame is not native pixels: %d px", len(f.Px))
 	}
-	a.express("voice", "sad", time.Second) // no pixel pattern: the slot leaves the front
+	a.shows.express("voice", "sad", time.Second) // no pixel pattern: the slot leaves the front
 	if a.stage.front.Has("voice") {
 		t.Fatal("sad left a front layer on a screen without its pattern")
 	}

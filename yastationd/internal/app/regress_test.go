@@ -230,7 +230,7 @@ func TestRegressCalls(t *testing.T) {
 	if !r.played(t, "calls_ringing_outgoing") || r.plays.Load() != 0 {
 		t.Error("the outgoing ring tone, mixed")
 	}
-	r.endShow("intercom")
+	r.shows.endShow("intercom")
 	r.mark()
 	r.hook("call_incoming")
 	r.ringIs(t, "intercom", display.PrioCall, display.Blink(display.Green, time.Second), time.Second)
@@ -245,14 +245,14 @@ func TestRegressCalls(t *testing.T) {
 	}
 	r.frontIs(t, "intercom", prioCallFront, r.clip(t, "call_incoming"))
 	r.ic.wokeAt = time.Time{}
-	r.endShow("intercom")
+	r.shows.endShow("intercom")
 	r.mark()
 	r.icConnected()
 	r.ringIs(t, "intercom", display.PrioCall, display.Pulse(display.Blue, 2500*time.Millisecond), 2500*time.Millisecond)
 	if !r.played(t, "calls_connected") {
 		t.Error("the connected sound")
 	}
-	r.endShow("intercom")
+	r.shows.endShow("intercom")
 	r.gone(t, "intercom")
 }
 
@@ -266,7 +266,7 @@ func TestRegressCallSoundFallbacks(t *testing.T) {
 	if !r.played(t, "notification_sound") {
 		t.Error("incoming without its tone: the announce chime, repeated")
 	}
-	r.endShow("intercom")
+	r.shows.endShow("intercom")
 	os.Remove(r.aplayLog)
 	r.icConnected()
 	if !r.played(t, "notification_sound") {
@@ -328,7 +328,7 @@ func TestRegressWifiSetup(t *testing.T) {
 	r.mark()
 	r.showSetup(true)
 	r.ringIs(t, "wifisetup", display.PrioSetup, display.Comet(display.Yellow, 1200*time.Millisecond), 1200*time.Millisecond)
-	r.frontIs(t, "wifisetup", display.PrioSetup, r.elseFront("setup")) // seg7 has no setup clip: the setup scene
+	r.frontIs(t, "wifisetup", display.PrioSetup, r.shows.elseFront("setup")) // seg7 has no setup clip: the setup scene
 	r.showSetup(false)
 	r.gone(t, "wifisetup")
 }
@@ -393,7 +393,7 @@ func TestRegressVoiceExpressions(t *testing.T) {
 		r.hook(moment)
 		old := newRegressApp(t)
 		ttl := momentByName[moment].ttl
-		old.express("voice", expr, ttl)
+		old.shows.express("voice", expr, ttl)
 		now := time.Now()
 		if g, w := r.stage.ring.Frame(now), old.stage.ring.Frame(now); absDiff(g[0], w[0]) > 8 || r.stage.ring.Top() != old.stage.ring.Top() {
 			t.Errorf("%s: ring %v %+v, the old express %v %+v", moment, g[0], r.stage.ring.Top(), w[0], old.stage.ring.Top())
@@ -433,7 +433,7 @@ func TestRegressCancelClearsTheStage(t *testing.T) {
 	if _, ok := r.front.Anim("blink"); ok {
 		t.Skip("this display has a blink clip")
 	}
-	r.express("voice", "listening", 0)
+	r.shows.express("voice", "listening", 0)
 	r.hook("voice_cancelled")
 	r.gone(t, "voice")
 }

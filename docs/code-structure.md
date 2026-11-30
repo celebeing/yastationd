@@ -125,12 +125,16 @@ budget. The budgets are what the code is now, with a little room.
 
 Do not copy these; they are next ([backlog.md](backlog.md)):
 
-- `App` is still 63 fields and about 357 methods. Whole (state, methods, and what they need of
-  the speaker handed in by `wire()`): `lightSensor` and `dimmer` (`brightness.go`), `packStore`
-  (`packs.go`, `ownpacks.go`), `alertState` (`alerts.go`, `notify.go`), `shared` (the sync, `sync.go`), `settingsFile` (the config file's writers and the trial, `settings.go`), `musicState`'s events, `stripLight` (the ambilight: the strip, its effects, its colour, `ambilightfx.go`), `acousticCal`; built on
-  demand: `videoLib` (`App.videos()`), `volumeScale` (`App.volScale()`). `btState`, `baseLayers` and `volumeView` hold only state so far. Still `App` methods, each a subsystem
-  waiting for its host interface: the intercom's `ic*`, the timers and the shared timers,
-  voice ID's glue, the music display, and most HTTP handlers.
+- `App` is still 63 fields and about 315 methods. Whole (state, methods, and what they need of
+  the speaker handed in by `wire()`): `showEngine` (`App.shows`: the `library` of what there is to
+  show and play, the `theme` that says what a moment shows, and the running of shows, behind
+  `showHost`), `lightSensor` and `dimmer`, `packStore`, `alertState`, `shared` (the sync),
+  `settingsFile`, `stripLight`, `musicState`'s events, `acousticCal`; built on demand: `videoLib`,
+  `volumeScale`. `btState`, `baseLayers` and `volumeView` hold only state so far. Still `App`
+  methods, each a subsystem waiting for its turn: the overlays HA sends (`cmdDisplay`,
+  `matrixOverlay`, `ringOverlay`), the intercom's `ic*`, the timers and the shared timers, voice
+  ID's glue, input, and most HTTP handlers. What stays on `App` by design: `hook`, `fire`,
+  `fireAs`, `moment`, `endHook` (the catalogue's entry points) and `playSound`.
 - An HA option is still described in three places and a fourth in the web app: its field in
   `persistState`, its entity in `mqtt/discovery.go`, its row in `controls` (`controls.go`: the
   command, the first state, the sharing), and `OPTIONS` in `web/src/settings.tsx`. One definition

@@ -62,9 +62,9 @@ func (lb *library) scenarioNames() []string {
 
 // runScenario plays s in the scenario slot, replacing a scenario still running (sequence.go).
 func (a *App) runScenario(s scenario) {
-	a.runSteps(placeIn(slotScenario), s.Steps, "")
+	a.shows.runSteps(placeIn(slotScenario), s.Steps, "")
 }
 
 func (a *App) stopScenario() {
-	a.unexpress(slotScenario)
+	a.shows.unexpress(slotScenario)
 }

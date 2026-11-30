@@ -252,7 +252,7 @@ func (a *App) apiMoment(w http.ResponseWriter, r *http.Request) {
 	}
 	p := placement{slot: slotMomentPreview, front: display.PrioExpression, ring: display.PrioScenario,
 		kept: cmp.Or(expressions[name].ringPrio, display.PrioScenario), ttl: momentPreview}
-	shown, _ := a.showLayers(p, layers, false)
+	shown, _ := a.shows.showLayers(p, layers, false)
 	writeJSON(w, http.StatusOK, map[string]any{"shown": shown})
 }
 
