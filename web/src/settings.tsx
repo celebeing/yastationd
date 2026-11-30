@@ -333,7 +333,8 @@ export function ConfigPage(p: Ctx & { page: ConfigPageID; ents?: Entity[]; reloa
     say('')
     try {
       const r = await api.putSettings(p.peer.id, p.base, pending)
-      setPending({})
+      // The rows keep showing the pending values until the speaker is read again: the config in
+      // force is still the old one while it restarts.
       if (r.restarting) {
         say('The speaker restarts with the new settings on trial…')
         await waitBack(p.base)
@@ -341,6 +342,7 @@ export function ConfigPage(p: Ctx & { page: ConfigPageID; ents?: Entity[]; reloa
         flash('Back up. The new settings are on trial for a minute: they stay if the speaker is as healthy as before, else the old ones come back by themselves.')
       } else flash(r.changed.length ? 'Applied.' : 'No changes.')
       await load()
+      setPending({})
     } catch (e: any) {
       setErr(errText(e))
     } finally {
@@ -439,8 +441,8 @@ export function ConfigPage(p: Ctx & { page: ConfigPageID; ents?: Entity[]; reloa
       )}
       {(n > 0 || msg || busy) && (
         <div class="applybar" role="status">
-          <span class="small">{n > 0 ? `${n} change${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} a restart. It is on trial: a speaker worse off rolls back by itself.` : msg}</span>
-          {n > 0 && (
+          <span class="small">{n > 0 && !busy ? `${n} change${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} a restart. It is on trial: a speaker worse off rolls back by itself.` : msg}</span>
+          {n > 0 && !busy && (
             <span class="row tight">
               <button class="primary" disabled={busy} onClick={apply}>
                 Apply and restart
