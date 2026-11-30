@@ -32,14 +32,22 @@ func ringStepPercent(since time.Duration) int {
 	}
 }
 
+// volumePct is the speaker's volume now, in percent of what volume_max allows.
+func (a *App) volumePct() (int, error) {
+	v, err := a.mixer.Get(a.prof.Audio.Volume)
+	if err != nil {
+		return 0, err
+	}
+	return a.percentFromRaw(v), nil
+}
+
 // nudgePercent moves the level by n percent (the ring) and shows it.
 func (a *App) nudgePercent(n int) {
-	cur, err := a.mixer.Get(a.prof.Audio.Volume)
+	from, err := a.volumePct()
 	if err != nil {
 		a.log.Warn("volume get", "err", err)
 		return
 	}
-	from := a.percentFromRaw(cur)
 	to := min(max(from+n, 0), 100)
 	// Below the first 5 % level a curve jumps to that level's value, so 1..4 % would read back as
 	// 5 % and the ring could never get down to 0: skip straight between 0 and 5.

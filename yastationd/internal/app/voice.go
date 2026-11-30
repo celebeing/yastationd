@@ -106,9 +106,7 @@ func (s *satellite) startListening(src string) { s.startListeningWith(src, nil, 
 // then held's live audio (a wake that interrupted a pending reply).
 func (s *satellite) startListeningWith(src string, held *heldWake, dialogFollow bool) {
 	a := s.a
-	if a.stopVideo("voice") { // its sound would drown the request
-		a.publishDisplayMode()
-	}
+	a.yieldVideo("voice") // its sound would drown the request
 	drop := func() { // not starting: the held speech goes nowhere
 		if held != nil {
 			held.drop()

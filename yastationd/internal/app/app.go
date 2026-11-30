@@ -828,8 +828,8 @@ func (a *App) publishAllState() {
 	a.publishBrightness()
 	a.publishState("health", a.hmon.State().String())
 	a.publishState("pipeline_ok", onOff(a.hmon.State() == health.Online))
-	if v, err := a.mixer.Get(a.prof.Audio.Volume); err == nil {
-		a.publishState("volume", strconv.Itoa(a.percentFromRaw(v)))
+	if pct, err := a.volumePct(); err == nil {
+		a.publishState("volume", strconv.Itoa(pct))
 	}
 	a.publishMicMute()
 	if a.vid != nil {

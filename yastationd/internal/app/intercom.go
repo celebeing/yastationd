@@ -306,8 +306,8 @@ func (a *App) onIntercomState(st intercom.Status) {
 	a.log.Info("intercom: state", "state", st.State, "peer", st.Peer, "ended", st.Ended)
 	a.publishIntercom(st)
 	a.endShow(slotIntercom) // the state before: its ring, front and ring tone
-	if st.State != intercom.Idle && a.stopVideo("intercom") {
-		a.publishDisplayMode()
+	if st.State != intercom.Idle {
+		a.yieldVideo("intercom")
 	}
 	switch st.State {
 	case intercom.Calling:

@@ -14,8 +14,8 @@ const bluetoothSlot = "bluetooth-pair"
 
 // currentVolumePercent: the speaker's volume now (100 when the mixer can't be read).
 func (a *App) currentVolumePercent() int {
-	if v, err := a.mixer.Get(a.prof.Audio.Volume); err == nil {
-		return a.percentFromRaw(v)
+	if pct, err := a.volumePct(); err == nil {
+		return pct
 	}
 	return 100
 }

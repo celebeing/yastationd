@@ -148,8 +148,8 @@ func (a *App) mediaTick(now time.Time, level float32) {
 		levels[i] = 0 // muted while the newest plays, or until its pause takes effect
 	}
 	a.media.mu.Unlock()
-	if started && a.stopVideo("music") { // music started: the user wants that instead
-		a.publishDisplayMode()
+	if started { // music started: the user wants that instead
+		a.yieldVideo("music")
 	}
 	for _, s := range toPause {
 		ok := s.pause()

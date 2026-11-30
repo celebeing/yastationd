@@ -278,10 +278,7 @@ func (a *App) deleteVideo(name string) error {
 		return errors.New("no such video")
 	}
 	if a.isCurrentVideo(frames) {
-		if a.videoActive() {
-			a.stopVideo("its video deleted")
-			a.publishDisplayMode()
-		}
+		a.yieldVideo("its video deleted")
 		ch := map[string][]string{"video_frames": nil, "video_audio": nil} // back to the defaults
 		if _, _, err := a.applyConfigKeys(ch, "set from the Assets page", "assets"); err != nil {
 			return err

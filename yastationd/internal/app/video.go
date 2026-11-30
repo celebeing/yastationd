@@ -76,6 +76,14 @@ func (a *App) stopVideo(reason string) bool {
 	return r != nil
 }
 
+// yieldVideo stops a video for what takes the speaker instead (a voice session, a call, music,
+// its file deleted) and puts HA's Display select back on the persisted mode.
+func (a *App) yieldVideo(reason string) {
+	if a.stopVideo(reason) {
+		a.publishDisplayMode()
+	}
+}
+
 // endVideo ends run r (if it is still the current one) from the playback itself.
 func (a *App) endVideo(r *videoRun, reason string) {
 	a.video.mu.Lock()
