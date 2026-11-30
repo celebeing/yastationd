@@ -237,12 +237,17 @@ func (a *App) apiMoment(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "no such moment")
 		return
 	}
-	shows := a.momentCandidates(name)
+	// As the moment itself shows (showMoment): its top show, with what the layers below give for
+	// the surfaces it leaves out. A draft stands where it would be saved: in the pack the editor
+	// edits (?pack=, else the edit target), instead of what that pack has now.
+	layers := a.momentLayers(name)
 	var draft []show
 	if err := json.NewDecoder(io.LimitReader(r.Body, listBody)).Decode(&draft); err == nil && draft != nil {
-		shows = draft
+		layers = a.momentLayersWith(name, cmp.Or(r.URL.Query().Get("pack"), a.editTarget()), draft)
 	}
-	shown := a.play("ov_moment", name, shows, momentPreview, display.PrioExpression)
+	p := placement{slot: "ov_moment", front: display.PrioExpression, ring: display.PrioScenario,
+		kept: cmp.Or(expressions[name].ringPrio, display.PrioScenario), ttl: momentPreview}
+	shown, _ := a.showLayers(p, layers, false)
 	writeJSON(w, http.StatusOK, map[string]any{"shown": shown})
 }
 

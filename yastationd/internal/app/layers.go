@@ -42,11 +42,21 @@ func (a *App) showSurfaces(s show) surfaces {
 
 // momentLayers: the moment's definitions, top first: each pack of the stack that defines it,
 // then the built-in theme.
-func (a *App) momentLayers(name string) [][]show {
+func (a *App) momentLayers(name string) [][]show { return a.momentLayersWith(name, "", nil) }
+
+// momentLayersWith is momentLayers as it would be with draft saved as pack's definition of the
+// moment (the moments editor's preview): in pack's place in the stack, instead of what pack has
+// now; on top when pack is not worn. pack "" = as it is.
+func (a *App) momentLayersWith(name, pack string, draft []show) [][]show {
 	var out [][]show
 	packs := a.installedPacks()
 	kind := a.packDisplay()
+	placed := pack == ""
 	for _, id := range a.themeStack() {
+		if id == pack {
+			out, placed = append(out, draft), true
+			continue
+		}
 		p := packs[id]
 		if p == nil {
 			continue
@@ -57,6 +67,9 @@ func (a *App) momentLayers(name string) [][]show {
 				break
 			}
 		}
+	}
+	if !placed {
+		out = append([][]show{draft}, out...)
 	}
 	return append(out, a.momentDefault(name))
 }
@@ -177,10 +190,15 @@ func bareSteps(ref string, ttl time.Duration) []scenarioStep {
 // layers below give for the surfaces it leaves out. Reports whether it showed anything and when its
 // last sound ends.
 func (a *App) showMoment(p placement, name string, silent bool) (bool, time.Duration) {
+	return a.showLayers(p, a.momentLayers(name), silent)
+}
+
+// showLayers is showMoment of the given layers, top first (a moment's own, or with a draft of the
+// owner's on top: the moments editor's preview).
+func (a *App) showLayers(p placement, layers [][]show, silent bool) (bool, time.Duration) {
 	// The top layer is the first that defines the moment: when nothing of it plays here (or it is
 	// an empty list, the moment turned off), nothing shows — the surfaces below come only under
 	// a show of it.
-	layers := a.momentLayers(name)
 	if s, ok := a.firstAvailable(layers[0]); ok {
 		ring, sound := a.layered(layers, 0, s)
 		steps, isSteps := a.showSteps(s)

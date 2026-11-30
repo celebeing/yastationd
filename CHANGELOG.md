@@ -12,6 +12,10 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
 - What HA still sends on a connection the speaker dropped (a timeout, «стоп», a cancelled reply)
   is ignored.
 
+**Moments**
+- The moments editor's preview plays a moment the way the speaker will: its top show with the ring
+  and the sound the packs below give for what it leaves out (it showed the top show alone).
+
 **Fixes**
 - Intercom: a call whose sound output could not open hung the intercom for good (the call stayed
   "in call", later calls did nothing) and left the microphones in their call mode. It now ends.

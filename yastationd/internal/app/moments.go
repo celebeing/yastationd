@@ -270,29 +270,6 @@ func (a *App) showSteps(s show) ([]scenarioStep, bool) {
 	return nil, false
 }
 
-// play shows the first available of shows in slot. A bare reference is express(); the others
-// run as steps in slot. A moment named after an expression with a ring part (the voice stages)
-// keeps that ring under a show of the owner's that has none.
-func (a *App) play(slot, name string, shows []show, ttl time.Duration, prio int) bool {
-	for _, s := range shows {
-		if !a.available(s) {
-			continue
-		}
-		steps, ok := a.showSteps(s)
-		if !ok {
-			return a.expressAt(slot, oneOf(s.Ref, a.refAvailable), ttl, prio)
-		}
-		e := expressions[name]
-		if e.ring == "" || stepsHaveRing(steps) {
-			e.ring = ""
-		}
-		a.runSteps(placement{slot: slot, front: prio, ring: display.PrioScenario, kept: e.ringPrio, ttl: ttl}, steps, e.ring)
-		a.markMoment(slot, name)
-		return true
-	}
-	return false
-}
-
 // hook fires a moment of the catalogue in its slot, at its priorities (defaulttheme.go).
 func (a *App) hook(name string) bool {
 	shown, _ := a.fire(name)
