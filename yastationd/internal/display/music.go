@@ -31,27 +31,6 @@ func (f Seg7Front) ClockLevels(now time.Time, loc *time.Location, _ []float64, b
 	return f.Clock(now, loc, brightness)
 }
 
-func (f PixelFront) MarqueeTime(s string, step time.Duration) time.Duration {
-	if !f.usesPixelText() {
-		return f.Seg7Front.MarqueeTime(s, step)
-	}
-	if f.bigDigitsText(s) != "" {
-		return 0
-	}
-	lines, fits := f.textLayout(s)
-	if lines == 2 {
-		ls, _ := wrapText(font5, s, f.W)
-		if pages := (len(ls) + 1) / 2; pages > 1 {
-			return time.Duration(pages) * textPage
-		}
-		return 0
-	}
-	if fits {
-		return 0
-	}
-	return time.Duration(font7.width(s)+f.W-f.W/2) * marqueePxStep(step)
-}
-
 // HasLevels: the small clock and at least four rows of bars fit.
 func (f PixelFront) HasLevels() bool {
 	return f.W >= smallDigits.width("00:00") && f.H >= 10

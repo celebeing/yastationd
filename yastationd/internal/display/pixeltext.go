@@ -76,67 +76,96 @@ func (f PixelFront) bigDigitsText(s string) string {
 			return ""
 		}
 	}
-	if bigDigits.width(s) > f.W || f.H < 9 {
+	if bigDigits.width(s) > f.W || f.H < bigDigits.h {
 		return ""
 	}
 	return s
 }
 
-// textLayout picks the layout for s: 1 or 2 lines, and whether it fits without moving.
-func (f PixelFront) textLayout(s string) (lines int, fits bool) {
-	one := font7.width(s) <= f.W && f.H >= font7.h
-	ls, wrapped := wrapText(font5, s, f.W)
-	two := wrapped && len(ls) <= 2 && f.H >= 2*font5.h+1
-	switch f.TextLines {
-	case 1:
-		return 1, one
-	case 2:
-		if wrapped && f.H >= 2*font5.h+1 {
-			return 2, two // pages when more than two lines
-		}
-		return 1, one // a word too long for a line: the scrolling line
-	}
-	switch {
-	case one:
-		return 1, true
-	case two:
-		return 2, true
-	}
-	return 1, false
+// textPlan is how a text is shown: decided once for a string (wrapping is not free, and a
+// marquee draws 50 frames a second), drawn at any moment after.
+type textPlan struct {
+	digits string   // the clock's digits, standing still ("" = not that)
+	two    bool     // the two-line layout (font5), else one line (font7)
+	lines  []string // two lines: every wrapped line, shown two at a time
+	line   string   // the one-line layout: the text, in font7
+	width  int      // its width
+	fits   bool     // it stands still (it fits; else it scrolls, or turns pages)
 }
 
-// textCanvas draws s at time t since it appeared (t moves a scrolling line and turns pages).
-func (f PixelFront) textCanvas(s string, t, pxStep time.Duration) canvas {
-	c := newCanvas(f.W, f.H)
+// planText picks the layout for s: the clock's digits, 1 or 2 lines, and whether it fits without
+// moving.
+func (f PixelFront) planText(s string) textPlan {
 	if d := f.bigDigitsText(s); d != "" {
-		c.center(bigDigits, d, (f.H-9)/2, 1)
-		return c
+		return textPlan{digits: d, fits: true}
 	}
-	lines, fits := f.textLayout(s)
-	if lines == 2 {
-		ls, _ := wrapText(font5, s, f.W)
+	one := font7.width(s) <= f.W && f.H >= font7.h
+	ls, wrapped := wrapText(font5, s, f.W)
+	room := f.H >= 2*font5.h+1
+	two := wrapped && len(ls) <= 2 && room
+	oneLine := textPlan{line: s, width: font7.width(s), fits: one}
+	twoLines := textPlan{two: true, lines: ls, fits: two}
+	switch f.TextLines {
+	case 1:
+		return oneLine
+	case 2:
+		if wrapped && room {
+			return twoLines // pages when more than two lines
+		}
+		return oneLine // a word too long for a line: the scrolling line
+	}
+	if !one && two {
+		return twoLines
+	}
+	return oneLine
+}
+
+// pages is the number of two-line pages (1 for anything that does not turn pages).
+func (p textPlan) pages() int { return max((len(p.lines)+1)/2, 1) }
+
+// duration is how long the text takes to show once on a screen w wide: every page, or one pass
+// of the scrolling line; 0 when it stands still.
+func (p textPlan) duration(w int, pxStep time.Duration) time.Duration {
+	switch {
+	case p.digits != "":
+		return 0
+	case p.two:
+		if p.pages() > 1 {
+			return time.Duration(p.pages()) * textPage
+		}
+		return 0
+	case p.fits:
+		return 0
+	}
+	return time.Duration(p.scrollPeriod(w)) * pxStep
+}
+
+// scrollPeriod is the columns a scrolling line travels in one pass: in from the middle (so the
+// start is not lost behind whatever was on screen before), out at the left.
+func (p textPlan) scrollPeriod(w int) int { return p.width + w - w/2 }
+
+// drawText draws the plan at time t since the text appeared (t moves a scrolling line and turns
+// pages; pxStep 0 = stand still).
+func (f PixelFront) drawText(p textPlan, t, pxStep time.Duration) canvas {
+	c := newCanvas(f.W, f.H)
+	switch {
+	case p.digits != "":
+		c.center(bigDigits, p.digits, (f.H-bigDigits.h)/2, 1)
+	case p.two:
+		ls := p.lines
 		if len(ls) > 2 { // pages of two lines
-			pages := (len(ls) + 1) / 2
-			p := int(t/textPage) % pages
-			ls = ls[2*p : min(2*p+2, len(ls))]
+			pg := int(t/textPage) % p.pages()
+			ls = ls[2*pg : min(2*pg+2, len(ls))]
 		}
 		top := (f.H - (2*font5.h + 1)) / 2
 		for i, l := range ls {
-			c.print(font5, l, (f.W-font5.width(l))/2, top+i*(font5.h+1), 1)
+			c.center(font5, l, top+i*(font5.h+1), 1)
 		}
-		return c
+	case p.fits || pxStep <= 0:
+		c.center(font7, p.line, (f.H-font7.h)/2, 1)
+	default: // a repeat comes in from the middle again
+		c.print(font7, p.line, f.W/2-int(t/pxStep)%p.scrollPeriod(f.W), (f.H-font7.h)/2, 1)
 	}
-	y := (f.H - font7.h) / 2
-	w := font7.width(s)
-	if fits || pxStep <= 0 {
-		c.print(font7, s, (f.W-w)/2, y, 1)
-		return c
-	}
-	// In from the middle (so the start is not lost behind whatever was on screen before), out at
-	// the left; a repeat comes in from the middle again.
-	period := w + f.W - f.W/2
-	x := f.W/2 - int(t/pxStep)%period
-	c.print(font7, s, x, y, 1)
 	return c
 }
 
@@ -148,7 +177,7 @@ func (f PixelFront) Text(s string, brightness int) FrontFrame {
 	if !f.usesPixelText() {
 		return f.Seg7Front.Text(s, brightness)
 	}
-	return FrontFrame{Px: f.textCanvas(s, 0, 0).pixels(f.Gamma, brightness)}
+	return FrontFrame{Px: f.drawText(f.planText(s), 0, 0).pixels(f.Gamma, brightness)}
 }
 
 // Marquee shows s, scrolling (one line) or paging (two lines) when it does not fit. step is the
@@ -158,14 +187,22 @@ func (f PixelFront) Marquee(s string, step time.Duration, brightness func() int)
 	if !f.usesPixelText() {
 		return f.Seg7Front.Marquee(s, step, brightness)
 	}
-	pxStep := marqueePxStep(step)
+	plan, pxStep := f.planText(s), marqueePxStep(step)
 	var start time.Time
 	return func(now time.Time, _ FrontFrame) (FrontFrame, bool) {
 		if start.IsZero() {
 			start = now
 		}
-		return FrontFrame{Px: f.textCanvas(s, now.Sub(start), pxStep).pixels(f.Gamma, brightness())}, false
+		return FrontFrame{Px: f.drawText(plan, now.Sub(start), pxStep).pixels(f.Gamma, brightness())}, false
 	}
+}
+
+// MarqueeTime is how long Marquee takes to show s once (0: it stands still).
+func (f PixelFront) MarqueeTime(s string, step time.Duration) time.Duration {
+	if !f.usesPixelText() {
+		return f.Seg7Front.MarqueeTime(s, step)
+	}
+	return f.planText(s).duration(f.W, marqueePxStep(step))
 }
 
 // marqueePxStep: ~1.5 characters per seg7 step.
@@ -185,14 +222,9 @@ func (f PixelFront) Countdown(deadline time.Time, brightness func() int) RenderF
 		return f.Seg7Front.Countdown(deadline, brightness)
 	}
 	return func(now time.Time, _ FrontFrame) (FrontFrame, bool) {
-		left := deadline.Sub(now)
-		if left <= 0 {
+		s, done := countdownText(deadline.Sub(now), false)
+		if done {
 			return FrontFrame{}, true
-		}
-		secs := int((left + time.Second - 1) / time.Second)
-		s := twoDigits(secs/60) + ":" + twoDigits(secs%60)
-		if secs >= 3600 {
-			s = strconv.Itoa(secs/3600) + ":" + twoDigits(secs/60%60)
 		}
 		return f.Text(s, brightness()), false
 	}

@@ -131,22 +131,29 @@ func Clock(now time.Time, loc *time.Location, brightness int) MatrixFrame {
 // finishes when it reaches zero, so a timer keeps ticking with no HA connection.
 func Countdown(deadline time.Time, brightness func() int) RenderFunc[MatrixFrame] {
 	return func(now time.Time, _ MatrixFrame) (MatrixFrame, bool) {
-		left := deadline.Sub(now)
-		if left <= 0 {
+		s, done := countdownText(deadline.Sub(now), true)
+		if done {
 			return MatrixFrame{}, true
-		}
-		secs := int((left + time.Second - 1) / time.Second)
-		var s string
-		if secs >= 3600 {
-			s = strconv.Itoa(secs/3600) + ":" + twoDigits(secs/60%60)
-			if secs/3600 < 10 {
-				s = " " + s
-			}
-		} else {
-			s = twoDigits(secs/60) + ":" + twoDigits(secs%60)
 		}
 		return Text(s, brightness()), false
 	}
+}
+
+// countdownText is the time left as a countdown shows it: MM:SS, H:MM once it is an hour or
+// more (pad: a space before a single hour digit, for four fixed cells); done at zero.
+func countdownText(left time.Duration, pad bool) (s string, done bool) {
+	if left <= 0 {
+		return "", true
+	}
+	secs := int((left + time.Second - 1) / time.Second)
+	if secs < 3600 {
+		return twoDigits(secs/60) + ":" + twoDigits(secs%60), false
+	}
+	s = strconv.Itoa(secs/3600) + ":" + twoDigits(secs/60%60)
+	if pad && secs/3600 < 10 {
+		s = " " + s
+	}
+	return s, false
 }
 
 func twoDigits(n int) string {

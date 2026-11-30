@@ -51,20 +51,27 @@ func TestWrapText(t *testing.T) {
 
 func TestPixelTextLayouts(t *testing.T) {
 	f := PixelFront{W: 21, H: 12}
-	if l, fits := f.textLayout("ОК"); l != 1 || !fits {
+	layout := func(s string) (lines int, fits bool) { // the plan's layout, as (1 or 2 lines, stands still)
+		p := f.planText(s)
+		if p.two {
+			return 2, p.fits
+		}
+		return 1, p.fits
+	}
+	if l, fits := layout("ОК"); l != 1 || !fits {
 		t.Error("a short word: one line")
 	}
-	if l, fits := f.textLayout("ОК ДА"); l != 2 || !fits {
+	if l, fits := layout("ОК ДА"); l != 2 || !fits {
 		t.Errorf("auto: two short words fit two lines, got %d %v", l, fits)
 	}
-	if l, fits := f.textLayout("Это длинное сообщение"); l != 1 || fits {
+	if l, fits := layout("Это длинное сообщение"); l != 1 || fits {
 		t.Error("auto: a long text scrolls in one line")
 	}
 	f.TextLines = 2
-	if l, _ := f.textLayout("Это не все дома"); l != 2 {
+	if l, _ := layout("Это не все дома"); l != 2 {
 		t.Error("forced two lines, paged")
 	}
-	if l, fits := f.textLayout("Привет мир"); l != 1 || fits {
+	if l, fits := layout("Привет мир"); l != 1 || fits {
 		t.Error("forced two lines: a long word scrolls in one line")
 	}
 	if f.bigDigitsText("12:34") != "12:34" || f.bigDigitsText(" 5:07") != "5:07" || f.bigDigitsText("1234567") != "" {
@@ -72,8 +79,8 @@ func TestPixelTextLayouts(t *testing.T) {
 	}
 	// A scrolling line moves.
 	f.TextLines = 1
-	a := f.textCanvas("Длинный текст", 0, 50*time.Millisecond)
-	b := f.textCanvas("Длинный текст", 500*time.Millisecond, 50*time.Millisecond)
+	a := f.drawText(f.planText("Длинный текст"), 0, 50*time.Millisecond)
+	b := f.drawText(f.planText("Длинный текст"), 500*time.Millisecond, 50*time.Millisecond)
 	same := true
 	for i := range a.v {
 		if a.v[i] != b.v[i] {
