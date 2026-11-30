@@ -109,8 +109,7 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 		a.matrixStack.Remove(slot)
 	}
 	if e.ring == "" && !keepRing { // the slot moves on as a whole: no ring part left from before
-		a.ringStack.Remove(slot)
-		a.removeOuter(slot)
+		a.clearRing(slot)
 	}
 	if e.ring != "" {
 		if r := effect(e.ring); r != nil {
@@ -138,9 +137,7 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 // unexpress clears slot on every surface (and stops a sequence running there).
 func (a *App) unexpress(slot string) {
 	a.cancelSteps(slot)
-	a.ringStack.Remove(slot)
-	a.removeOuter(slot)
-	a.matrixStack.Remove(slot)
+	a.clearSlot(slot)
 }
 
 // newFront picks the front display's scene catalogue by its kind. Animations are searched in the

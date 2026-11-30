@@ -298,9 +298,7 @@ func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
 	mine := func() bool { return a.seqs.current(slot, run) } // the slot still runs this show
 	end := func() {
 		a.seqs.finish(slot, run, func() {
-			a.ringStack.Remove(slot)
-			a.removeOuter(slot)
-			a.matrixStack.Remove(slot)
+			a.clearSlot(slot)
 		})
 	}
 	var deadline <-chan time.Time
@@ -385,7 +383,7 @@ func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keep
 		}
 	}
 	if st.Text != "" && a.front != nil {
-		a.pushFront(slot, prio, d, a.front.Marquee(st.Text, a.marqueeStep(), a.brightness))
+		a.pushFront(slot, prio, d, a.marqueeOf(st.Text))
 		front = true
 	}
 	if !front && st.Else != "" {
@@ -402,6 +400,7 @@ func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keep
 	}
 	if !ring {
 		a.ringStack.Remove(slot)
+		a.unfollowRing(slot)
 	}
 	if !front {
 		a.matrixStack.Remove(slot)
@@ -463,6 +462,22 @@ func (a *App) outerEffect(slot, outer, ring string) string {
 // pushOuter puts a moment's layer on the outer ring, capped as pushRing's.
 func (a *App) pushOuter(slot string, prio int, ttl time.Duration, name string, r display.RenderFunc[display.RingFrame]) {
 	a.outerStack.Push(slot, prio, ttl, yielding(a.yieldOf(slot), a.capRing(name, r, ttl == 0)))
+}
+
+// clearRing takes slot's layer off the ring and the outer ring, and lets the rear strip go if
+// it followed that layer.
+func (a *App) clearRing(slot string) {
+	a.ringStack.Remove(slot)
+	a.removeOuter(slot)
+	a.unfollowRing(slot)
+}
+
+// clearSlot takes slot's layers off every surface: the ring, the outer ring, the front display.
+// The one way a slot's layers go (a removal that forgot a surface left it showing: an alarm's
+// outer ring).
+func (a *App) clearSlot(slot string) {
+	a.clearRing(slot)
+	a.matrixStack.Remove(slot)
 }
 
 func (a *App) removeOuter(slot string) {

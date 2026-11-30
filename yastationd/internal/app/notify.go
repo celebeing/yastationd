@@ -82,7 +82,7 @@ func (a *App) notify(n notice) {
 	if n.Text != "" && a.cfg().NotifyShowText && a.front != nil {
 		secs := a.store.get().TextSecs
 		a.matrixStack.Push(notifyTextSlot, display.PrioScenario, time.Duration(secs)*time.Second,
-			a.front.Marquee(n.Text, a.marqueeStep(), a.brightness))
+			a.marqueeOf(n.Text))
 	}
 	if mode == alertsLoud && (n.Speak == nil || *n.Speak) {
 		a.sayAloud(n.Text)

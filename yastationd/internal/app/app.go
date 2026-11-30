@@ -384,6 +384,12 @@ func (a *App) marqueeStep() time.Duration {
 	return time.Duration(float64(marqueeBaseStep) / a.cfg().MarqueeSpeed)
 }
 
+// marqueeOf is text on the front display, scrolling at marquee_speed when it does not fit, at the
+// display's brightness (the caller has checked there is a front display).
+func (a *App) marqueeOf(text string) display.RenderFunc[display.FrontFrame] {
+	return a.front.Marquee(text, a.marqueeStep(), a.brightness)
+}
+
 // matrixBase is the front display's bottom layer: the persisted display mode (clock, message,
 // off), or the video while it plays.
 func (a *App) matrixBase(now time.Time) display.FrontFrame {

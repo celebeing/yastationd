@@ -211,8 +211,7 @@ func (a *App) stopAlarmBy(by string) bool {
 	a.log.Info("alarm: stopped", "by", cmp.Or(by, "this speaker"))
 	a.alarmStopped(by)
 	close(stop)
-	a.ringStack.Remove(slotAlarm)
-	a.matrixStack.Remove(slotAlarm)
+	a.clearSlot(slotAlarm)
 	return true
 }
 

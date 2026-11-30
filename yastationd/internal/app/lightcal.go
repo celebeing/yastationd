@@ -91,8 +91,7 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 		})
 		time.Sleep(lightCalEvery) // the lights go out first
 		reading, err := a.measureLight()
-		a.matrixStack.Remove(slotLightCal)
-		a.ringStack.Remove(slotLightCal)
+		a.clearSlot(slotLightCal)
 		if err != nil || reading <= 0 {
 			writeErr(w, http.StatusUnprocessableEntity, "the sensor reads nothing: is it covered?")
 			return
