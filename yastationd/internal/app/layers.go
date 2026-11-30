@@ -34,7 +34,7 @@ func stepSurfaces(st scenarioStep) surfaces {
 	return surfaces{
 		front: st.anim() != "" || st.Text != "" || st.Else != "" || (st.Express != "" && st.Express != surfaceNone),
 		ring:  st.ringName() != "" || st.Outer != "",
-		sound: st.Sound != "" || st.Phrase != "",
+		sound: st.Sound != "" || st.Phrase != "" || st.Say != "",
 	}
 }
 
@@ -146,14 +146,17 @@ func (th *theme) soundOnly(s show) []scenarioStep {
 	out := make([]scenarioStep, 0, len(steps))
 	silent := true
 	for _, st := range th.timed(steps) {
-		n := scenarioStep{Sound: st.Sound, Phrase: st.Phrase, Ms: st.Ms, Hold: st.Hold}
+		n := scenarioStep{Sound: st.Sound, Phrase: st.Phrase, Say: st.Say, Ms: st.Ms, Hold: st.Hold}
 		if n.Sound == surfaceNone {
 			n.Sound = ""
 		}
 		if n.Phrase == surfaceNone {
 			n.Phrase = ""
 		}
-		if n.Sound != "" || n.Phrase != "" {
+		if n.Say == surfaceNone {
+			n.Say = ""
+		}
+		if n.Sound != "" || n.Phrase != "" || n.Say != "" {
 			silent = false
 		}
 		out = append(out, n)
@@ -168,7 +171,7 @@ func (th *theme) soundOnly(s show) []scenarioStep {
 func (th *theme) withoutSound(steps []scenarioStep) []scenarioStep {
 	out := th.timed(steps)
 	for i := range out {
-		out[i].Sound, out[i].Phrase = "", ""
+		out[i].Sound, out[i].Phrase, out[i].Say = "", "", ""
 	}
 	return out
 }

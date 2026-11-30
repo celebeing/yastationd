@@ -128,3 +128,6 @@ func (a *App) showNoticeText(text string) {
 }
 
 func (a *App) hideNoticeText() { a.stage.front.Remove(slotNotifyText) }
+
+// say asks Home Assistant to say text in the pipeline's voice (a show's "say": showHost).
+func (a *App) say(text string) { a.alerts.say(text) }

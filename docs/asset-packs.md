@@ -49,6 +49,12 @@ call's duration, the setup gesture's progress, a track title, a video, HA's comm
   assistant's answers go on); a newer sound in the same slot cuts the older one, other slots'
   sounds and a call's ring tone are not touched.
 - `phrase`: a sound name played as speech: it stops other playback first (like the error phrase).
+- `say`: words, not a file: Home Assistant says them in the assistant's voice
+  (`"say": "Спокойной ночи."`; [alerts.md](alerts.md), "Saying aloud"). The text is taken as it
+  is (no random choice, no fallbacks). It needs HA and the Say aloud automation, comes a second
+  or two after the step starts, and the step does not wait for it: give the step its own `ms`.
+  `say` is on the sound surface: a layer above with a sound, a phrase or words of its own takes
+  its place, and `"say": "none"` empties it.
 
 A sound name resolves through the theme stack (`sounds/<name>.wav` of each pack, top first), then
 `<cfw>/sounds/<name>.wav` (the decoded stock sounds, `make sounds`), else it is silent. A step with
@@ -93,7 +99,7 @@ places other assistants beep.
 | `alert_firing`, `alert_firing_warning`, `alert_firing_critical` | a Grafana alert fired ([alerts.md](alerts.md)): a white flash, an amber blink, a fast red blink, each with `notification_sound`; in the quiet mode without the sound |
 | `alert_active` (held) / `alert_resolved` | a red pulse while an alert is on (never a sound) / the green flash |
 | `notify_good`, `notify_info`, `notify_bad` | a one-off notification by its tone: a green, white, amber flash, each with `notification_sound`; in the quiet mode without the sound |
-| `goodnight`, `goodmorning` | HA's bedtime and morning routines (`scenario/set goodnight` / `goodmorning`, which fire the moments): the built-in scenarios of those names, a blink then the sleep face / the sleep face, the eyes, happy; no sound (a pack adds one; without one, a `say` text in the command is said by HA instead, [alerts.md](alerts.md), "Saying aloud"). They play in the scenario slot: `scenario/set {"stop": true}` ends them |
+| `goodnight`, `goodmorning` | HA's bedtime and morning routines (`scenario/set goodnight` / `goodmorning`, which fire the moments): the built-in scenarios of those names, a blink then the sleep face / the sleep face, the eyes, happy; no sound (a pack adds one, or words: `"say"`). They play in the scenario slot: `scenario/set {"stop": true}` ends them |
 
 Station 3's profile keeps its old silence: `moment.volume_change`, `moment.announce` empty and
 `moment.voice_unavailable = ring:unavailable` (orion.conf).

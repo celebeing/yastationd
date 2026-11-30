@@ -116,14 +116,11 @@ same area as that speaker, with `preannounce: false`. The announcement comes bac
 any other, but within 30 s of its request it plays without the announce chime: the alert's own
 moment came just before. Alerts and notifications share this way out.
 
-A show HA asks for has it too: `scenario/set` takes `"say": "<text>"`
-(`{"name": "goodnight", "say": "Спокойной ночи."}`, the same with inline `steps` or a scenario's
-name). The text is the show's reply when it plays no sound or phrase of its own on this speaker
-(the built-in good night is pictures only; a pack worn on the speaker may give it a voice, and a
-sound the speaker does not have counts as none): the speaker fires the event with it, whatever the
-notifications' mode, because it answers a command and is not a notification. A show with a sound
-leaves the text out. So an HA routine can answer with an empty response and let each speaker
-decide between its pack's voice and the words.
+So does any show: a step's `say` (or the reference `say:<text>`) is words said this way
+([asset-packs.md](asset-packs.md)), whatever the notifications' mode. That is how a moment gets a
+voice without a recorded file: HA's bedtime routine answers with an empty response and fires
+`scenario/set goodnight`, and what is heard is the theme's choice: a pack's sound, a pack's
+words, or nothing (the built-in good night is pictures only).
 
 `alerts_speak` (shared) picks which alerts are said, with the same matchers; the default is
 `severity=critical`; empty says every one.

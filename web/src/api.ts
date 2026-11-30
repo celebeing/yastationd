@@ -198,6 +198,8 @@ export type Step = {
   text?: string
   sound?: string
   phrase?: string
+  /** words Home Assistant says in the assistant's voice */
+  say?: string
   ms?: number
   hold?: boolean
 }

@@ -69,25 +69,18 @@ func (a *App) cmdScenario(payload []byte) {
 	var c struct {
 		Name string `json:"name"`
 		Stop bool   `json:"stop"`
-		// Say: the words of this show, for when it plays no sound of its own here (the built-in
-		// goodnight is pictures; a pack may give it a voice): the speaker then asks Home Assistant
-		// to say them, as it does for an alert. Left out when the show has a sound.
-		Say string `json:"say"`
 		scenario
 	}
 	if err := json.Unmarshal(payload, &c); err != nil {
 		c.Name = strings.TrimSpace(string(payload))
 	}
-	var sound time.Duration // when the show's last sound ends; 0: it plays none here
 	switch {
 	case c.Stop || c.Name == animOff:
 		a.stopScenario()
-		return
 	case len(c.Steps) > 0:
 		a.runScenario(c.scenario)
-		sound = a.shows.lib.soundEnd(c.Steps)
 	case scenarioMoments[c.Name]: // a moment by the scenario's name: the packs may change it
-		_, sound = a.fire(c.Name)
+		a.hook(c.Name)
 	case c.Name != "":
 		s, err := a.shows.lib.scenario(c.Name)
 		if err != nil {
@@ -95,13 +88,6 @@ func (a *App) cmdScenario(payload []byte) {
 			return
 		}
 		a.runScenario(s)
-		sound = a.shows.lib.soundEnd(s.Steps)
-	default:
-		return
-	}
-	if c.Say != "" && sound == 0 {
-		// Whatever the notifications' mode: this answers a command, it is not a notification.
-		a.alerts.say(c.Say)
 	}
 }
 

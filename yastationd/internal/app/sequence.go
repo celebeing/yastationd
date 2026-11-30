@@ -28,6 +28,7 @@ type scenarioStep struct {
 	Else    string `json:"else,omitempty"`    // the front when the anim is not on this display: blank, setup, alarm
 	Sound   string `json:"sound,omitempty"`   // a sound name (sounds.go), played beside everything else
 	Phrase  string `json:"phrase,omitempty"`  // a sound name played as speech: other playback stops
+	Say     string `json:"say,omitempty"`     // words Home Assistant says in the pipeline's voice (docs/alerts.md, "Saying aloud"); the text as it is, no random choice
 	Ms      int    `json:"ms,omitempty"`      // how long; 0 = the animation's own length
 	Hold    bool   `json:"hold,omitempty"`    // the last step stays (looping, its sound too) until the slot moves on
 	Strip   string `json:"strip,omitempty"`   // "follow": the rear strip follows this step's ring at the back (stripfollow.go); the warning lights always do
@@ -205,7 +206,7 @@ func (st scenarioStep) ringName() string {
 
 // stepAvailable: the step shows or plays something on this speaker.
 func (lb *library) stepAvailable(st scenarioStep) bool {
-	if st.Sound == surfaceNone || st.Phrase == surfaceNone || st.Ring == surfaceNone || st.anim() == surfaceNone {
+	if st.Sound == surfaceNone || st.Phrase == surfaceNone || st.Ring == surfaceNone || st.anim() == surfaceNone || st.Say != "" {
 		return true // a surface emptied on purpose (layers.go)
 	}
 	if st.Sound != "" && anyOf(st.Sound, lb.soundOK) || st.Phrase != "" && anyOf(st.Phrase, lb.soundOK) {
@@ -386,6 +387,9 @@ func (se *showEngine) showStep(p placement, st scenarioStep, d time.Duration, ho
 	}
 	if st.Phrase != "" {
 		se.host.playSound(slot, st.Phrase, true)
+	}
+	if st.Say != "" && st.Say != surfaceNone {
+		se.host.say(st.Say)
 	}
 	if !ring { // (the outer ring's layer was dealt with above)
 		se.stage.ring.Remove(slot)

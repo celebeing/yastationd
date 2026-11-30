@@ -10,7 +10,7 @@ import { errText } from './util'
 // light the ring, show an animation or text and play a sound at once). Changes are saved on the
 // speaker (<cfw>/moments.json) and apply at once.
 
-type Kind = 'expression' | 'anim' | 'scenario' | 'sound' | 'ring' | 'sequence'
+type Kind = 'expression' | 'anim' | 'scenario' | 'sound' | 'ring' | 'say' | 'sequence'
 
 function kindOf(s: Show, cat: MomentCatalog): Kind {
   if (typeof s !== 'string') return 'sequence'
@@ -18,12 +18,13 @@ function kindOf(s: Show, cat: MomentCatalog): Kind {
   if (s.startsWith('anim:')) return 'anim'
   if (s.startsWith('sound:') || s.startsWith('phrase:')) return 'sound'
   if (s.startsWith('ring:')) return 'ring'
+  if (s.startsWith('say:')) return 'say'
   if ((cat.expressions || []).includes(s)) return 'expression'
   if (hasAnim(s, cat)) return 'anim'
   return 'expression'
 }
 
-const refName = (s: string) => s.replace(/^(scenario|anim|sound|phrase|ring):/, '')
+const refName = (s: string) => s.replace(/^(scenario|anim|sound|phrase|ring|say):/, '')
 
 /** hasSound: one of a sound name's random choices ("a,b") or fallbacks ("a|b") is on this speaker. */
 const hasSound = (name: string, cat: MomentCatalog) => name.split(/[,|]/).some((n) => (cat.sounds || []).includes(n.trim()))
@@ -35,7 +36,7 @@ const hasAnim = (name: string, cat: MomentCatalog) => name.split(',').some((n) =
 function stepParts(st: Step): string[] {
   const ring = st.ring && `ring ${st.ring}${st.color ? ' ' + hex(st.color) : ''}`
   const outer = st.outer && `outer ring ${st.outer}`
-  return [st.express, st.anim || st.matrix, ring, outer, st.text && `“${st.text}”`, st.sound && `sound ${st.sound}`, st.phrase && `say ${st.phrase}`].filter(Boolean) as string[]
+  return [st.express, st.anim || st.matrix, ring, outer, st.text && `“${st.text}”`, st.sound && `sound ${st.sound}`, st.phrase && `say ${st.phrase}`, st.say && `says “${st.say}”`].filter(Boolean) as string[]
 }
 
 /** describe: one line for a candidate. */
@@ -50,6 +51,7 @@ function describe(s: Show, cat: MomentCatalog): string {
   }
   const k = kindOf(s, cat)
   if (k === 'sound') return `${s.startsWith('phrase:') ? 'say' : 'sound'} ${refName(s)}`
+  if (k === 'say') return `says “${refName(s)}”`
   return k === 'expression' ? s : `${k === 'anim' ? 'animation' : k} ${refName(s)}`
 }
 
@@ -66,6 +68,8 @@ function has(s: Show, cat: MomentCatalog): boolean {
       return hasSound(n, cat)
     case 'ring':
       return (cat.ring_effects || []).includes(n)
+    case 'say': // words: Home Assistant says them, whatever the speaker has
+      return true
     default:
       return n.split(',').some((x) => (cat.expressions || []).includes(x.trim())) || hasAnim(n, cat)
   }
@@ -216,6 +220,8 @@ function MomentEditor(p: { m: Moment; cat: MomentCatalog; pack: string; onPlay: 
         return 'sound:' + ((cat.sounds || [])[0] || '')
       case 'ring':
         return 'ring:' + ((cat.ring_effects || [])[0] || '')
+      case 'say':
+        return 'say:'
       default:
         return { steps: [{ express: (cat.expressions || [])[0] || '', hold: stage }] }
     }
@@ -233,6 +239,7 @@ function MomentEditor(p: { m: Moment; cat: MomentCatalog; pack: string; onPlay: 
               <option value="scenario">scenario</option>
               <option value="sound">sound</option>
               <option value="ring">ring</option>
+              <option value="say">words</option>
               <option value="sequence">sequence</option>
             </select>
             {typeof s === 'string' && <RefPicker s={s} kind={kindOf(s, cat)} cat={cat} onChange={(v) => set(i, v)} />}
@@ -284,6 +291,7 @@ function RefPicker({ s, kind, cat, onChange }: { s: string; kind: Kind; cat: Mom
     )
   if (kind === 'anim') return <AnimPicker value={n} cat={cat} onChange={(v) => onChange('anim:' + v)} />
   if (kind === 'sound') return <SoundPicker name={n} phrase={s.startsWith('phrase:')} cat={cat} onChange={(v, ph) => onChange((ph ? 'phrase:' : 'sound:') + v)} />
+  if (kind === 'say') return <input class="say" value={n} placeholder="words to say" title="Home Assistant says these words in the assistant's voice (needs the Say aloud automation)" onInput={(e) => onChange('say:' + e.currentTarget.value)} />
   if (kind === 'ring')
     return (
       <select aria-label="Ring effect" value={n} onChange={(e) => onChange('ring:' + e.currentTarget.value)}>
@@ -346,13 +354,14 @@ function OneOf(p: { value: string; add: string; what: string; hideAdd?: boolean;
   )
 }
 
-type StepKind = 'express' | 'anim' | 'ring' | 'text' | 'sound' | 'pause'
+type StepKind = 'express' | 'anim' | 'ring' | 'text' | 'sound' | 'say' | 'pause'
 function stepKind(st: Step): StepKind {
   if (st.express) return 'express'
   if (st.anim || st.matrix) return 'anim'
   if (st.ring) return 'ring'
   if (st.text !== undefined) return 'text'
-  return st.sound || st.phrase ? 'sound' : 'pause'
+  if (st.sound || st.phrase) return 'sound'
+  return st.say !== undefined ? 'say' : 'pause'
 }
 
 /** hex and rgb convert a ring colour between the step's [r,g,b] and a colour input's #rrggbb. */
@@ -404,6 +413,8 @@ function SequenceEditor({ steps, cat, stage, onChange }: { steps: Step[]; cat: M
         return { text: '', ms: 3000 }
       case 'sound':
         return { sound: (cat.sounds || [])[0] || '' }
+      case 'say':
+        return { say: '' }
       case 'pause':
         return { ms: 1000 }
       default:
@@ -429,6 +440,7 @@ function SequenceEditor({ steps, cat, stage, onChange }: { steps: Step[]; cat: M
               <option value="ring">ring</option>
               <option value="text">text</option>
               <option value="sound">sound</option>
+              <option value="say">words</option>
               <option value="pause">pause</option>
             </select>
             {k === 'express' && (
@@ -471,7 +483,10 @@ function SequenceEditor({ steps, cat, stage, onChange }: { steps: Step[]; cat: M
                 <option value="alarm">else blinking 00:00</option>
               </select>
             )}
-            {k !== 'pause' && <SoundPicker name={snd} phrase={!!st.phrase} cat={cat} none={k !== 'sound'} onChange={setSound} />}
+            {k !== 'pause' && k !== 'say' && <SoundPicker name={snd} phrase={!!st.phrase} cat={cat} none={k !== 'sound'} onChange={setSound} />}
+            {k !== 'pause' && (
+              <input class="say" value={st.say || ''} placeholder="words to say" title="Home Assistant says these words in the assistant's voice (needs the Say aloud automation)" onInput={(e) => set(i, { ...st, say: e.currentTarget.value || (k === 'say' ? '' : undefined) })} />
+            )}
             {!hold && (
               <input
                 class="ms"

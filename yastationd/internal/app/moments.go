@@ -21,6 +21,7 @@ type showHost interface {
 	marqueeOf(text string) display.RenderFunc[display.FrontFrame]
 	playSound(channel, name string, phrase bool) bool
 	stopSound(slot string)
+	say(text string) // asks Home Assistant to say it (alertState.say)
 }
 
 // showEngine is the speaker's shows: the library (what there is to show and play here), the
@@ -175,6 +176,7 @@ const (
 	refSound
 	refPhrase
 	refRing
+	refSay
 )
 
 type ref struct {
@@ -185,7 +187,7 @@ type ref struct {
 var refPrefixes = []struct {
 	prefix string
 	kind   refKind
-}{{"scenario:", refScenario}, {"anim:", refAnim}, {"sound:", refSound}, {"phrase:", refPhrase}, {"ring:", refRing}}
+}{{"scenario:", refScenario}, {"anim:", refAnim}, {"sound:", refSound}, {"phrase:", refPhrase}, {"ring:", refRing}, {"say:", refSay}}
 
 func parseRef(s string) ref {
 	for _, p := range refPrefixes {
@@ -208,6 +210,8 @@ func (r ref) step() (scenarioStep, bool) {
 		return scenarioStep{Phrase: r.name}, true
 	case refRing:
 		return scenarioStep{Ring: r.name}, true
+	case refSay:
+		return scenarioStep{Say: r.name}, true
 	}
 	return scenarioStep{}, false
 }
@@ -224,6 +228,8 @@ func (lb *library) refAvailable(c string) bool {
 	case refScenario:
 		_, err := lb.scenario(r.name)
 		return err == nil
+	case refSay: // words: Home Assistant says them, whatever this speaker has
+		return r.name != ""
 	case refSound, refPhrase:
 		return r.name == surfaceNone || anyOf(r.name, lb.soundOK) // "none": a surface emptied on purpose (layers.go)
 	case refRing:

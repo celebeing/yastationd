@@ -266,7 +266,8 @@ and then level 0, the built-in behaviour:
 
 A candidate is an expression (`blink`), a scenario (`scenario:startup`), a native animation of
 the front display by its name or path (`anim:media/Like`), a sound (`sound:volume_sound`), a sound
-said as speech (`phrase:no_power`: it stops other playback), or a ring effect (`ring:degraded`);
+said as speech (`phrase:no_power`: it stops other playback), words Home Assistant says
+(`say:Спокойной ночи.`), or a ring effect (`ring:degraded`);
 it counts only if it exists on this speaker (the expression has a part on one of its surfaces, the
 pattern is in the firmware, the sound is decoded), so a list is a fallback chain from the richest
 to the plainest. Later: `random(a, b, c)` picks one of the
@@ -297,7 +298,8 @@ A step is the scenario step, everything in it at once: `express` (an expression,
 does not have it), `ring` (a ring effect; the shapes `pulse`, `comet`, `blink`, `flash`, `beacon`, `solid`
 take `color` [r,g,b] and `period` ms; `strip`: `follow` makes Station 3's rear strip follow this
 ring at the back, [asset-packs.md](asset-packs.md#what-a-default-can-use)), `text`, `sound` (a sound name, mixed beside everything
-else; `a|b` = a, else b) or `phrase` (said as speech), and `ms`. `ms` left out takes the
+else; `a|b` = a, else b) or `phrase` (said as speech), `say` (words Home Assistant says in the
+assistant's voice, [asset-packs.md](asset-packs.md)), and `ms`. `ms` left out takes the
 animation's own length, else the sound's (2 s without either); a step with nothing but `ms` is a
 pause. The last step may `hold`: it stays, looping (its sound too, 1.5 s apart), until the moment
 ends (the slot moves on, the caller's TTL, or the code ends it). Without hold a sequence ends
@@ -442,7 +444,7 @@ change of the top layer (80 ms up, 400 ms back down); their patterns carry their
   `"op":"frames"` with raw seg7 frames, next to the existing text / number / countdown. `clip`
   takes a semantic name too (`listening`) and, on a pixel screen, a pattern path (`media/Like`);
   `frames` on a pixel screen go through the seg7 fallback.
-- `express/set` `{"name":…, "ttl_ms":…}` and `scenario/set` `{"name":…}` or an inline scenario (and `"say"`: the words for a show with no sound here, [alerts.md](alerts.md)).
+- `express/set` `{"name":…, "ttl_ms":…}` and `scenario/set` `{"name":…}` or an inline scenario.
 - A select of the clips available on this speaker, a switch for the voice expressions on the front
   display, and the surfaces' capabilities as attributes, so HA scripts and an LLM agent know what a
   given speaker can show.
