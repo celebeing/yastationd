@@ -130,7 +130,7 @@ func (a *App) onMusicEvent(ev sendspin.Event) {
 			return // our own report coming back (possibly rounded by the server)
 		}
 		a.log.Info("music: server set the volume", "pct", v)
-		a.setMaster(a.rawFromPercent(v), 0, false)
+		a.setMaster(a.volScale().raw(v), 0, false)
 	}
 }
 

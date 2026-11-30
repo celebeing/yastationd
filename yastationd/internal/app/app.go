@@ -350,12 +350,12 @@ func (a *App) restoreVolume() {
 	if v <= 0 {
 		return
 	}
-	v = min(v, a.volumeCap()) // a state saved before volume_max was lowered
+	v = min(v, a.volScale().cap()) // a state saved before volume_max was lowered
 	for i := 0; i < 20; i++ {
 		if err := a.mixer.Set(a.prof.Audio.Volume, v); err == nil {
 			a.restoreBluetoothVolume()
-			a.log.Info("volume restored", "master", v, "pct", a.percentFromRaw(v))
-			a.publishState("volume", strconv.Itoa(a.percentFromRaw(v)))
+			a.log.Info("volume restored", "master", v, "pct", a.volScale().percent(v))
+			a.publishState("volume", strconv.Itoa(a.volScale().percent(v)))
 			return
 		}
 		time.Sleep(500 * time.Millisecond)

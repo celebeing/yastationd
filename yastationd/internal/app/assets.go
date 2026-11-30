@@ -50,31 +50,35 @@ type assetsView struct {
 	Free int64 `json:"free"` // bytes free where the assets live
 }
 
-func (a *App) videoLib() string {
-	return a.cfwFile(videoLibDir)
+// videoLib is the library of the owner's videos on the speaker.
+type videoLib struct {
+	dir   string  // <cfw>/media/videos
+	w, h  int     // the screen the frames must fit
+	gamma float64 // its gamma (the same parser the video mode uses checks an upload with it)
 }
 
-// videoFiles: a library video's frames file (gzipped or not) and its WAV.
-func (a *App) videoFiles(name string) (frames, audio string) {
-	dir := a.videoLib()
-	frames = filepath.Join(dir, name+".led.gz")
-	if !fileExists(frames) {
-		frames = filepath.Join(dir, name+".led")
-	}
-	return frames, filepath.Join(dir, name+".wav")
-}
-
-func (a *App) assetsNow() assetsView {
-	var v assetsView
-	v.Videos.Supported = a.screen != nil
+// videos is the video library; only on a speaker with a pixel screen.
+func (a *App) videos() videoLib {
+	l := videoLib{dir: a.cfwFile(videoLibDir), gamma: a.prof.Matrix.Gamma}
 	if a.screen != nil {
-		w, h := a.screen.Size()
-		v.Videos.Screen = [2]int{w, h}
+		l.w, l.h = a.screen.Size()
 	}
-	v.Videos.MaxFrames, v.Videos.MaxAudio = maxFramesBytes, maxAudioBytes
-	v.Videos.Items = []videoAsset{}
-	v.Videos.Current = a.cfg().VideoFrames
-	ents, _ := os.ReadDir(a.videoLib())
+	return l
+}
+
+// files: a library video's frames file (gzipped or not) and its WAV.
+func (l videoLib) files(name string) (frames, audio string) {
+	frames = filepath.Join(l.dir, name+".led.gz")
+	if !fileExists(frames) {
+		frames = filepath.Join(l.dir, name+".led")
+	}
+	return frames, filepath.Join(l.dir, name+".wav")
+}
+
+// list is the library's videos by name; current says whether a frames file is the one playing.
+func (l videoLib) list(current func(frames string) bool) []videoAsset {
+	items := []videoAsset{}
+	ents, _ := os.ReadDir(l.dir)
 	seen := map[string]bool{}
 	for _, e := range ents {
 		name, ok := strings.CutSuffix(strings.TrimSuffix(e.Name(), ".gz"), ".led")
@@ -82,17 +86,30 @@ func (a *App) assetsNow() assetsView {
 			continue
 		}
 		seen[name] = true
-		frames, audio := a.videoFiles(name)
-		it := videoAsset{Name: name, Current: a.isCurrentVideo(frames)}
+		frames, audio := l.files(name)
+		it := videoAsset{Name: name, Current: current(frames)}
 		if st, err := os.Stat(frames); err == nil {
 			it.FramesBytes, it.Modified = st.Size(), st.ModTime().UnixMilli()
 		}
 		if st, err := os.Stat(audio); err == nil {
 			it.AudioBytes = st.Size()
 		}
-		v.Videos.Items = append(v.Videos.Items, it)
+		items = append(items, it)
 	}
-	sort.Slice(v.Videos.Items, func(i, j int) bool { return v.Videos.Items[i].Name < v.Videos.Items[j].Name })
+	sort.Slice(items, func(i, j int) bool { return items[i].Name < items[j].Name })
+	return items
+}
+
+func (a *App) assetsNow() assetsView {
+	var v assetsView
+	lib := a.videos()
+	v.Videos.Supported = a.screen != nil
+	if a.screen != nil {
+		v.Videos.Screen = [2]int{lib.w, lib.h}
+	}
+	v.Videos.MaxFrames, v.Videos.MaxAudio = maxFramesBytes, maxAudioBytes
+	v.Videos.Items = lib.list(a.isCurrentVideo)
+	v.Videos.Current = a.cfg().VideoFrames
 	v.Free = freeBytes(a.cfg().Path(a.prof.Platform.CFWRoot))
 	return v
 }
@@ -160,10 +177,10 @@ func (a *App) apiAssets(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPut && what == "frames":
 		var n int
 		var d time.Duration
-		n, d, err = a.putVideoFrames(name, r)
+		n, d, err = a.videos().putFrames(name, r)
 		out["frames"], out["duration_ms"] = n, d.Milliseconds()
 	case r.Method == http.MethodPut && what == "audio":
-		err = a.putVideoAudio(name, r)
+		err = a.videos().putAudio(name, r)
 	case r.Method == http.MethodPost && what == "use":
 		err = a.useVideo(name)
 	case r.Method == http.MethodDelete && what == "":
@@ -184,7 +201,7 @@ func (a *App) apiAssets(w http.ResponseWriter, r *http.Request) {
 
 // receive writes the request body to a temporary file in dir, at most max bytes, leaving room on
 // the file system; the caller renames or removes it.
-func (a *App) receive(r *http.Request, dir string, max int64) (string, error) {
+func receive(r *http.Request, dir string, max int64) (string, error) {
 	if r.ContentLength > max {
 		return "", errors.New("too big")
 	}
@@ -212,13 +229,13 @@ func (a *App) receive(r *http.Request, dir string, max int64) (string, error) {
 	return f.Name(), nil
 }
 
-func (a *App) putVideoFrames(name string, r *http.Request) (int, time.Duration, error) {
-	tmp, err := a.receive(r, a.videoLib(), maxFramesBytes)
+// putFrames takes an upload as a video's frames file, once it parses and fits the screen.
+func (l videoLib) putFrames(name string, r *http.Request) (int, time.Duration, error) {
+	tmp, err := receive(r, l.dir, maxFramesBytes)
 	if err != nil {
 		return 0, 0, err
 	}
-	w, h := a.screen.Size()
-	v, err := display.LoadVideo(tmp, w, h, a.prof.Matrix.Gamma) // the same parser the mode uses
+	v, err := display.LoadVideo(tmp, l.w, l.h, l.gamma) // the same parser the mode uses
 	if err != nil {
 		os.Remove(tmp)
 		return 0, 0, err
@@ -232,7 +249,7 @@ func (a *App) putVideoFrames(name string, r *http.Request) (int, time.Duration, 
 		io.ReadFull(f, head)
 		f.Close()
 	}
-	dst := filepath.Join(a.videoLib(), name+".led")
+	dst := filepath.Join(l.dir, name+".led")
 	if isGzip(head) {
 		dst += ".gz"
 	}
@@ -241,8 +258,9 @@ func (a *App) putVideoFrames(name string, r *http.Request) (int, time.Duration, 
 	return v.Frames(), v.Duration(), os.Rename(tmp, dst)
 }
 
-func (a *App) putVideoAudio(name string, r *http.Request) error {
-	tmp, err := a.receive(r, a.videoLib(), maxAudioBytes)
+// putAudio takes an upload as a video's sound, a WAV.
+func (l videoLib) putAudio(name string, r *http.Request) error {
+	tmp, err := receive(r, l.dir, maxAudioBytes)
 	if err != nil {
 		return err
 	}
@@ -256,13 +274,13 @@ func (a *App) putVideoAudio(name string, r *http.Request) error {
 		os.Remove(tmp)
 		return errors.New("not a WAV file")
 	}
-	_, audio := a.videoFiles(name)
+	_, audio := l.files(name)
 	return os.Rename(tmp, audio)
 }
 
 // useVideo points the video mode at a library video (video_frames / video_audio, runtime keys).
 func (a *App) useVideo(name string) error {
-	frames, audio := a.videoFiles(name)
+	frames, audio := a.videos().files(name)
 	if !fileExists(frames) {
 		return errors.New("no such video")
 	}
@@ -273,7 +291,7 @@ func (a *App) useVideo(name string) error {
 }
 
 func (a *App) deleteVideo(name string) error {
-	frames, audio := a.videoFiles(name)
+	frames, audio := a.videos().files(name)
 	if !fileExists(frames) && !fileExists(audio) {
 		return errors.New("no such video")
 	}

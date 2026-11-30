@@ -109,7 +109,7 @@ budget. The budgets are what the code is now, with a little room.
 
 Do not copy these; they are next ([backlog.md](backlog.md)):
 
-- `App` is still 66 fields and about 470 methods. `lightSensor` and `dimmer` (`brightness.go`)
+- `App` is still 66 fields and about 460 methods. `lightSensor` and `dimmer` (`brightness.go`)
   are whole: state, methods, and what they need of the speaker handed in at start (`dimmer.want`,
   `lightSensor.cfg`, `.onLux`). `stripLight`, `btState`, `packStore`, `acousticCal`, `baseLayers`
   and `volumeView` hold only state so far, the code that works on it is still methods on `App`:

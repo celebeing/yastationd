@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/board"
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
 
@@ -45,7 +46,7 @@ func (a *App) volumePct() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return a.percentFromRaw(v), nil
+	return a.volScale().percent(v), nil
 }
 
 // nudgePercent moves the level by n percent (the ring) and shows it.
@@ -65,7 +66,7 @@ func (a *App) nudgePercent(n int) {
 			to = step
 		}
 	}
-	a.applyVolumeEdge(a.rawFromPercent(to), nudgeEdge(from, to, n))
+	a.applyVolumeEdge(a.volScale().raw(to), nudgeEdge(from, to, n))
 }
 
 // nudgeVolume moves Master by n steps of the board's volume curve (5 % each) and shows the local
@@ -76,9 +77,9 @@ func (a *App) nudgeVolume(n int) {
 		a.log.Warn("volume get", "err", err)
 		return
 	}
-	from := a.unscaleVolume(cur)
+	from := a.volScale().unscale(cur)
 	to := a.prof.Audio.StepVolume(from, n)
-	a.applyVolumeEdge(a.scaleVolume(to), nudgeEdge(from, to, n))
+	a.applyVolumeEdge(a.volScale().scale(to), nudgeEdge(from, to, n))
 }
 
 // nudgeEdge is applyVolumeEdge's edge for a nudge by n from from to to: -1/+1 when it was pushed
@@ -120,33 +121,62 @@ func (a *App) announceChime() time.Duration {
 // Master value it gives is then scaled so that 100 % lands on the curve's value at volume_max.
 // The 0..100 scale in HA and on the display stays whole; only the top gets quieter.
 
-// volumeCap is the raw Master value at 100 %.
-func (a *App) volumeCap() int {
-	if a.cfg().VolumeMax <= 0 || a.cfg().VolumeMax >= 100 {
-		return a.prof.Audio.VolumeMax
+// volumeScale is the user's 0..100 against the raw Master value, through the board's curve and
+// the cap.
+type volumeScale struct {
+	audio board.AudioSpec
+	max   int // volume_max, percent; 0 or 100 = no cap
+}
+
+// volScale is the scale in force (volume_max is a runtime key).
+func (a *App) volScale() volumeScale {
+	return volumeScale{audio: a.prof.Audio, max: a.cfg().VolumeMax}
+}
+
+// cap is the raw Master value at 100 %.
+func (v volumeScale) cap() int {
+	if v.max <= 0 || v.max >= 100 {
+		return v.audio.VolumeMax
 	}
-	return a.prof.Audio.RawFromPercent(a.cfg().VolumeMax)
+	return v.audio.RawFromPercent(v.max)
 }
 
-// scaleVolume maps a raw value on the board's full curve to the capped one.
-func (a *App) scaleVolume(raw int) int {
-	full := a.prof.Audio.VolumeMax
-	return int(math.Round(float64(raw) * float64(a.volumeCap()) / float64(full)))
+// scale maps a raw value on the board's full curve to the capped one.
+func (v volumeScale) scale(raw int) int {
+	return int(math.Round(float64(raw) * float64(v.cap()) / float64(v.audio.VolumeMax)))
 }
 
-// unscaleVolume is scaleVolume backwards (a Master value read back, or saved).
-func (a *App) unscaleVolume(raw int) int {
-	c := a.volumeCap()
+// unscale is scale backwards (a Master value read back, or saved).
+func (v volumeScale) unscale(raw int) int {
+	c := v.cap()
 	if c <= 0 {
 		return 0
 	}
-	return min(int(math.Round(float64(raw)*float64(a.prof.Audio.VolumeMax)/float64(c))), a.prof.Audio.VolumeMax)
+	return min(int(math.Round(float64(raw)*float64(v.audio.VolumeMax)/float64(c))), v.audio.VolumeMax)
+}
+
+// raw is the Master value of a percentage.
+func (v volumeScale) raw(pct int) int { return v.scale(v.audio.RawFromPercent(pct)) }
+
+// percent is the percentage of a Master value.
+func (v volumeScale) percent(raw int) int {
+	est := v.audio.PercentFromRaw(v.unscale(raw))
+	// Integer raw values lose a little in the scaling: prefer the nearby percentage that maps to
+	// exactly this raw value, so a level set from HA reads back as itself.
+	best, bestD := est, -1
+	for p := max(est-5, 0); p <= min(est+5, 100); p++ {
+		d := abs(v.raw(p)-raw)*1000 + abs(p-est)
+		if bestD < 0 || d < bestD {
+			best, bestD = p, d
+		}
+	}
+	return best
 }
 
 // cappedStoredVolume reports whether a saved live volume exceeds the current cap.
 func (a *App) cappedStoredVolume() (int, bool) {
 	v := a.store.get().Volume
-	cap := a.volumeCap()
+	cap := a.volScale().cap()
 	return cap, v >= 0 && v > cap
 }
 
@@ -158,22 +188,6 @@ func (a *App) clampVolumeToCap() {
 	}
 }
 
-// rawFromPercent / percentFromRaw: the user's 0..100 against Master, through the curve and the cap.
-func (a *App) rawFromPercent(pct int) int { return a.scaleVolume(a.prof.Audio.RawFromPercent(pct)) }
-func (a *App) percentFromRaw(raw int) int {
-	est := a.prof.Audio.PercentFromRaw(a.unscaleVolume(raw))
-	// Integer raw values lose a little in the scaling: prefer the nearby percentage that maps to
-	// exactly this raw value, so a level set from HA reads back as itself.
-	best, bestD := est, -1
-	for p := max(est-5, 0); p <= min(est+5, 100); p++ {
-		d := abs(a.rawFromPercent(p)-raw)*1000 + abs(p-est)
-		if bestD < 0 || d < bestD {
-			best, bestD = p, d
-		}
-	}
-	return best
-}
-
 func abs(n int) int {
 	if n < 0 {
 		return -n
@@ -182,7 +196,7 @@ func abs(n int) int {
 }
 
 func (a *App) setVolumePercent(pct int) {
-	a.applyVolume(a.rawFromPercent(pct))
+	a.applyVolume(a.volScale().raw(pct))
 }
 
 func (a *App) applyVolume(v int) { a.applyVolumeEdge(v, 0) }
@@ -199,7 +213,7 @@ func (a *App) applyVolumeEdge(v, edge int) {
 // setMaster sets Master to v and shows the level; report says whether the music server hears of
 // it (not when the server itself set it: that would only echo back).
 func (a *App) setMaster(v, edge int, report bool) {
-	v = min(v, a.volumeCap())
+	v = min(v, a.volScale().cap())
 	if err := a.mixer.Set(a.prof.Audio.Volume, v); err != nil {
 		a.log.Warn("volume set", "err", err)
 		return
@@ -208,7 +222,7 @@ func (a *App) setMaster(v, edge int, report bool) {
 		a.restoreBluetoothVolume()
 	}
 	a.store.update(func(s *persistState) { s.Volume = v })
-	pct := a.percentFromRaw(v)
+	pct := a.volScale().percent(v)
 	if report {
 		a.reportMusicVolume(pct)
 	}

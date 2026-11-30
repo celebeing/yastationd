@@ -63,13 +63,68 @@ type acousticCalView struct {
 
 func (a *App) acousticSupported() bool { return a.prof.Name == "orion" }
 
-func (a *App) acousticView() acousticCalView {
-	a.acoustic.mu.Lock()
-	defer a.acoustic.mu.Unlock()
-	v := a.acoustic.view
-	v.Supported = a.acousticSupported()
+// snapshot is the measurement as the web app sees it.
+func (c *acousticCal) snapshot(supported bool) acousticCalView {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	v := c.view
+	v.Supported = supported
 	v.Captures = append([]acousticCaptureView(nil), v.Captures...)
 	return v
+}
+
+// begin marks a run at level as started; false when one is running. The context ends when the
+// run is cancelled.
+func (c *acousticCal) begin(level int) (context.Context, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.view.Running {
+		return nil, false
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	c.view = acousticCalView{Supported: true, Running: true, Stage: "Preparing voice and wake capture", LevelDBFS: level, Updated: time.Now().Unix()}
+	c.stop = cancel
+	return ctx, true
+}
+
+// cancel asks the run under way, if any, to stop.
+func (c *acousticCal) cancel() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.stop != nil {
+		c.view.Stage = "Cancelling"
+		c.view.Updated = time.Now().Unix()
+		c.stop()
+	}
+}
+
+// progress notes the run's stage and what it has captured so far.
+func (c *acousticCal) progress(stage string, captures []acousticCaptureView, err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.note(stage, captures, err)
+}
+
+// finish ends the run and returns its report.
+func (c *acousticCal) finish(captures []acousticCaptureView, err error) acousticCalView {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.view.Running = false
+	c.stop = nil
+	c.note("", captures, err)
+	v := c.view
+	v.Captures = append([]acousticCaptureView(nil), v.Captures...)
+	return v
+}
+
+func (c *acousticCal) note(stage string, captures []acousticCaptureView, err error) {
+	c.view.Stage = stage
+	c.view.Captures = append([]acousticCaptureView(nil), captures...)
+	c.view.Error = ""
+	if err != nil {
+		c.view.Error = err.Error()
+	}
+	c.view.Updated = time.Now().Unix()
 }
 
 // apiAcousticCal: GET observes a run; POST starts three bounded, low-level sweeps; DELETE
@@ -82,7 +137,7 @@ func (a *App) apiAcousticCal(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		writeJSON(w, http.StatusOK, a.acousticView())
+		writeJSON(w, http.StatusOK, a.acoustic.snapshot(a.acousticSupported()))
 	case http.MethodPost:
 		var in struct {
 			LevelDBFS int `json:"level_dbfs"`
@@ -95,27 +150,16 @@ func (a *App) apiAcousticCal(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusConflict, "the speaker is playing sound; stop music, calls and speech first")
 			return
 		}
-		a.acoustic.mu.Lock()
-		if a.acoustic.view.Running {
-			a.acoustic.mu.Unlock()
+		ctx, ok := a.acoustic.begin(in.LevelDBFS)
+		if !ok {
 			writeErr(w, http.StatusConflict, "an acoustic measurement is already running")
 			return
 		}
-		ctx, cancel := context.WithCancel(context.Background())
-		a.acoustic.view = acousticCalView{Supported: true, Running: true, Stage: "Preparing voice and wake capture", LevelDBFS: in.LevelDBFS, Updated: time.Now().Unix()}
-		a.acoustic.stop = cancel
-		a.acoustic.mu.Unlock()
 		go a.runAcousticCalibration(ctx, in.LevelDBFS)
-		writeJSON(w, http.StatusAccepted, a.acousticView())
+		writeJSON(w, http.StatusAccepted, a.acoustic.snapshot(a.acousticSupported()))
 	case http.MethodDelete:
-		a.acoustic.mu.Lock()
-		if a.acoustic.stop != nil {
-			a.acoustic.view.Stage = "Cancelling"
-			a.acoustic.view.Updated = time.Now().Unix()
-			a.acoustic.stop()
-		}
-		a.acoustic.mu.Unlock()
-		writeJSON(w, http.StatusOK, a.acousticView())
+		a.acoustic.cancel()
+		writeJSON(w, http.StatusOK, a.acoustic.snapshot(a.acousticSupported()))
 	default:
 		writeErr(w, http.StatusMethodNotAllowed, "GET, POST or DELETE")
 	}
@@ -123,33 +167,9 @@ func (a *App) apiAcousticCal(w http.ResponseWriter, r *http.Request) {
 
 func acousticLevel(level int) bool { return level == -50 || level == -45 || level == -40 }
 
-func (a *App) setAcoustic(stage string, captures []acousticCaptureView, err error) {
-	a.acoustic.mu.Lock()
-	defer a.acoustic.mu.Unlock()
-	a.acoustic.view.Stage = stage
-	a.acoustic.view.Captures = append([]acousticCaptureView(nil), captures...)
-	a.acoustic.view.Error = ""
-	if err != nil {
-		a.acoustic.view.Error = err.Error()
-	}
-	a.acoustic.view.Updated = time.Now().Unix()
-}
-
+// finishAcoustic ends the run and keeps its report on the speaker.
 func (a *App) finishAcoustic(captures []acousticCaptureView, err error) {
-	a.acoustic.mu.Lock()
-	a.acoustic.view.Running = false
-	a.acoustic.stop = nil
-	a.acoustic.view.Captures = append([]acousticCaptureView(nil), captures...)
-	a.acoustic.view.Stage = ""
-	a.acoustic.view.Error = ""
-	if err != nil {
-		a.acoustic.view.Error = err.Error()
-	}
-	a.acoustic.view.Updated = time.Now().Unix()
-	v := a.acoustic.view
-	v.Captures = append([]acousticCaptureView(nil), v.Captures...)
-	a.acoustic.mu.Unlock()
-	a.saveAcousticReport(v)
+	a.saveAcousticReport(a.acoustic.finish(captures, err))
 }
 
 func (a *App) runAcousticCalibration(ctx context.Context, level int) {
@@ -183,7 +203,7 @@ func (a *App) runAcousticCalibration(ctx context.Context, level int) {
 
 	sweep := acousticSweep(level)
 	for i := 0; i < 3; i++ {
-		a.setAcoustic(fmt.Sprintf("Capture %d of 3", i+1), captures, nil)
+		a.acoustic.progress(fmt.Sprintf("Capture %d of 3", i+1), captures, nil)
 		capture, err := captureAcoustic(ctx, a.prof.Audio.Playback, sweep)
 		if err != nil {
 			if errors.Is(err, context.Canceled) {

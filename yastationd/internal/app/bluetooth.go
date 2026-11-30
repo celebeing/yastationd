@@ -37,7 +37,7 @@ func (a *App) onPhoneVolume(pct int) {
 		return // our own report coming back
 	}
 	a.log.Info("bluetooth: the phone set the volume", "pct", pct)
-	a.setMaster(a.rawFromPercent(pct), 0, true)
+	a.setMaster(a.volScale().raw(pct), 0, true)
 }
 
 // reportBluetoothVolume moves a linked phone's slider to the speaker's volume.
