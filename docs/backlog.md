@@ -127,7 +127,6 @@ Review of 2026-10-28 (whole repo).
   (`timer_finished` gets `Sound: "timer_beep"`, the pattern as a file or a built-in generated
   sound), let the moment's show loop it for the ringing's length, and keep in code only how long it
   rings and the stop. S–M.
-- `app/netwatch.go:143` `wlan0` → a board key (`platform.wifi_iface`) if a model differs. S.
 - `app/voice.go:138` `{"name": "alisa"}` in the detection event → from the wake model or the
   profile. S.
 - `spotter-host/tools/listen.sh`: bergamot's model UUIDs and paths; take arguments. S.

@@ -428,7 +428,8 @@ export function SoundsTab({ peer, base }: { peer: Peer; base: string }) {
   async function play(n: string) {
     setErr('')
     try {
-      await api.showMoment(peer.id, base, 'volume_change', ['sound:' + n])
+      const r = await api.playShow(peer.id, base, 'volume_change', ['sound:' + n])
+      if (!r.shown) setErr(`${n}: this speaker cannot play it`)
     } catch (e: any) {
       setErr(errText(e))
     }

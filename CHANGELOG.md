@@ -23,7 +23,7 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   mute until a restart (the player was killed instead of asked to stop).
 - A `lux_path` whose file name has no underscore crashed the daemon at start.
 - `egress.sh lock` said "EGRESS LOCKED" even when a firewall rule failed to apply; it now says the
-  lock did not apply and exits 1.
+  lock did not apply, or that it is on with a LAN rule missing, and exits 1.
 - A setting changed in the minute a restart setting was on trial replaced the backup: a failed
   trial then "rolled back" to the config that had failed. The backup now stays until the trial ends.
 - When the voice front-end or the music player crashes, the log now has the last lines it wrote
@@ -51,7 +51,15 @@ patch version fixes things. How to cut a release: [docs/releasing.md](docs/relea
   the stream came back. Settings: a short "Applied" could wipe the message that followed it.
 - `make install-initd` left the rootfs writable when the copy failed.
 
+**Boards**
+- New board-profile key `platform.wifi_iface` (default `wlan0`): the Wi-Fi interface whose MAC
+  names the speaker to Home Assistant, that mDNS answers on and the network watchdog reconfigures.
+- A board profile's outer ring is checked like the ring: a mistyped `outer.kind` is refused at
+  start instead of silently meaning "no outer ring".
+
 **Development**
+- The dev tools `ringdemo` and `fbleddemo` (and `make build-ringdemo`, `stage-ringdemo`,
+  `build-fbleddemo`, `stage-fbleddemo`) are gone: the web app's LED tab and `ledsim` show the same.
 - Golden-file tests of what others see of a speaker (HA's discovery, the commands, the API's
   routes, every frame of the display and the ring, the settings, the board profiles), and a check
   of every pull request on GitHub (docs, web app, tests, build).

@@ -40,19 +40,23 @@ else
 fi
 
 CH=CFW_EGRESS
+# build fills the chain. Its status is the final DROP's: without that rule there is no lock. A
+# rule before it that fails (an xtables match the bundle lacks) leaves the lock on with something
+# of the LAN shut out: partial=1 says so.
 build() {
+  partial=0
   $IPT -N $CH 2>/dev/null
   $IPT -F $CH
-  $IPT -A $CH -o lo -j ACCEPT
-  $IPT -A $CH -m state --state ESTABLISHED,RELATED -j ACCEPT
-  $IPT -A $CH -d 127.0.0.0/8 -j ACCEPT
-  $IPT -A $CH -d 10.0.0.0/8 -j ACCEPT
-  $IPT -A $CH -d 172.16.0.0/12 -j ACCEPT
-  $IPT -A $CH -d 192.168.0.0/16 -j ACCEPT
-  $IPT -A $CH -d 169.254.0.0/16 -j ACCEPT
-  $IPT -A $CH -d 224.0.0.0/4 -j ACCEPT
-  $IPT -A $CH -d 255.255.255.255/32 -j ACCEPT
-  $IPT -A $CH -p udp --dport 67:68 -j ACCEPT
+  $IPT -A $CH -o lo -j ACCEPT || partial=1
+  $IPT -A $CH -m state --state ESTABLISHED,RELATED -j ACCEPT || partial=1
+  $IPT -A $CH -d 127.0.0.0/8 -j ACCEPT || partial=1
+  $IPT -A $CH -d 10.0.0.0/8 -j ACCEPT || partial=1
+  $IPT -A $CH -d 172.16.0.0/12 -j ACCEPT || partial=1
+  $IPT -A $CH -d 192.168.0.0/16 -j ACCEPT || partial=1
+  $IPT -A $CH -d 169.254.0.0/16 -j ACCEPT || partial=1
+  $IPT -A $CH -d 224.0.0.0/4 -j ACCEPT || partial=1
+  $IPT -A $CH -d 255.255.255.255/32 -j ACCEPT || partial=1
+  $IPT -A $CH -p udp --dport 67:68 -j ACCEPT || partial=1
   $IPT -A $CH -j DROP
 }
 hook()   { $IPT -C OUTPUT -j $CH >/dev/null 2>&1 || $IPT -I OUTPUT 1 -j $CH; }
@@ -108,6 +112,9 @@ case "$1" in
   lock)   # say LOCKED only when the chain ends in its DROP and OUTPUT jumps to it
           if build && hook; then
             echo "EGRESS LOCKED (LAN-only; public internet blocked)"; rc=0
+            if [ "$partial" = 1 ]; then
+              echo "egress.sh: locked, but a rule that lets LAN traffic through failed — part of the LAN may be shut out too; see: egress.sh status" >&2; rc=1
+            fi
           else
             echo "egress.sh: the lock did NOT apply (an iptables rule failed) — egress may be OPEN; see: egress.sh status" >&2; rc=1
           fi

@@ -26,9 +26,13 @@ export function LedTab({ peer, base }: { peer: Peer; base: string }) {
         setInfo(i)
         es = new EventSource(api.tapURL(peer.id, base, '/frames'))
         let n = 0,
-          t0 = performance.now()
+          t0 = performance.now(),
+          broken = false // the stream was interrupted: its message goes with the next frame
         es.onmessage = (ev) => {
-          if (n === 0) setErr('') // frames again after an interruption
+          if (broken) {
+            broken = false
+            setErr('')
+          }
           draw(cv.current, i, JSON.parse(ev.data), pRef.current)
           n++
           const t = performance.now()
@@ -38,7 +42,10 @@ export function LedTab({ peer, base }: { peer: Peer; base: string }) {
             t0 = t
           }
         }
-        es.onerror = () => setErr('stream interrupted, retrying…')
+        es.onerror = () => {
+          broken = true
+          setErr('stream interrupted, retrying…')
+        }
       })
       .catch((e) => setErr(errText(e)))
     return () => {

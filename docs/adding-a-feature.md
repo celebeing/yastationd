@@ -34,7 +34,8 @@ entity, the controls tab), `settings.tsx` (the Configuration pages, `SettingRows
 `led.tsx` (the LED page, its playground and animation browser), `ledglass.ts` (the preview's
 canvas: ring, strip, the glass), `log.tsx` (the log, the diagnostics archive), `wifi.tsx`,
 `calibration.tsx` (the light sensor, the acoustic measurement), `ledframe.ts` (the front display
-painter), `seg7.ts` (the 7-segment shapes), `util.ts` (`errText`, `plural`, `saveBlob`),
+painter), `seg7.ts` (the 7-segment shapes), `ui.tsx` (small shared components: `Confirm`),
+`util.ts` (`errText`, `plural`, `saveBlob`),
 `style.css` (every style; tokens on top). The only check is the type check in the build (`tools/build.sh web`); there are no web
 tests, so look at the page in a browser.
 

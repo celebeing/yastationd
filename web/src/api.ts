@@ -356,6 +356,9 @@ export const log = (id: string, base: string, source: string, lines: number) =>
 /** showMoment plays a moment as it is set, or a draft of candidates (not saved). */
 export const showMoment = (id: string, base: string, name: string, draft?: Show[], pack?: string) =>
   authed<{ shown: boolean }>(id, base, '/api/moment/' + encodeURIComponent(name) + packQ(pack), { method: 'POST', body: draft ? JSON.stringify(draft) : '' })
+/** playShow plays shows by themselves, over whatever the worn packs say for the moment name. */
+export const playShow = (id: string, base: string, name: string, shows: Show[]) =>
+  authed<{ shown: boolean }>(id, base, '/api/moment/' + encodeURIComponent(name) + '?top=1', { method: 'POST', body: JSON.stringify(shows) })
 
 /** tapURL: the frame tap behind the login; the token goes in the query (EventSource). */
 export function tapURL(id: string, base: string, path: string): string {

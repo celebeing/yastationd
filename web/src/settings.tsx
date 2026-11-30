@@ -299,10 +299,10 @@ export function ConfigPage(p: Ctx & { page: ConfigPageID; ents?: Entity[]; reloa
   const [pending, setPending] = useState<Record<string, string[]>>({})
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const flashTimer = useRef(0)
   const intro = INTRO[p.page]
   if (!s) return err ? <p class="err">{err}</p> : <p class="muted">…</p>
 
-  const flashTimer = useRef(0)
   /** flash shows m for a moment; say keeps a message until the next one (a flash's timer must not wipe it). */
   function flash(m: string) {
     say(m)

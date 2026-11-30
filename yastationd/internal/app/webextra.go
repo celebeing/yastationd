@@ -226,7 +226,8 @@ func knownMoment(name string) bool {
 const momentPreview = 6 * time.Second
 
 // apiMoment plays a moment: POST /api/moment/<name>, as it is set, or with a body of candidates,
-// a draft that is not saved.
+// a draft that is not saved: where ?pack= would keep it (the edit target by default), or with
+// ?top=1 over everything worn.
 func (a *App) apiMoment(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "POST")
@@ -243,7 +244,11 @@ func (a *App) apiMoment(w http.ResponseWriter, r *http.Request) {
 	layers := a.momentLayers(name)
 	var draft []show
 	if err := json.NewDecoder(io.LimitReader(r.Body, listBody)).Decode(&draft); err == nil && draft != nil {
-		layers = a.momentLayersWith(name, cmp.Or(r.URL.Query().Get("pack"), a.editTarget()), draft)
+		if r.URL.Query().Get("top") != "" { // the draft over everything worn: a sound tried on the Sounds page
+			layers = append([][]show{draft}, layers...)
+		} else {
+			layers = a.momentLayersWith(name, cmp.Or(r.URL.Query().Get("pack"), a.editTarget()), draft)
+		}
 	}
 	p := placement{slot: "ov_moment", front: display.PrioExpression, ring: display.PrioScenario,
 		kept: cmp.Or(expressions[name].ringPrio, display.PrioScenario), ttl: momentPreview}

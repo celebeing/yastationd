@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   check:
+    if: github.server_url == 'https://github.com' # not on a mirror's runner
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -24,11 +25,11 @@ jobs:
       - name: Check out
         env:
           REPO: ${{ github.repository }}
-          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }} # the commit of this event (a pull request's merge commit), not the ref's newest
         run: |
           set -eu
           git init -q .
-          git fetch -q --depth 1 "https://github.com/$REPO" "$REF"
+          git fetch -q --depth 1 "https://github.com/$REPO" "$SHA"
           git checkout -q FETCH_HEAD
       - name: Docs, web app, tests, build
         run: tools/build.sh docs-check yastationd
