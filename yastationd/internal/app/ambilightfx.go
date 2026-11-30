@@ -35,43 +35,43 @@ type ambilightFx struct {
 const ambilightTick = 25 * time.Millisecond
 
 // musicEffect returns the selected music effect, made anew when the selection changed.
-func (a *App) musicEffect() ambifx.Effect {
-	name := a.store.get().AmbilightFxEffect
-	a.fx.mu.Lock()
-	defer a.fx.mu.Unlock()
-	if name != a.fx.musicName {
-		a.fx.musicName, a.fx.music = name, ambifx.New(name)
+func (sl *stripLight) musicEffect() ambifx.Effect {
+	name := sl.state().AmbilightFxEffect
+	sl.fx.mu.Lock()
+	defer sl.fx.mu.Unlock()
+	if name != sl.fx.musicName {
+		sl.fx.musicName, sl.fx.music = name, ambifx.New(name)
 	}
-	return a.fx.music
+	return sl.fx.music
 }
 
-func (a *App) feedMusicFx(bands []float64, now time.Time) {
-	if !a.ambilightFxOn() || !a.store.get().AmbilightFx {
+func (sl *stripLight) feed(bands []float64, now time.Time) {
+	if !sl.fxOn() || !sl.state().AmbilightFx {
 		return
 	}
-	if fx := a.musicEffect(); fx != nil {
-		fx.Feed(bands, now, a.ambilight.Pixels())
+	if fx := sl.musicEffect(); fx != nil {
+		fx.Feed(bands, now, sl.dev.Pixels())
 	}
 }
 
-// ambilightFxOn: this speaker takes effects (a strip, a DDP port).
-func (a *App) ambilightFxOn() bool { return a.ambilight != nil && a.cfg().DDPPort > 0 }
+// fxOn: this speaker takes effects (a strip, a DDP port).
+func (sl *stripLight) fxOn() bool { return sl.dev != nil && sl.cfg().DDPPort > 0 }
 
-func (a *App) startAmbilightFx(ctx context.Context) {
-	if !a.ambilightFxOn() {
+func (sl *stripLight) startFx(ctx context.Context) {
+	if !sl.fxOn() {
 		return
 	}
-	a.fx.kick = make(chan struct{}, 1)
+	sl.fx.kick = make(chan struct{}, 1)
 	go func() {
-		err := ddp.Listen(ctx, ddp.Addr(a.cfg().DDPPort), a.ambilight.Pixels(), a.log, a.onDDPFrame)
+		err := ddp.Listen(ctx, ddp.Addr(sl.cfg().DDPPort), sl.dev.Pixels(), sl.log, sl.onDDPFrame)
 		if err != nil {
-			a.log.Warn("ddp: receiver stopped", "err", err)
+			sl.log.Warn("ddp: receiver stopped", "err", err)
 		}
 	}()
 }
 
-func (a *App) onDDPFrame(f ddp.Frame) {
-	n := a.ambilight.Pixels()
+func (sl *stripLight) onDDPFrame(f ddp.Frame) {
+	n := sl.dev.Pixels()
 	px := make([]hw.RGBW, n)
 	for i := 0; i < n && (i+1)*f.Channels <= len(f.Data); i++ {
 		d := f.Data[i*f.Channels:]
@@ -80,46 +80,46 @@ func (a *App) onDDPFrame(f ddp.Frame) {
 			px[i].W = d[3]
 		}
 	}
-	a.fx.mu.Lock()
-	fresh := a.fx.at.IsZero() || time.Since(a.fx.at) > fxStale
-	a.fx.frame, a.fx.at = px, time.Now()
-	a.fx.mu.Unlock()
+	sl.fx.mu.Lock()
+	fresh := sl.fx.at.IsZero() || time.Since(sl.fx.at) > fxStale
+	sl.fx.frame, sl.fx.at = px, time.Now()
+	sl.fx.mu.Unlock()
 	if fresh {
-		a.log.Info("ambilight: stream started")
+		sl.log.Info("ambilight: stream started")
 	}
 	select {
-	case a.fx.kick <- struct{}{}:
+	case sl.fx.kick <- struct{}{}:
 	default:
 	}
 }
 
-// ambilightShown is what the strip shows at now: a warning light on the ring (stripfollow.go), else a fresh DDP frame as sent (a sender takes the
+// shown is what the strip shows at now: a warning light on the ring (stripfollow.go), else a fresh DDP frame as sent (a sender takes the
 // strip over: no switch, no brightness of ours), else the music effect at the effects'
 // brightness while music plays and effects are on, else the HA light state.
-func (a *App) ambilightShown(now time.Time) []hw.RGBW {
-	if w := a.followedStrip(now, a.ambilight.Pixels()); w != nil { // a warning light outshines the rest
+func (sl *stripLight) shown(now time.Time) []hw.RGBW {
+	if w := sl.followed(now, sl.dev.Pixels()); w != nil { // a warning light outshines the rest
 		return w
 	}
-	a.fx.mu.Lock()
-	f, at := a.fx.frame, a.fx.at
-	a.fx.mu.Unlock()
+	sl.fx.mu.Lock()
+	f, at := sl.fx.frame, sl.fx.at
+	sl.fx.mu.Unlock()
 	if f != nil && now.Sub(at) <= fxStale {
 		return f
 	}
-	s := a.store.get()
-	if s.AmbilightFx && a.ambilightFxOn() && a.music.levelsFresh(now) {
-		if fx := a.musicEffect(); fx != nil {
-			f := fx.Frame(now, a.ambilight.Pixels())
-			if r := a.ambilightRenderer(); r != nil {
-				return calibrateFx(r, f, s.AmbilightFxBright, a.cfg().AmbilightFxWhite)
+	s := sl.state()
+	if s.AmbilightFx && sl.fxOn() && sl.musicFresh(now) {
+		if fx := sl.musicEffect(); fx != nil {
+			f := fx.Frame(now, sl.dev.Pixels())
+			if r := sl.colorRenderer(); r != nil {
+				return calibrateFx(r, f, s.AmbilightFxBright, sl.cfg().AmbilightFxWhite)
 			}
-			if !a.cfg().AmbilightFxWhite {
+			if !sl.cfg().AmbilightFxWhite {
 				foldWhite(f)
 			}
 			return scaleFrame(f, s.AmbilightFxBright)
 		}
 	}
-	return a.ambilightBase()
+	return sl.base()
 }
 
 // foldWhite draws the white channel as R=G=B (ambilight_fx_white off).
@@ -138,13 +138,13 @@ func scaleFrame(f []hw.RGBW, k int) []hw.RGBW {
 	return out
 }
 
-// showAmbilight writes the strip's frame (render loop only: the single writer).
-func (a *App) showAmbilight(now time.Time) {
-	af := a.ambilightShown(now)
-	if err := a.ambilight.Show(af); err != nil {
-		a.log.Debug("ambilight show", "err", err)
+// show writes the strip's frame (render loop only: the single writer).
+func (sl *stripLight) show(now time.Time) {
+	af := sl.shown(now)
+	if err := sl.dev.Show(af); err != nil {
+		sl.log.Debug("ambilight show", "err", err)
 	}
-	a.tap.Ambilight(af)
+	sl.tap(af)
 }
 
 func (a *App) cmdAmbilightFxEffect(payload []byte) {

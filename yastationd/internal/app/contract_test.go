@@ -111,7 +111,7 @@ func TestContractCommandSet(t *testing.T) {
 		}
 		out.WriteString("\n")
 	}
-	extra("ambilight", func(a *App) { a.ambilight = &hw.Ambilight{} })
+	extra("ambilight", func(a *App) { a.strip.dev = &hw.Ambilight{} })
 	extra("voice id", func(a *App) { a.vid = &voiceID{} })
 	extra("intercom", func(a *App) { a.ic = &icState{} })
 	extra("alerts", func(a *App) {

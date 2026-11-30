@@ -51,8 +51,8 @@ func numberControl(obj string, lo, hi int, field func(*persistState) *int) contr
 func (c control) on(has func(*App) bool) control { c.has = has; return c }
 func (c control) share() control                 { c.shared = true; return c }
 
-func hasAmbilight(a *App) bool   { return a.ambilight != nil }
-func hasAmbilightFx(a *App) bool { return a.ambilightFxOn() }
+func hasAmbilight(a *App) bool   { return a.strip.dev != nil }
+func hasAmbilightFx(a *App) bool { return a.strip.fxOn() }
 func hasVoiceID(a *App) bool     { return a.vid != nil }
 func hasAlerts(a *App) bool      { return a.alerts.enabled() }
 func hasIntercom(a *App) bool    { return a.ic != nil }

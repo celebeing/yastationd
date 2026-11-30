@@ -100,7 +100,7 @@ func (a *App) displayCaps() string {
 	m := map[string]any{
 		"front":       front,
 		"ring_pixels": a.ring.Pixels(),
-		"ambilight":   a.ambilight != nil,
+		"ambilight":   a.strip.dev != nil,
 		"expressions": a.expressionOptions()[1:],
 		"scenarios":   a.scenarioNames(),
 	}

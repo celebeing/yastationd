@@ -27,11 +27,11 @@ const (
 type musicHost interface {
 	showMusicTitle(line string)
 	musicMoment(name string)
-	feedMusicFx(bands []float64, now time.Time)
 }
 
 type musicState struct {
 	speaker musicHost
+	feedFx  func(bands []float64, now time.Time) // the levels go to the ambilight's music effect
 	log     *slog.Logger
 
 	host      *sendspin.Host

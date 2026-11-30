@@ -102,25 +102,25 @@ func (a *App) ringBase(now time.Time) display.RingFrame {
 	return display.Solid(n, c)
 }
 
-// ambilightBase is the ambilight's HA light as a frame (render goroutine only).
-func (a *App) ambilightBase() []hw.RGBW {
-	s := a.store.get()
-	r := a.ambilightRenderer()
+// base is the ambilight's HA light as a frame (render goroutine only).
+func (sl *stripLight) base() []hw.RGBW {
+	s := sl.state()
+	r := sl.colorRenderer()
 	key := ambilightVisual{On: s.AmbilightOn, Mode: s.AmbilightMode, Hue: s.AmbilightHue,
 		Sat: s.AmbilightSat, Kelvin: s.AmbilightKelvin, Brightness: s.AmbilightBright, Renderer: r}
-	if a.strip.frameKnown && key == a.strip.frameKey {
-		return a.strip.frame
+	if sl.frameKnown && key == sl.frameKey {
+		return sl.frame
 	}
-	a.strip.frameKnown = true
-	a.strip.frameKey = key
-	a.strip.frame = make([]hw.RGBW, a.ambilight.Pixels())
+	sl.frameKnown = true
+	sl.frameKey = key
+	sl.frame = make([]hw.RGBW, sl.dev.Pixels())
 	if key.On {
 		color := ambilightDrive(r, s)
-		for i := range a.strip.frame {
-			a.strip.frame[i] = color
+		for i := range sl.frame {
+			sl.frame[i] = color
 		}
 	}
-	return a.strip.frame
+	return sl.frame
 }
 
 // renderLoop drives every light and display from the layer stacks, each on its own tick, until
@@ -135,7 +135,7 @@ func (a *App) renderLoop(stop <-chan struct{}) {
 		screenTick = st.C
 	}
 	var ambiTick <-chan time.Time // the ambilight on its own, faster tick (its effects move)
-	if a.ambilight != nil {
+	if a.strip.dev != nil {
 		at := time.NewTicker(ambilightTick)
 		defer at.Stop()
 		ambiTick = at.C
@@ -146,10 +146,10 @@ func (a *App) renderLoop(stop <-chan struct{}) {
 		select {
 		case <-stop:
 			return
-		case <-a.fx.kick: // a streamed frame: at the sender's rate, not the loop's 15 Hz
-			a.showAmbilight(time.Now())
+		case <-a.strip.fx.kick: // a streamed frame: at the sender's rate, not the loop's 15 Hz
+			a.strip.show(time.Now())
 		case now := <-ambiTick:
-			a.showAmbilight(now)
+			a.strip.show(now)
 		case now := <-screenTick:
 			a.bright.step(now)
 			if err := a.showScreen(a.stage.front.Frame(now), fade.Level(now, a.stage.front.Top())); err != nil {

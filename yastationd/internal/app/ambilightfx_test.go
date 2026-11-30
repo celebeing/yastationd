@@ -30,32 +30,32 @@ func TestAmbilightFxLayer(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := newMusicApp(t)
-	a.ambilight = strip
-	a.fx.kick = make(chan struct{}, 1)
+	a.strip.dev = strip
+	a.strip.fx.kick = make(chan struct{}, 1)
 	a.store.update(func(s *persistState) {
 		s.AmbilightFx, s.AmbilightFxBright = true, 128
 		// No calibration in this profile: a colour temperature is W alone.
 		s.AmbilightOn, s.AmbilightMode, s.AmbilightBright = true, "color_temp", 255
 	})
 
-	a.onDDPFrame(ddp.Frame{Channels: 3, Data: []byte{200, 100, 0, 0, 0, 50}})
+	a.strip.onDDPFrame(ddp.Frame{Channels: 3, Data: []byte{200, 100, 0, 0, 0, 50}})
 	select {
-	case <-a.fx.kick:
+	case <-a.strip.fx.kick:
 	default:
 		t.Fatal("no kick for the render loop")
 	}
-	f := a.ambilightShown(time.Now())
+	f := a.strip.shown(time.Now())
 	if f[0] != (hw.RGBW{R: 200, G: 100}) || f[1] != (hw.RGBW{B: 50}) {
 		t.Fatalf("streamed frame not as sent: %v", f)
 	}
-	if f := a.ambilightShown(time.Now().Add(fxStale + time.Second)); f[0] != (hw.RGBW{W: 255}) {
+	if f := a.strip.shown(time.Now().Add(fxStale + time.Second)); f[0] != (hw.RGBW{W: 255}) {
 		t.Fatalf("after the stream: %v, want the light state", f)
 	}
 
 	// The effects switch does not hold a stream back.
 	a.store.update(func(s *persistState) { s.AmbilightFx = false })
-	a.onDDPFrame(ddp.Frame{Channels: 4, Data: []byte{1, 2, 3, 4, 5, 6, 7, 8}})
-	if f := a.ambilightShown(time.Now()); f[0] != (hw.RGBW{R: 1, G: 2, B: 3, W: 4}) {
+	a.strip.onDDPFrame(ddp.Frame{Channels: 4, Data: []byte{1, 2, 3, 4, 5, 6, 7, 8}})
+	if f := a.strip.shown(time.Now()); f[0] != (hw.RGBW{R: 1, G: 2, B: 3, W: 4}) {
 		t.Fatalf("stream with effects off: %v", f)
 	}
 }
@@ -87,7 +87,7 @@ func TestStripFollowsWarningLight(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := newMusicApp(t)
-	a.ambilight = strip
+	a.strip.dev = strip
 	a.ring, err = hw.NewRing(root, 36, "r:{color}:{i}", colors[:3]) // Station 3's; sysfs is not written here
 	if err != nil {
 		t.Fatal(err)
@@ -97,14 +97,14 @@ func TestStripFollowsWarningLight(t *testing.T) {
 	a.store.update(func(s *persistState) {
 		s.AmbilightOn, s.AmbilightMode, s.AmbilightBright = true, "color_temp", 255
 	})
-	lamp := a.ambilightShown(time.Now())
+	lamp := a.strip.shown(time.Now())
 
 	start := time.Now()
 	a.runSteps(placeIn("moment:t"), []scenarioStep{{Ring: "beacon_blue", Hold: true}}, "")
 	a.stage.ring.Frame(start)
 	peak, low := uint8(0), uint8(255)
 	for ms := 0; ms < 700; ms += 10 {
-		f := a.ambilightShown(start.Add(time.Duration(ms) * time.Millisecond))
+		f := a.strip.shown(start.Add(time.Duration(ms) * time.Millisecond))
 		if f[0].W != 0 || f[0] != f[1] {
 			t.Fatalf("at %d ms the strip is not the beacon's: %v", ms, f)
 		}
@@ -116,13 +116,13 @@ func TestStripFollowsWarningLight(t *testing.T) {
 
 	a.stage.ring.Push("over", display.PrioError, 0, display.Pulse(display.Red, time.Second)) // covered
 	a.stage.ring.Frame(time.Now())
-	if f := a.ambilightShown(time.Now()); f[0] != lamp[0] {
+	if f := a.strip.shown(time.Now()); f[0] != lamp[0] {
 		t.Errorf("covered, the strip still follows the beacon: %v", f)
 	}
 	a.stage.ring.Remove("over")
 	a.unexpress("moment:t") // the moment ends
 	a.stage.ring.Frame(time.Now())
-	if f := a.ambilightShown(time.Now()); f[0] != lamp[0] || !a.store.get().AmbilightOn {
+	if f := a.strip.shown(time.Now()); f[0] != lamp[0] || !a.store.get().AmbilightOn {
 		t.Errorf("after the beacon: %v, want the lamp %v", f, lamp[0])
 	}
 
@@ -131,7 +131,7 @@ func TestStripFollowsWarningLight(t *testing.T) {
 	a.stage.ring.Frame(time.Now())
 	seen := map[string]bool{}
 	for ms := 0; ms < 900; ms += 10 {
-		f := a.ambilightShown(time.Now().Add(time.Duration(ms) * time.Millisecond))
+		f := a.strip.shown(time.Now().Add(time.Duration(ms) * time.Millisecond))
 		switch {
 		case f[0].R > 200 && f[0].B == 0:
 			seen["red"] = true
@@ -149,7 +149,7 @@ func TestStripFollowsWarningLight(t *testing.T) {
 		a.stage.ring.Frame(time.Now())
 		lit := false
 		for ms := 0; ms < 1300; ms += 10 {
-			f := a.ambilightShown(time.Now().Add(time.Duration(ms) * time.Millisecond))
+			f := a.strip.shown(time.Now().Add(time.Duration(ms) * time.Millisecond))
 			lit = lit || f[0].G > 50 && f[0].W == 0 // capped by led_moment_brightness, as on the ring
 		}
 		if lit != (follow == "follow") {

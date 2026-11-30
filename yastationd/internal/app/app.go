@@ -55,9 +55,7 @@ type App struct {
 	start     time.Time
 
 	ring       *hw.Ring
-	outer      *hw.Ring // the outer ring (pickle's big one); nil on boards without
-	ambilight  *hw.Ambilight
-	fx         ambilightFx   // streamed effects on it (ambilightfx.go)
+	outer      *hw.Ring      // the outer ring (pickle's big one); nil on boards without
 	matrix     *hw.Matrix    // seg7 sysfs display
 	screen     *hw.DotMatrix // fbdev pixel display
 	mixer      *hw.Mixer
@@ -157,8 +155,8 @@ func (a *App) newBuilder() *mqtt.Builder {
 	b := mqtt.NewBuilder(a.topics, dev)
 	b.RingEffects = ringEffects
 	b.FollowModes = followModes
-	b.HasAmbilight = a.ambilight != nil
-	b.HasAmbilightFx = a.ambilightFxOn()
+	b.HasAmbilight = a.strip.dev != nil
+	b.HasAmbilightFx = a.strip.fxOn()
 	b.AmbilightFx = ambifx.Names
 	b.HARingLight = a.cfg().HARingLight
 	b.DisplayModes = a.displayModes()
@@ -236,7 +234,7 @@ func (a *App) Run(ctx context.Context) error {
 		a.startFrameTap(ctx)
 	}
 
-	a.startAmbilightFx(ctx) // before the render loop: it waits on the receiver's kicks
+	a.strip.startFx(ctx) // before the render loop: it waits on the receiver's kicks
 
 	stop := make(chan struct{})
 	renderDone := make(chan struct{})

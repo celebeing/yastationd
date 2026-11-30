@@ -65,10 +65,10 @@ type ddpInfo struct {
 }
 
 func (a *App) ddpInfo() *ddpInfo {
-	if !a.ambilightFxOn() {
+	if !a.strip.fxOn() {
 		return nil
 	}
-	return &ddpInfo{Port: a.cfg().DDPPort, Pixels: a.ambilight.Pixels(), Order: "RGB", First: "top"}
+	return &ddpInfo{Port: a.cfg().DDPPort, Pixels: a.strip.dev.Pixels(), Order: "RGB", First: "top"}
 }
 
 // startWeb listens (an error when it cannot) and serves until ctx ends.

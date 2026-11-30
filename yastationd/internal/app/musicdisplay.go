@@ -78,7 +78,7 @@ func (a *App) musicLevelsWanted() bool {
 
 // musicLevelsNeeded: something draws the spectrum — the display or the ambilight's music
 // effects (sendspin-host computes it only then).
-func (a *App) musicLevelsNeeded() bool { return a.musicLevelsWanted() || a.ambilightFxOn() }
+func (a *App) musicLevelsNeeded() bool { return a.musicLevelsWanted() || a.strip.fxOn() }
 
 // musicBandCount is how many bands sendspin-host computes: one per screen column (21 without).
 func (a *App) musicBandCount() int {
@@ -209,7 +209,7 @@ func (ms *musicState) onLevels(hexBands string) {
 	m.levelsAt = now
 	bands := append([]float64(nil), m.bands...)
 	m.mu.Unlock()
-	ms.speaker.feedMusicFx(bands, now)
+	ms.feedFx(bands, now)
 }
 
 // bands is the spectrum to draw at now, or nil when there is none to draw (no fresh levels).

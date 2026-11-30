@@ -83,20 +83,20 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 		}
 	}
 	a := &App{
-		prof:      prof,
-		log:       log,
-		loc:       cfg.Location(),
-		start:     time.Now(),
-		ring:      ring,
-		outer:     outer,
-		ambilight: ambilight,
-		matrix:    matrix,
-		screen:    screen,
-		mixer:     hw.NewMixer(prof.Audio.Card),
-		topics:    mqtt.NewTopics(cfg.TopicPrefix, cfg.DiscoveryPrefix, cfg.DeviceID),
-		store:     newStateStore(cfg.Path(cfg.StateFile), initialState(cfg, prof)),
+		prof:   prof,
+		log:    log,
+		loc:    cfg.Location(),
+		start:  time.Now(),
+		ring:   ring,
+		outer:  outer,
+		matrix: matrix,
+		screen: screen,
+		mixer:  hw.NewMixer(prof.Audio.Card),
+		topics: mqtt.NewTopics(cfg.TopicPrefix, cfg.DiscoveryPrefix, cfg.DeviceID),
+		store:  newStateStore(cfg.Path(cfg.StateFile), initialState(cfg, prof)),
 	}
 	a.conf.Store(&cfg)
+	a.strip.dev = ambilight
 	if screen != nil && prof.Matrix.Backlight != "" {
 		a.bright.backlight = hw.NewBacklight(cfg.Path(prof.Matrix.Backlight))
 	}
@@ -151,8 +151,8 @@ func (a *App) startFrameTap(ctx context.Context) {
 	if a.outer != nil {
 		info.Outer = a.outer.Pixels()
 	}
-	if a.ambilight != nil {
-		info.Ambilight = a.ambilight.Pixels()
+	if a.strip.dev != nil {
+		info.Ambilight = a.strip.dev.Pixels()
 	}
 	if a.screen != nil {
 		info.Screen[0], info.Screen[1] = a.screen.Size()
@@ -240,7 +240,11 @@ func (a *App) wire() {
 	a.settings.marker, a.settings.share, a.settings.accepted = a.trialMarker, a.shared.shareSettings, a.shared.accepted
 	a.shared.applyKeys = a.settings.applyKeys
 	a.alerts.host, a.alerts.cfg, a.alerts.log = a, a.cfg, a.log
-	a.music.speaker, a.music.log = a, a.log
+	a.music.speaker, a.music.log, a.music.feedFx = a, a.log, a.strip.feed
+	a.strip.cfg, a.strip.log, a.strip.spec = a.cfg, a.log, a.prof.Ambilight
+	a.strip.state = func() persistState { return a.store.get() }
+	a.strip.followed, a.strip.musicFresh = a.followedStrip, a.music.levelsFresh
+	a.strip.tap = func(px []hw.RGBW) { a.tap.Ambilight(px) }
 	a.alerts.store = func() *stateStore { return a.store }
 	a.alerts.sub = func(topic string, fn func([]byte)) { a.mqtt.Subscribe(topic, fn) }
 }

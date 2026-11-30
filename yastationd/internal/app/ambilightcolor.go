@@ -1,9 +1,13 @@
 package app
 
 import (
+	"log/slog"
 	"math"
 	"sync"
+	"time"
 
+	"github.com/celebeing/yastationd/yastationd/internal/board"
+	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 	"github.com/celebeing/yastationd/yastationd/internal/ledcolor"
 	"github.com/celebeing/yastationd/yastationd/internal/mqtt"
@@ -12,6 +16,17 @@ import (
 // stripLight is the ambilight's light as last computed: the solid frame of the HA state (rebuilt
 // only when that changes), and the colour renderer for the current calibration and white.
 type stripLight struct {
+	dev *hw.Ambilight // the strip; nil on a speaker without one
+	fx  ambilightFx   // the effects on it: a DDP stream, the music effects (ambilightfx.go)
+
+	cfg        func() *config.Config
+	log        *slog.Logger
+	spec       board.AmbilightSpec
+	state      func() persistState                  // the persisted state (the light, the effects' switch)
+	followed   func(now time.Time, n int) []hw.RGBW // a warning light on the ring, for the strip (stripfollow.go); nil = none now
+	musicFresh func(now time.Time) bool             // music levels are coming in
+	tap        func(px []hw.RGBW)                   // the LED preview stream
+
 	frame      []hw.RGBW
 	frameKey   ambilightVisual
 	frameKnown bool
@@ -93,23 +108,23 @@ func hsToRGB(h, s float64) (r, g, b float64) {
 	return c[0], c[1], c[2]
 }
 
-// ambilightRenderer is the renderer for the current calibration and white, nil when the board
+// colorRenderer is the renderer for the current calibration and white, nil when the board
 // has none (or a setting is broken: logged once per change). Cached by what makes it.
-func (a *App) ambilightRenderer() *ledcolor.Renderer {
-	p := a.prof.Ambilight
-	key := a.cfg().AmbilightCalibration + "|" + a.cfg().AmbilightWhite
-	a.strip.colorMu.Lock()
-	defer a.strip.colorMu.Unlock()
-	if a.strip.colorKnown && key == a.strip.colorKey {
-		return a.strip.renderer
+func (sl *stripLight) colorRenderer() *ledcolor.Renderer {
+	p := sl.spec
+	key := sl.cfg().AmbilightCalibration + "|" + sl.cfg().AmbilightWhite
+	sl.colorMu.Lock()
+	defer sl.colorMu.Unlock()
+	if sl.colorKnown && key == sl.colorKey {
+		return sl.renderer
 	}
-	a.strip.colorKnown, a.strip.colorKey, a.strip.renderer = true, key, nil
+	sl.colorKnown, sl.colorKey, sl.renderer = true, key, nil
 	cal := ledcolor.Calibration{Response: p.Response}
 	switch {
-	case a.cfg().AmbilightCalibration != "":
-		c, err := ledcolor.ParsePrimaries(a.cfg().AmbilightCalibration)
+	case sl.cfg().AmbilightCalibration != "":
+		c, err := ledcolor.ParsePrimaries(sl.cfg().AmbilightCalibration)
 		if err != nil {
-			a.log.Warn("ambilight_calibration", "err", err)
+			sl.log.Warn("ambilight_calibration", "err", err)
 			return nil
 		}
 		cal.Channels = c
@@ -118,15 +133,15 @@ func (a *App) ambilightRenderer() *ledcolor.Renderer {
 	default:
 		return nil
 	}
-	w, err := ledcolor.White(a.cfg().AmbilightWhite, cal)
+	w, err := ledcolor.White(sl.cfg().AmbilightWhite, cal)
 	if err != nil {
-		a.log.Warn("ambilight_white", "err", err)
+		sl.log.Warn("ambilight_white", "err", err)
 		w, _ = ledcolor.White("srgb", cal)
 	}
-	if a.strip.renderer, err = ledcolor.NewRenderer(cal, w); err != nil {
-		a.log.Warn("ambilight calibration", "err", err)
+	if sl.renderer, err = ledcolor.NewRenderer(cal, w); err != nil {
+		sl.log.Warn("ambilight calibration", "err", err)
 	}
-	return a.strip.renderer
+	return sl.renderer
 }
 
 // ambilightDrive is the strip's drive for the HA light's colour at full brightness 0..255
