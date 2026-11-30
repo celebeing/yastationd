@@ -3,6 +3,13 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.36.2 — 2026-11-30
+
+**Inside**
+- No change in behaviour: the part of the daemon that shows moments is a subsystem of its own now
+  (`showEngine`): the library of what the speaker has to show and play, the theme that says what
+  a moment shows by layer, and the running of shows. The sound player's code did not move.
+
 ## v0.36.1 — 2026-11-30
 
 **Fixes**
