@@ -181,6 +181,16 @@ how many bytes, and in the worst case:
 - **Debounce what a person or HA drives** (`a.store.update` does), and record the file in
   [storage.md](storage.md)'s table.
 
+## A clock face (a display mode)
+
+A new way to show the time on a pixel screen is one row in `pixelFaces`
+(`internal/display/faces.go`: its name, whether it fits a screen, its drawing) and the drawing
+itself, a `faceFunc` on a `canvas` (`canvas.go`: bitmaps, fonts; cross-faded on the minute by
+`faceFrame`). The Display select, the command, the persisted mode and the fallback to the plain
+clock follow from the table (`internal/app/displaymode.go`). What the face shows besides the time
+goes into `display.FaceData`; a face that needs something a speaker may lack (the weather: an
+entity) says so in `App.faceOffered`. Its pictures go into `TestGoldenPixelFaces`.
+
 ## Tests
 
 - Logic in its own package gets plain unit tests. In `internal/app` every test's `App` comes from
