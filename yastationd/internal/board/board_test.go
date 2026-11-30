@@ -241,3 +241,21 @@ func TestValidateOuterRing(t *testing.T) {
 		t.Error("an outer ring with no pixels passed")
 	}
 }
+
+// A ring's keys are the ring's and the outer ring's alike, but for the pixel at the back, which
+// only the ring has; an unknown one is refused for both.
+func TestRingKeys(t *testing.T) {
+	base := "platform.cfw_root = /x\nplatform.userland_arch = armhf\nring.kind = none\n"
+	for line, ok := range map[string]bool{
+		"ring.rear = 3":      true,
+		"outer.pixels = 16":  true,
+		"outer.rear = 3":     false,
+		"ring.bogus = 1":     false,
+		"outer.bogus = 1":    false,
+		"ring.pixels = many": false,
+	} {
+		if _, err := Parse(strings.NewReader(base + line + "\n")); (err == nil) != ok {
+			t.Errorf("%q: err %v, want accepted=%v", line, err, ok)
+		}
+	}
+}

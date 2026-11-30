@@ -101,7 +101,7 @@ func TestContractRingEffects(t *testing.T) {
 			n, validRingEffect(n), overlayPrio(n), warningLights[n], stripFollows(n), ringHolds(n))
 		start := time.Now()
 		if r := effect(n); r != nil {
-			fmt.Fprintf(&b, "  effect %s\n  effect %s\n", hex(r, start, 110), hex(r, start, 410))
+			fmt.Fprintf(&b, "  effect %s\n  effect %s\n", hex(r, start, 110), hex(r, start, 425)) // off every effect's edges (a blink's flip, a strobe's phase)
 		} else {
 			b.WriteString("  effect: none\n")
 		}

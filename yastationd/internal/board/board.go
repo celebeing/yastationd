@@ -378,6 +378,9 @@ func (p *Profile) set(k, v string, cleared map[string]bool) error {
 	case strings.HasPrefix(k, "ring."):
 		err = p.Ring.set(strings.TrimPrefix(k, "ring."), v)
 	case strings.HasPrefix(k, "outer."):
+		if k == "outer.rear" { // only the ring has a pixel at the back to name
+			return errUnknownKey
+		}
 		err = p.Outer.set(strings.TrimPrefix(k, "outer."), v)
 	case k == "ambilight.kind":
 		p.Ambilight.Kind = v

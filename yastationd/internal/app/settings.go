@@ -379,7 +379,13 @@ func (a *App) saveConfigTrial(old, data []byte) error {
 		return err
 	}
 	a.restartPending.Store(true)
-	return fsutil.WriteAtomic(a.cfg().File, data, 0o600)
+	if err := fsutil.WriteAtomic(a.cfg().File, data, 0o600); err != nil {
+		// nothing changed: no trial to judge at the next start, no restart pending
+		os.Remove(a.trialMarker())
+		a.restartPending.Store(false)
+		return err
+	}
+	return nil
 }
 
 // configTrialLoop judges a config on trial after configTrial: accepted when the speaker is at least

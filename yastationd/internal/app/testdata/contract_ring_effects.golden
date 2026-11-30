@@ -8,27 +8,27 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base: none
 "alarm": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
-  effect +410ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
+  effect +425ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
   step (10,200,30) +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
   base (100,50,25)@128 +110ms done=false: 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600
 "alert": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000
-  effect +410ms done=false: f10000 f10000 f10000 f10000 f10000 f10000 f10000 f10000 f10000 f10000 f10000 f10000
+  effect +425ms done=false: f30000 f30000 f30000 f30000 f30000 f30000 f30000 f30000 f30000 f30000 f30000 f30000
   step (10,200,30) +110ms done=false: b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000 b90000
   base (100,50,25)@128 +110ms done=false: 5c0000 5c0000 5c0000 5c0000 5c0000 5c0000 5c0000 5c0000 5c0000 5c0000 5c0000 5c0000
 "alert_critical": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000
-  effect +410ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
+  effect +425ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
   step (10,200,30) +110ms done=false: ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000
   base (100,50,25)@128 +110ms done=false: 800000 800000 800000 800000 800000 800000 800000 800000 800000 800000 800000 800000
 "alert_info": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
-  effect +410ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
+  effect +425ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   step (10,200,30) +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   base (100,50,25)@128 +110ms done=false: 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080
 "alert_warning": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
-  effect +410ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
+  effect +425ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
   step (10,200,30) +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
   base (100,50,25)@128 +110ms done=false: 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600
 "angry": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
@@ -41,17 +41,17 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base (100,50,25)@128 +110ms done=false: 211008 4b2512 633118 402010 1b0d06 110804 211008 4b2512 633118 402010 1b0d06 110804
 "beacon_blue": ha=true overlay_prio=0 warning=true strip_follows=true holds=false
   effect +110ms done=false: 000d55 001ec1 0027fd 0019a5 000b46 00062c 000d55 001ec1 0027fd 0019a5 000b46 00062c
-  effect +410ms done=false: 001baf 0027fe 001cb6 000c4f 00062b 000b4b 001baf 0027fe 001cb6 000c4f 00062b 000b4b
+  effect +425ms done=false: 001690 0026f7 0021d4 000f63 00072f 00093d 001690 0026f7 0021d4 000f63 00072f 00093d
   step (10,200,30) +110ms done=false: 000d55 001ec1 0027fd 0019a5 000b46 00062c 000d55 001ec1 0027fd 0019a5 000b46 00062c
   base (100,50,25)@128 +110ms done=false: 00062a 000f60 00137e 000c52 000523 000316 00062a 000f60 00137e 000c52 000523 000316
 "beacon_red_blue": ha=true overlay_prio=0 warning=true strip_follows=true holds=false
   effect +110ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
-  effect +410ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
+  effect +425ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
   step (10,200,30) +110ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
   base (100,50,25)@128 +110ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
 "beacon_yellow": ha=true overlay_prio=0 warning=true strip_follows=true holds=false
   effect +110ms done=false: 553500 c17900 fd9f00 a56700 462c00 2c1b00 553500 c17900 fd9f00 a56700 462c00 2c1b00
-  effect +410ms done=false: af6e00 fe9f00 b67200 4f3100 2b1b00 4b2f00 af6e00 fe9f00 b67200 4f3100 2b1b00 4b2f00
+  effect +425ms done=false: 905a00 f79b00 d48500 633e00 2f1d00 3d2600 905a00 f79b00 d48500 633e00 2f1d00 3d2600
   step (10,200,30) +110ms done=false: 553500 c17900 fd9f00 a56700 462c00 2c1b00 553500 c17900 fd9f00 a56700 462c00 2c1b00
   base (100,50,25)@128 +110ms done=false: 2a1a00 603c00 7e4f00 523300 231600 160d00 2a1a00 603c00 7e4f00 523300 231600 160d00
 "blink": ha=true overlay_prio=0 warning=false strip_follows=false holds=false
@@ -60,37 +60,37 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base (100,50,25)@128 +110ms done=false: 643219 643219 643219 643219 643219 643219 643219 643219 643219 643219 643219 643219
 "boot": ha=true overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: 0074a4 00acf5 000203 000304 000406 00070a 000a0e 000f16 001721 002331 003449 004d6e
-  effect +410ms done=false: 002331 003449 004d6e 0074a4 00acf5 000203 000304 000406 00070a 000a0e 000f16 001721
+  effect +425ms done=false: 00202e 003145 004967 006d9a 00a2e6 000202 000304 000406 000609 00090e 000e15 00161f
   step (10,200,30) +110ms done=false: 0074a4 00acf5 000203 000304 000406 00070a 000a0e 000f16 001721 002331 003449 004d6e
   base (100,50,25)@128 +110ms done=false: 003a52 00567a 000101 000102 000203 000305 000507 00070b 000b10 001118 001a24 002637
 "boot_failed": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000
-  effect +410ms done=false: fb0000 fb0000 fb0000 fb0000 fb0000 fb0000 fb0000 fb0000 fb0000 fb0000 fb0000 fb0000
+  effect +425ms done=false: fc0000 fc0000 fc0000 fc0000 fc0000 fc0000 fc0000 fc0000 fc0000 fc0000 fc0000 fc0000
   step (10,200,30) +110ms done=false: bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000 bf0000
   base (100,50,25)@128 +110ms done=false: 5f0000 5f0000 5f0000 5f0000 5f0000 5f0000 5f0000 5f0000 5f0000 5f0000 5f0000 5f0000
 "booting": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf
-  effect +410ms done=false: 0027fb 0027fb 0027fb 0027fb 0027fb 0027fb 0027fb 0027fb 0027fb 0027fb 0027fb 0027fb
+  effect +425ms done=false: 0027fc 0027fc 0027fc 0027fc 0027fc 0027fc 0027fc 0027fc 0027fc 0027fc 0027fc 0027fc
   step (10,200,30) +110ms done=false: 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf 001ebf
   base (100,50,25)@128 +110ms done=false: 000f5f 000f5f 000f5f 000f5f 000f5f 000f5f 000f5f 000f5f 000f5f 000f5f 000f5f 000f5f
 "busy": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
-  effect +410ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
+  effect +425ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   step (10,200,30) +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   base (100,50,25)@128 +110ms done=false: 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080
 "call_end": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
-  effect +410ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
+  effect +425ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   step (10,200,30) +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   base (100,50,25)@128 +110ms done=false: 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080
 "call_ringing": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
-  effect +410ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
+  effect +425ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
   step (10,200,30) +110ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
   base (100,50,25)@128 +110ms done=false: 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00
 "calling": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: 008d00 00d300 000200 000300 000500 000800 000c00 001300 001c00 002a00 003f00 005f00
-  effect +410ms done=false: 002a00 003f00 005f00 008d00 00d300 000200 000300 000500 000800 000c00 001300 001c00
+  effect +425ms done=false: 002800 003c00 005900 008500 00c700 000200 000300 000500 000800 000c00 001200 001b00
   step (10,200,30) +110ms done=false: 008d00 00d300 000200 000300 000500 000800 000c00 001300 001c00 002a00 003f00 005f00
   base (100,50,25)@128 +110ms done=false: 004600 006900 000100 000100 000200 000400 000600 000900 000e00 001500 001f00 002f00
 "comet": ha=true overlay_prio=0 warning=false strip_follows=false holds=false
@@ -99,12 +99,12 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base (100,50,25)@128 +110ms done=false: 402010 603018 010000 010000 020100 030100 050201 080402 0d0603 130904 1d0e07 2b150a
 "degraded": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000
-  effect +410ms done=false: 240000 240000 240000 240000 240000 240000 240000 240000 240000 240000 240000 240000
+  effect +425ms done=false: 240000 240000 240000 240000 240000 240000 240000 240000 240000 240000 240000 240000
   step (10,200,30) +110ms done=false: 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000 1c0000
   base (100,50,25)@128 +110ms done=false: 0e0000 0e0000 0e0000 0e0000 0e0000 0e0000 0e0000 0e0000 0e0000 0e0000 0e0000 0e0000
 "error": ha=true overlay_prio=50 warning=false strip_follows=false holds=true
   effect +110ms done=false: ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000
-  effect +410ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
+  effect +425ms done=false: 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
   step (10,200,30) +110ms done=false: ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000 ff0000
   base (100,50,25)@128 +110ms done=false: 800000 800000 800000 800000 800000 800000 800000 800000 800000 800000 800000 800000
 "eyes": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
@@ -121,17 +121,17 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base: none
 "in_call": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9
-  effect +410ms done=false: 0025f1 0025f1 0025f1 0025f1 0025f1 0025f1 0025f1 0025f1 0025f1 0025f1 0025f1 0025f1
+  effect +425ms done=false: 0026f3 0026f3 0026f3 0026f3 0026f3 0026f3 0026f3 0026f3 0026f3 0026f3 0026f3 0026f3
   step (10,200,30) +110ms done=false: 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9 001db9
   base (100,50,25)@128 +110ms done=false: 000e5c 000e5c 000e5c 000e5c 000e5c 000e5c 000e5c 000e5c 000e5c 000e5c 000e5c 000e5c
 "listening": ha=true overlay_prio=40 warning=false strip_follows=false holds=true
   effect +110ms done=false: 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9
-  effect +410ms done=false: 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd 00b3fd
+  effect +425ms done=false: 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc 00b2fc
   step (10,200,30) +110ms done=false: 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9 008ec9
   base (100,50,25)@128 +110ms done=false: 004764 004764 004764 004764 004764 004764 004764 004764 004764 004764 004764 004764
 "mute": ha=false overlay_prio=30 warning=false strip_follows=false holds=true
   effect +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
-  effect +410ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
+  effect +425ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
   step (10,200,30) +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
   base (100,50,25)@128 +110ms done=false: 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600
 "next": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
@@ -148,12 +148,12 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base: none
 "notice": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
-  effect +410ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
+  effect +425ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   step (10,200,30) +110ms done=false: ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff
   base (100,50,25)@128 +110ms done=false: 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080 808080
 "notice_bad": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
-  effect +410ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
+  effect +425ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
   step (10,200,30) +110ms done=false: ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00 ff8c00
   base (100,50,25)@128 +110ms done=false: 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600 804600
 "pause": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
@@ -170,7 +170,7 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base (100,50,25)@128 +110ms done=false: 4f2713 4f2713 4f2713 4f2713 4f2713 4f2713 4f2713 4f2713 4f2713 4f2713 4f2713 4f2713
 "rainbow": ha=true overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ff0000 ff0000 ffa000 ffa000 00ff00 00ff00 00ffff 00ffff 0000ff 0000ff ff00ff ff00ff
-  effect +410ms done=false: ff0000 ffa000 ffa000 00ff00 00ff00 00ffff 00ffff 0000ff 0000ff ff00ff ff00ff ff0000
+  effect +425ms done=false: ff0000 ffa000 ffa000 00ff00 00ff00 00ffff 00ffff 0000ff 0000ff ff00ff ff00ff ff0000
   step (10,200,30) +110ms done=false: ff0000 ff0000 ffa000 ffa000 00ff00 00ff00 00ffff 00ffff 0000ff 0000ff ff00ff ff00ff
   base (100,50,25)@128 +110ms done=false: 800000 800000 805000 805000 008000 008000 008080 008080 000080 000080 800080 800080
 "ringing": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
@@ -183,7 +183,7 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base: none
 "setup": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: a48700 f5c900 030200 040300 060500 0a0800 0e0c00 161200 211b00 312800 493c00 6e5a00
-  effect +410ms done=false: 312800 493c00 6e5a00 a48700 f5c900 030200 040300 060500 0a0800 0e0c00 161200 211b00
+  effect +425ms done=false: 2e2600 453900 675500 9a7f00 e6be00 020200 040300 060500 090700 0e0b00 151100 1f1900
   step (10,200,30) +110ms done=false: a48700 f5c900 030200 040300 060500 0a0800 0e0c00 161200 211b00 312800 493c00 6e5a00
   base (100,50,25)@128 +110ms done=false: 524300 7a6400 010100 020100 030200 050400 070600 0b0900 100d00 181400 241e00 372d00
 "sleep": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
@@ -196,27 +196,27 @@ expression select: listening thinking speaking happy sad angry wink eyes blink s
   base: none
 "speaking": ha=true overlay_prio=40 warning=false strip_follows=false holds=true
   effect +110ms done=false: 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00
-  effect +410ms done=false: 005f00 005f00 005f00 005f00 005f00 005f00 005f00 005f00 005f00 005f00 005f00 005f00
+  effect +425ms done=false: 005600 005600 005600 005600 005600 005600 005600 005600 005600 005600 005600 005600
   step (10,200,30) +110ms done=false: 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00 00ce00
   base (100,50,25)@128 +110ms done=false: 006700 006700 006700 006700 006700 006700 006700 006700 006700 006700 006700 006700
 "success": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
-  effect +410ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
+  effect +425ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
   step (10,200,30) +110ms done=false: 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00 00dc00
   base (100,50,25)@128 +110ms done=false: 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00 006e00
 "thinking": ha=true overlay_prio=40 warning=false strip_follows=false holds=true
   effect +110ms done=false: 8d8d8d d3d3d3 020202 030303 050505 080808 0c0c0c 131313 1c1c1c 2a2a2a 3f3f3f 5f5f5f
-  effect +410ms done=false: 1c1c1c 2a2a2a 3f3f3f 5f5f5f 8d8d8d d3d3d3 020202 030303 050505 080808 0c0c0c 131313
+  effect +425ms done=false: 1a1a1a 272727 3a3a3a 575757 838383 c3c3c3 020202 030303 050505 080808 0b0b0b 111111
   step (10,200,30) +110ms done=false: 8d8d8d d3d3d3 020202 030303 050505 080808 0c0c0c 131313 1c1c1c 2a2a2a 3f3f3f 5f5f5f
   base (100,50,25)@128 +110ms done=false: 464646 696969 010101 010101 020202 040404 060606 090909 0e0e0e 151515 1f1f1f 2f2f2f
 "unavailable": ha=false overlay_prio=0 warning=false strip_follows=false holds=false
   effect +110ms done=false: ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000
-  effect +410ms done=false: 6e0000 6e0000 6e0000 6e0000 6e0000 6e0000 6e0000 6e0000 6e0000 6e0000 6e0000 6e0000
+  effect +425ms done=false: 630000 630000 630000 630000 630000 630000 630000 630000 630000 630000 630000 630000
   step (10,200,30) +110ms done=false: ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000 ef0000
   base (100,50,25)@128 +110ms done=false: 770000 770000 770000 770000 770000 770000 770000 770000 770000 770000 770000 770000
 "waiting": ha=false overlay_prio=0 warning=false strip_follows=false holds=true
   effect +110ms done=false: 585858 010101 010101 020202 030303 050505 080808 0b0b0b 111111 1a1a1a 272727 3b3b3b
-  effect +410ms done=false: 303030 484848 6b6b6b 010101 010101 020202 040404 060606 090909 0e0e0e 151515 202020
+  effect +425ms done=false: 2f2f2f 464646 686868 010101 010101 020202 040404 060606 090909 0e0e0e 151515 1f1f1f
   step (10,200,30) +110ms done=false: 585858 010101 010101 020202 030303 050505 080808 0b0b0b 111111 1a1a1a 272727 3b3b3b
   base (100,50,25)@128 +110ms done=false: 2c2c2c 000000 000000 010101 010101 020202 040404 050505 080808 0d0d0d 131313 1d1d1d
 "wink": ha=false overlay_prio=0 warning=false strip_follows=false holds=false

@@ -197,8 +197,10 @@ func TestGoldenSeg7Scenes(t *testing.T) {
 	picture(&b, "unsynced", f.Unsynced(goldenAt(12, 34, 30, 0), 200), 0)
 	for _, s := range []string{"", "Hi", "12:30", "23.5", "-5", "HELP", "Привет", "abcdefghijklmnopqrstuvwxyz", "0123456789"} {
 		picture(&b, fmt.Sprintf("text %q", s), f.Text(s, 200), 0)
+		t0 := goldenAt(12, 0, 0, 0) // a seg7 marquee starts when it is made: at the clock the test holds
+		timeNow = func() time.Time { return t0 }
 		r := f.Marquee(s, 300*time.Millisecond, bright)
-		t0 := time.Now() // a seg7 marquee starts when it is made
+		timeNow = time.Now
 		for _, d := range []time.Duration{50 * time.Millisecond, 950 * time.Millisecond, 2150 * time.Millisecond} {
 			fr, done := r(t0.Add(d), FrontFrame{})
 			picture(&b, fmt.Sprintf("marquee %q +%v, done=%v", s, d, done), fr, 0)
@@ -242,13 +244,13 @@ func TestGoldenRingEffects(t *testing.T) {
 		{"beacon amber 700ms", func() RenderFunc[RingFrame] { return Beacon(amber, 700*time.Millisecond) }},
 		{"wigwag 900ms", func() RenderFunc[RingFrame] { return WigWag(hw.RGB{R: 255}, blue, 900*time.Millisecond) }},
 	}
+	start := goldenAt(12, 0, 0, 0)
+	timeNow = func() time.Time { return start }
+	defer func() { timeNow = time.Now }()
 	var b strings.Builder
 	for _, n := range []int{12, 36} {
 		for _, e := range effects {
-			// an effect's clock starts when it is made; the samples sit away from its edges (a
-			// blink's flip, a flash's end), where a few microseconds would choose the other side
-			start := time.Now()
-			r := e.make()
+			r := e.make() // its clock starts now: at start, which the test holds (timeNow)
 			for _, ms := range []int{20, 110, 260, 410, 660, 1010, 1730} {
 				f, done := r(start.Add(time.Duration(ms)*time.Millisecond), Blank(n))
 				fmt.Fprintf(&b, "%s, %d px, +%d ms, done=%v:", e.name, n, ms, done)
@@ -266,5 +268,5 @@ func TestGoldenRingEffects(t *testing.T) {
 			b.WriteByte('\n')
 		}
 	}
-	golden(t, "ring_effects.golden", b.String(), 3)
+	golden(t, "ring_effects.golden", b.String(), 0)
 }

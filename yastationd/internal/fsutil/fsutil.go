@@ -40,9 +40,10 @@ func WriteJSONAtomic(path string, v any, mode os.FileMode, indent bool) error {
 }
 
 // WriteAtomicSync replaces path with data, mode 0600, and waits for the disk: the data is synced
-// before the rename and the directory after it. For the files a speaker cannot be reached
-// without (the Wi-Fi networks, the SSH keys, the config). The temporary file has a random name
-// in the same directory.
+// before the rename and the directory after it. For what the Wi-Fi setup page writes, files a
+// speaker cannot be reached without (the Wi-Fi networks, the SSH keys, its edit of the config;
+// the daemon's own config writes use WriteAtomic and keep a .bak). The temporary file has a
+// random name in the same directory.
 func WriteAtomicSync(path string, data []byte) error {
 	dir := filepath.Dir(path)
 	f, err := os.CreateTemp(dir, "."+filepath.Base(path)+".")
