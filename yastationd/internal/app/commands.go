@@ -371,9 +371,7 @@ func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Du
 		}
 		if json.Unmarshal(args, &v) == nil {
 			c := hw.RGB{R: v.R, G: v.G, B: v.B}
-			a.ringStack.Push(name, prio, ttl, func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
-				return display.Solid(len(below), c), false
-			})
+			a.ringStack.Push(name, prio, ttl, display.Steady(c))
 		}
 	case "pixels":
 		// {"pixels": [[r,g,b], …]}: a still frame, pixel by pixel from index 0 (clockwise); the
@@ -440,9 +438,7 @@ func (a *App) playRingEffect(name string, color *hw.RGB, brightness *int, prio i
 	r := baseEffect(name, c.Scale(bright), bright)
 	if name == "solid" {
 		sc := c.Scale(bright)
-		r = func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
-			return display.Solid(len(below), sc), false
-		}
+		r = display.Steady(sc)
 	}
 	if r == nil {
 		a.log.Warn("ring effect unknown", "name", name)

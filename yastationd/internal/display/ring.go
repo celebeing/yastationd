@@ -36,11 +36,21 @@ var (
 	White  = hw.RGB{R: 255, G: 255, B: 255}
 )
 
+// scaleF is c at k (0..1) of its level, each channel cut down to a whole step.
+func scaleF(c hw.RGB, k float64) hw.RGB {
+	return hw.RGB{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k)}
+}
+
 func scaleAll(f RingFrame, k float64) RingFrame {
 	for i := range f {
-		f[i] = hw.RGB{R: uint8(float64(f[i].R) * k), G: uint8(float64(f[i].G) * k), B: uint8(float64(f[i].B) * k)}
+		f[i] = scaleF(f[i], k)
 	}
 	return f
+}
+
+// Steady is colour c on the whole ring for as long as its layer lives.
+func Steady(c hw.RGB) RenderFunc[RingFrame] {
+	return func(_ time.Time, below RingFrame) (RingFrame, bool) { return Solid(len(below), c), false }
 }
 
 // --- effect layers (self-contained; they ignore what is below and draw the whole ring) ---
@@ -68,7 +78,7 @@ func Comet(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 		head := now.Sub(start).Seconds() / period.Seconds() * float64(n)
 		for i := 0; i < n; i++ {
 			k := math.Pow(decay, math.Mod(head-float64(i)+float64(n), float64(n)))
-			f[i] = hw.RGB{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k)}
+			f[i] = scaleF(c, k)
 		}
 		return f, false
 	}
@@ -135,7 +145,7 @@ func Beacon(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 			d = math.Min(d, 1-d)
 			d = math.Min(d, math.Abs(0.5-d)) // the nearer of the two beams
 			k := 0.15 + 0.85*math.Exp(-d*d/(2*sigma*sigma))
-			f[i] = hw.RGB{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k)}
+			f[i] = scaleF(c, k)
 		}
 		return f, false
 	}

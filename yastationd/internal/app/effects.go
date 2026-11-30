@@ -36,9 +36,7 @@ func effect(name string) display.RenderFunc[display.RingFrame] {
 	case "beacon_red_blue":
 		return display.WigWag(display.Red, display.Blue, 900*time.Millisecond)
 	case "mute":
-		return func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
-			return display.Solid(len(below), display.Amber), false
-		}
+		return display.Steady(display.Amber)
 	// The status moments' rings (docs/status-indication.md), named so a theme can pick them.
 	case "booting":
 		return display.Pulse(display.Blue, 2*time.Second)
@@ -133,9 +131,7 @@ func stepEffect(name string, rgb []int, periodMs int) display.RenderFunc[display
 	case "beacon":
 		return display.Beacon(c, period)
 	}
-	return func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
-		return display.Solid(len(below), c), false
-	}
+	return display.Steady(c)
 }
 
 // effectPrio raises a few effects above the default scenario priority so they win as the
