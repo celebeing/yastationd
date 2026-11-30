@@ -212,10 +212,33 @@ func (a *App) stepLength(st scenarioStep) time.Duration {
 	return stepDefault
 }
 
-// runSteps plays steps in slot. ttl > 0 ends the whole show after ttl; without it the show ends
-// with its last step, or stays on a last step marked hold. The steps' front parts show at prio,
-// their ring parts at stepRing. ring, when set, is a ring effect kept under the whole show (a voice stage's ring under the owner's front-only sequence).
-func (a *App) runSteps(slot string, steps []scenarioStep, ttl time.Duration, prio, stepRing int, ring string, ringPrio int) {
+// placement is where a show goes and for how long: its slot, the priorities of its front part
+// (front), of its steps' rings (ring) and of a ring kept under the whole show (kept), and its
+// TTL (0: as long as the show itself, or until the slot moves on).
+type placement struct {
+	slot              string
+	front, ring, kept int
+	ttl               time.Duration
+}
+
+// placeIn is an ordinary show's placement in slot: the front at the expressions' priority, its
+// rings at the scenarios' (under the voice stages).
+func placeIn(slot string) placement {
+	return placement{slot: slot, front: display.PrioExpression, ring: display.PrioScenario}
+}
+
+// lasting is p ending after ttl.
+func (p placement) lasting(ttl time.Duration) placement { p.ttl = ttl; return p }
+
+// sound is p for the sounds layered beside the show (layers.go): the slot's sound slot.
+func (p placement) sound() placement { p.slot, p.kept = soundSlot(p.slot), 0; return p }
+
+// runSteps plays steps where p says. p.ttl > 0 ends the whole show after it; without it the show
+// ends with its last step, or stays on a last step marked hold. keptRing, when set, is a ring
+// effect kept under the whole show at p.kept (a voice stage's ring under the owner's front-only
+// sequence).
+func (a *App) runSteps(p placement, steps []scenarioStep, keptRing string) {
+	slot, ttl, ring, ringPrio := p.slot, p.ttl, keptRing, p.kept
 	a.cancelSteps(slot)
 	stop := make(chan struct{})
 	a.seqs.mu.Lock()
@@ -267,12 +290,12 @@ func (a *App) runSteps(slot string, steps []scenarioStep, ttl time.Duration, pri
 	show := func(i int) (d time.Duration, held bool) {
 		st := a.rollStep(steps[i])
 		if i == len(steps)-1 && st.Hold {
-			a.showStep(slot, prio, stepRing, st, 0, true, keepRing)
+			a.showStep(p, st, 0, true, keepRing)
 			a.loopSound(slot, steps[i], st, stop, mine)
 			return 0, true
 		}
 		d = a.stepLength(st)
-		a.showStep(slot, prio, stepRing, st, d, false, keepRing)
+		a.showStep(p, st, d, false, keepRing)
 		return d, false
 	}
 	if len(steps) == 0 {
@@ -306,10 +329,11 @@ func (a *App) runSteps(slot string, steps []scenarioStep, ttl time.Duration, pri
 	}()
 }
 
-// showStep puts one step on the surfaces in slot, replacing the previous step's layers in place;
+// showStep puts one step on the surfaces where p says, replacing the previous step's layers in place;
 // a surface the step does not name is cleared (the ring not when keepRing). d is the step's
 // length (0 = until the slot moves on); hold loops its animation.
-func (a *App) showStep(slot string, prio, ringPrio int, st scenarioStep, d time.Duration, hold, keepRing bool) {
+func (a *App) showStep(p placement, st scenarioStep, d time.Duration, hold, keepRing bool) {
+	slot, prio, ringPrio := p.slot, p.front, p.ring
 	ring, front := keepRing, false
 	if st.Express != "" {
 		a.expressIn(slot, st.Express, d, prio, keepRing) // replaces or clears both surfaces itself

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"cmp"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/display"
@@ -91,7 +90,7 @@ var outerSkip = func() map[string]bool {
 	m := map[string]bool{}
 	for _, i := range momentCatalog {
 		if i.indicator {
-			m[cmp.Or(i.slot, "moment:"+i.Name)] = true
+			m[i.placement().slot] = true
 		}
 	}
 	return m

@@ -173,11 +173,10 @@ func bareSteps(ref string, ttl time.Duration) []scenarioStep {
 	return []scenarioStep{{Express: ref, Ms: int(ttl / time.Millisecond)}}
 }
 
-// showMoment shows a moment in slot from its layers: the top available show, with what the layers
-// below give for the surfaces it leaves out. stepRing is its steps' ring priority, keptPrio the
-// priority of a ring kept under the whole show. Reports whether it showed anything and when its
+// showMoment shows a moment where p says, from its layers: the top available show, with what the
+// layers below give for the surfaces it leaves out. Reports whether it showed anything and when its
 // last sound ends.
-func (a *App) showMoment(slot, name string, ttl time.Duration, prio, stepRing, keptPrio int, silent bool) (bool, time.Duration) {
+func (a *App) showMoment(p placement, name string, silent bool) (bool, time.Duration) {
 	// The top layer is the first that defines the moment: when nothing of it plays here (or it is
 	// an empty list, the moment turned off), nothing shows — the surfaces below come only under
 	// a show of it.
@@ -194,13 +193,13 @@ func (a *App) showMoment(slot, name string, ttl time.Duration, prio, stepRing, k
 		if !isSteps {
 			ref := oneOf(s.Ref, a.refAvailable)
 			if ring == "" && sound == nil {
-				return a.expressAt(slot, ref, ttl, prio), 0
+				return a.expressAt(p.slot, ref, p.ttl, p.front), 0
 			}
-			steps = bareSteps(ref, ttl)
+			steps = bareSteps(ref, p.ttl)
 		}
-		a.runSteps(slot, steps, ttl, prio, stepRing, ring, keptPrio)
+		a.runSteps(p, steps, ring)
 		if sound != nil {
-			a.runSteps(soundSlot(slot), sound, ttl, prio, stepRing, "", 0)
+			a.runSteps(p.sound(), sound, "")
 		}
 		return true, max(a.soundEnd(steps), a.soundEnd(sound))
 	}

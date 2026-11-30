@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
 
 // Scenarios: named compositions in time over the surfaces (docs/display-expressions.md), played as
@@ -66,7 +65,7 @@ func (a *App) scenarioNames() []string {
 
 // runScenario plays s in the scenario slot, replacing a scenario still running (sequence.go).
 func (a *App) runScenario(s scenario) {
-	a.runSteps(scenarioSlot, s.Steps, 0, display.PrioExpression, display.PrioScenario, "", 0)
+	a.runSteps(placeIn(scenarioSlot), s.Steps, "")
 }
 
 func (a *App) stopScenario() {

@@ -246,7 +246,8 @@ func (a *App) momentAt(slot, name string, ttl time.Duration, prio int) bool {
 		return true // the voice stage again (HA's next event of it): its show goes on
 	}
 	e := expressions[name] // a voice stage: the ring under it, as the built-in layer's
-	shown, _ := a.showMoment(slot, name, ttl, prio, display.PrioScenario, cmp.Or(e.ringPrio, display.PrioScenario), false)
+	p := placement{slot: slot, front: prio, ring: display.PrioScenario, kept: cmp.Or(e.ringPrio, display.PrioScenario), ttl: ttl}
+	shown, _ := a.showMoment(p, name, false)
 	if shown {
 		a.markMoment(slot, name)
 	}
@@ -285,7 +286,7 @@ func (a *App) play(slot, name string, shows []show, ttl time.Duration, prio int)
 		if e.ring == "" || stepsHaveRing(steps) {
 			e.ring = ""
 		}
-		a.runSteps(slot, steps, ttl, prio, display.PrioScenario, e.ring, e.ringPrio)
+		a.runSteps(placement{slot: slot, front: prio, ring: display.PrioScenario, kept: e.ringPrio, ttl: ttl}, steps, e.ring)
 		a.markMoment(slot, name)
 		return true
 	}
@@ -306,27 +307,41 @@ func (a *App) fire(name string) (shown bool, soundEnd time.Duration) {
 
 // fireAs is fire, silent: without its sounds (the picture and the ring only).
 func (a *App) fireAs(name string, silent bool) (shown bool, soundEnd time.Duration) {
-	m := momentByName[name]
-	slot := cmp.Or(m.slot, "moment:"+name)
-	prio := cmp.Or(m.prio, display.PrioExpression)
-	// a step's ring: under the voice stages in an ordinary moment (as a scenario's), at the
-	// moment's own priority in a status one (booting, a call, the alarm)
-	ringPrio := cmp.Or(m.ringPrio, m.prio, display.PrioScenario)
+	m := catalogued(name)
+	p := m.placement()
 	if m.yield != nil {
-		a.setYield(slot, func() bool { return m.yield(a) })
+		a.setYield(p.slot, func() bool { return m.yield(a) })
 	} else {
-		a.setYield(slot, nil)
+		a.setYield(p.slot, nil)
 	}
-	if shown, end := a.showMoment(slot, name, m.ttl, prio, ringPrio, ringPrio, silent); shown {
+	if shown, end := a.showMoment(p, name, silent); shown {
 		return true, end
 	}
 	if m.slot != "" {
-		a.unexpress(slot) // nothing here: what the shared slot showed ends anyway (a voice stage)
+		a.unexpress(p.slot) // nothing here: what the shared slot showed ends anyway (a voice stage)
 	}
 	return false, 0
 }
 
+// catalogued is the catalogue's entry of the moment name; a name the catalogue lacks is a plain
+// moment of that name (its own slot, the default priorities).
+func catalogued(name string) momentInfo {
+	m := momentByName[name]
+	m.Name = name
+	return m
+}
+
+// placement is where the catalogue puts the moment: its slot (its own, "moment:<name>", when it
+// names none), its priorities and its TTL.
+func (m momentInfo) placement() placement {
+	// a step's ring: under the voice stages in an ordinary moment (as a scenario's), at the
+	// moment's own priority in a status one (booting, a call, the alarm)
+	ring := cmp.Or(m.ringPrio, m.prio, display.PrioScenario)
+	return placement{slot: cmp.Or(m.slot, "moment:"+m.Name), front: cmp.Or(m.prio, display.PrioExpression),
+		ring: ring, kept: ring, ttl: m.ttl}
+}
+
 // endHook ends a held moment of the catalogue: its layers, its sequence and its sound.
 func (a *App) endHook(name string) {
-	a.endShow(cmp.Or(momentByName[name].slot, "moment:"+name))
+	a.endShow(catalogued(name).placement().slot)
 }

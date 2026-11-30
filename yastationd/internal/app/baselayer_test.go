@@ -164,7 +164,7 @@ func TestRenewedShowKeepsItsRing(t *testing.T) {
 	a := r.App
 	const slot = "voice"
 	steps := []scenarioStep{{Text: "x", Hold: true}}
-	a.runSteps(slot, steps, 300*time.Millisecond, display.PrioVoice, display.PrioVoice, "listening", display.PrioVoice)
+	a.runSteps(placement{slot: slot, front: display.PrioVoice, ring: display.PrioVoice, kept: display.PrioVoice, ttl: 300 * time.Millisecond}, steps, "listening")
 	a.markMoment(slot, "listening")
 	time.Sleep(150 * time.Millisecond)
 	if !a.renewMoment(slot, "listening", 2*time.Second) {
