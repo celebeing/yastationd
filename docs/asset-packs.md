@@ -93,7 +93,7 @@ places other assistants beep.
 | `alert_firing`, `alert_firing_warning`, `alert_firing_critical` | a Grafana alert fired ([alerts.md](alerts.md)): a white flash, an amber blink, a fast red blink, each with `notification_sound`; in the quiet mode without the sound |
 | `alert_active` (held) / `alert_resolved` | a red pulse while an alert is on (never a sound) / the green flash |
 | `notify_good`, `notify_info`, `notify_bad` | a one-off notification by its tone: a green, white, amber flash, each with `notification_sound`; in the quiet mode without the sound |
-| `goodnight`, `goodmorning` | HA's bedtime and morning routines (`scenario/set goodnight` / `goodmorning`, which fire the moments): the built-in scenarios of those names, a blink then the sleep face / the sleep face, the eyes, happy; no sound (a pack adds one). They play in the scenario slot: `scenario/set {"stop": true}` ends them |
+| `goodnight`, `goodmorning` | HA's bedtime and morning routines (`scenario/set goodnight` / `goodmorning`, which fire the moments): the built-in scenarios of those names, a blink then the sleep face / the sleep face, the eyes, happy; no sound (a pack adds one; without one, a `say` text in the command is said by HA instead, [alerts.md](alerts.md), "Saying aloud"). They play in the scenario slot: `scenario/set {"stop": true}` ends them |
 
 Station 3's profile keeps its old silence: `moment.volume_change`, `moment.announce` empty and
 `moment.voice_unavailable = ring:unavailable` (orion.conf).

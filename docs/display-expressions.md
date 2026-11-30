@@ -442,7 +442,7 @@ change of the top layer (80 ms up, 400 ms back down); their patterns carry their
   `"op":"frames"` with raw seg7 frames, next to the existing text / number / countdown. `clip`
   takes a semantic name too (`listening`) and, on a pixel screen, a pattern path (`media/Like`);
   `frames` on a pixel screen go through the seg7 fallback.
-- `express/set` `{"name":…, "ttl_ms":…}` and `scenario/set` `{"name":…}` or an inline scenario.
+- `express/set` `{"name":…, "ttl_ms":…}` and `scenario/set` `{"name":…}` or an inline scenario (and `"say"`: the words for a show with no sound here, [alerts.md](alerts.md)).
 - A select of the clips available on this speaker, a switch for the voice expressions on the front
   display, and the surfaces' capabilities as attributes, so HA scripts and an LLM agent know what a
   given speaker can show.
