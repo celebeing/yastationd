@@ -53,54 +53,12 @@ type Host struct {
 	after func(time.Duration) <-chan time.Time
 }
 
-func (h *Host) clock() time.Time {
-	if h.now != nil {
-		return h.now()
-	}
-	return time.Now()
-}
-
-func (h *Host) wait(d time.Duration) <-chan time.Time {
-	if h.after != nil {
-		return h.after(d)
-	}
-	return time.After(d)
-}
-
-func retryDelay(backoff time.Duration, start, end time.Time) time.Duration {
-	if end.Sub(start) > time.Minute {
-		return time.Second
-	}
-	return backoff
-}
-
-func nextBackoff(backoff time.Duration) time.Duration {
-	if backoff < time.Minute {
-		return backoff * 2
-	}
-	return backoff
-}
-
 // Run supervises the child until stop closes, restarting it with backoff.
 func (h *Host) Run(stop <-chan struct{}) {
-	backoff := time.Second
-	for {
-		start := h.clock()
+	child.Supervisor{Log: h.Log, What: "music: sendspin-host", Now: h.now, After: h.after}.Run(stop, func() (string, error) {
 		err := h.runOnce(stop)
-		select {
-		case <-stop:
-			return
-		default:
-		}
-		delay := retryDelay(backoff, start, h.clock())
-		h.Log.Warn("music: sendspin-host exited, restarting", "err", err, "in", delay, "stderr", h.stderr.String())
-		select {
-		case <-stop:
-			return
-		case <-h.wait(delay):
-		}
-		backoff = nextBackoff(delay)
-	}
+		return h.stderr.String(), err
+	})
 }
 
 func (h *Host) runOnce(stop <-chan struct{}) error {

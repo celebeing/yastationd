@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -239,8 +240,6 @@ func (a *App) boardHas(needs string) bool {
 // zeroIsBoard: keys whose 0 means "the board's value".
 var zeroIsBoard = map[string]bool{"mic_spl_offset": true, "auto_brightness_min": true, "preroll_ms": true}
 
-func sameLines(a, b []string) bool { return strings.Join(a, "\n") == strings.Join(b, "\n") }
-
 // secretMask stands for a secret's value both ways: shown for a set secret, and sent back
 // unchanged it leaves the secret as it is.
 const secretMask = "••••••••"
@@ -267,7 +266,7 @@ func (a *App) settingViews() []settingView {
 		if v.Board != nil {
 			ref = v.Board
 		}
-		v.Changed = v.Set && !sameLines(v.Value, ref) && !(zeroIsBoard[k.Name] && sameLines(v.Value, []string{"0"}))
+		v.Changed = v.Set && !slices.Equal(v.Value, ref) && !(zeroIsBoard[k.Name] && slices.Equal(v.Value, []string{"0"}))
 		if k.Kind == "secret" {
 			v.Default = []string{}
 			if len(v.Value) == 1 && v.Value[0] != "" {

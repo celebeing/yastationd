@@ -69,22 +69,6 @@ func TestEventIntFallsBackForMissingOrMalformedFields(t *testing.T) {
 	}
 }
 
-func TestSupervisorBackoff(t *testing.T) {
-	now := time.Unix(1_000, 0)
-	if got := retryDelay(8*time.Second, now, now.Add(time.Minute+time.Nanosecond)); got != time.Second {
-		t.Fatalf("stable restart delay = %v, want 1s", got)
-	}
-	if got := retryDelay(8*time.Second, now, now.Add(time.Minute)); got != 8*time.Second {
-		t.Fatalf("short run delay = %v, want 8s", got)
-	}
-	if got := nextBackoff(32 * time.Second); got != time.Minute+4*time.Second {
-		t.Fatalf("backoff = %v", got)
-	}
-	if got := nextBackoff(time.Minute + 4*time.Second); got != time.Minute+4*time.Second {
-		t.Fatalf("capped backoff = %v", got)
-	}
-}
-
 func TestRunRestartsAndStopsDuringBackoff(t *testing.T) {
 	starts := make(chan struct{}, 2)
 	type wait struct {

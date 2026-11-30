@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -32,7 +33,7 @@ func TestRegistryRoundTrip(t *testing.T) {
 			t.Errorf("%s = %s: %v", k.Name, def[0], err)
 			continue
 		}
-		if got := k.Get(&c); !equal(got, def) {
+		if got := k.Get(&c); !slices.Equal(got, def) {
 			t.Errorf("%s: %v back as %v", k.Name, def, got)
 		}
 	}

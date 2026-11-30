@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -766,7 +767,7 @@ func CurveString(c []CurvePoint) string {
 func Changed(a, b *Config) []string {
 	var out []string
 	for _, k := range Keys {
-		if a.Has(k.Name) != b.Has(k.Name) || !equal(k.get(a), k.get(b)) {
+		if a.Has(k.Name) != b.Has(k.Name) || !slices.Equal(k.get(a), k.get(b)) {
 			out = append(out, k.Name)
 		}
 	}
@@ -781,16 +782,4 @@ func NeedsRestart(keys []string) bool {
 		}
 	}
 	return false
-}
-
-func equal(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }

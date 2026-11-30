@@ -68,28 +68,10 @@ type Spotter struct {
 func (s *Spotter) Run(stop <-chan struct{}) {
 	feed := make(chan []byte, feedQueue)
 	s.feed.Store(&feed)
-	backoff := time.Second
-	for {
-		start := time.Now()
+	child.Supervisor{Log: s.Log, What: "wake: spotter"}.Run(stop, func() (string, error) {
 		err := s.runOnce(stop)
-		select {
-		case <-stop:
-			return
-		default:
-		}
-		if time.Since(start) > time.Minute {
-			backoff = time.Second
-		}
-		s.Log.Warn("wake: spotter exited, restarting", "err", err, "in", backoff, "stderr", s.stderr.String())
-		select {
-		case <-stop:
-			return
-		case <-time.After(backoff):
-		}
-		if backoff < time.Minute {
-			backoff *= 2
-		}
-	}
+		return s.stderr.String(), err
+	})
 }
 
 func (s *Spotter) runOnce(stop <-chan struct{}) error {
