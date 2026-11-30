@@ -3,7 +3,7 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
-## Unreleased
+## v0.36.0 — 2026-11-30
 
 **Voice**
 - `follow_up_listen_timeout` (0–15 s, 0 = off as before): after a reply that asked a question,
