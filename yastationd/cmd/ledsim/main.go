@@ -17,13 +17,13 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 
 	"github.com/celebeing/yastationd/yastationd/internal/app"
 	"github.com/celebeing/yastationd/yastationd/internal/board"
 	"github.com/celebeing/yastationd/yastationd/internal/config"
+	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
 
 func main() {
@@ -97,14 +97,14 @@ func sysroot(root string, p board.Profile, screen, patterns, media string) error
 	for _, r := range []board.RingSpec{p.Ring, p.Outer} {
 		for i := 0; i < r.Pixels; i++ {
 			for _, c := range r.Colors {
-				leds = append(leds, strings.NewReplacer("{color}", c, "{i}", strconv.Itoa(i)).Replace(r.LED))
+				leds = append(leds, hw.LEDName(r.LED, c, i, ""))
 			}
 		}
 	}
 	for i := 0; i < p.Ambilight.Pixels; i++ {
 		for _, d := range p.Ambilight.Dies {
 			for _, c := range p.Ambilight.Colors {
-				leds = append(leds, strings.NewReplacer("{color}", c, "{i}", strconv.Itoa(i), "{die}", d).Replace(p.Ambilight.LED))
+				leds = append(leds, hw.LEDName(p.Ambilight.LED, c, i, d))
 			}
 		}
 	}

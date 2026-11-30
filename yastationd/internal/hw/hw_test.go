@@ -383,7 +383,7 @@ func TestOrionAmbilightFB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := strip.UseFB(root, "ambilight", "rgb48", "", pattern, colors, dies); err != nil {
+	if err := strip.UseFB(root, "ambilight", "rgb48", ""); err != nil {
 		t.Fatal(err)
 	}
 	frame := make([]RGBW, 12)
@@ -446,7 +446,7 @@ func TestOrionAmbilightFBRGBW(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := strip.UseFB(root, "ambilight", "rgbw64", "yandex,ledfb-rgbw64", pattern, colors, dies); err != nil {
+	if err := strip.UseFB(root, "ambilight", "rgbw64", "yandex,ledfb-rgbw64"); err != nil {
 		t.Fatal(err)
 	}
 	ov := filepath.Join(root, overlayDir, "yastationd-ambilight")

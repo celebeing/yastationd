@@ -13,6 +13,7 @@ import (
 // current value so a restart does not blink everything (the "flicker-free rule").
 type ledNode struct {
 	path  string
+	name  string // the LED's name, where the node is asked for it again (the ambilight's triggers)
 	known bool
 	cur   int
 }
@@ -89,6 +90,13 @@ type Ring struct {
 	px [][3]ledNode
 }
 
+// LEDName is an LED's name from a board profile's pattern: {color} the colour's sysfs name, {i}
+// the pixel, {die} the die of a pixel that has several (the ambilight's). The one place the
+// patterns are filled in.
+func LEDName(pattern, color string, i int, die string) string {
+	return strings.NewReplacer("{color}", color, "{i}", strconv.Itoa(i), "{die}", die).Replace(pattern)
+}
+
 // NewRing opens the ring's LEDs under root, switching their triggers off.
 func NewRing(root string, pixels int, pattern string, colors []string) (*Ring, error) {
 	if len(colors) != 3 {
@@ -97,7 +105,7 @@ func NewRing(root string, pixels int, pattern string, colors []string) (*Ring, e
 	r := &Ring{px: make([][3]ledNode, pixels)}
 	for i := 0; i < pixels; i++ {
 		for c, col := range colors {
-			name := strings.NewReplacer("{color}", col, "{i}", strconv.Itoa(i)).Replace(pattern)
+			name := LEDName(pattern, col, i, "")
 			if err := setTriggerNone(root, name); err != nil {
 				return nil, fmt.Errorf("ring %s: %w", name, err)
 			}
@@ -165,15 +173,12 @@ func NewAmbilight(root string, pixels int, pattern string, colors, dies []string
 		for d, die := range dies {
 			a.px[i][d] = make([]ledNode, len(colors))
 			for c, col := range colors {
-				name := strings.NewReplacer(
-					"{color}", col,
-					"{i}", strconv.Itoa(i),
-					"{die}", die,
-				).Replace(pattern)
+				name := LEDName(pattern, col, i, die)
 				if err := setTriggerNone(root, name); err != nil {
 					return nil, fmt.Errorf("ambilight %s: %w", name, err)
 				}
 				a.px[i][d][c].path = ledPath(root, name)
+				a.px[i][d][c].name = name
 			}
 		}
 	}
@@ -187,7 +192,7 @@ func NewAmbilight(root string, pixels int, pattern string, colors, dies []string
 // otherwise, a runtime overlay sets it and the driver is rebound (overlay.go; until the next
 // boot). The driven LEDs get the framebuffer's trigger (ledfb-<name>). On an error the strip is
 // left on sysfs.
-func (a *Ambilight) UseFB(root, name, format, compatible, pattern string, colors, dies []string) error {
+func (a *Ambilight) UseFB(root, name, format, compatible string) error {
 	bpp := map[string]int{"rgb48": 6, "rgbw64": 8}[format]
 	if bpp == 0 {
 		return fmt.Errorf("ambilight: unknown framebuffer format %q", format)
@@ -216,13 +221,12 @@ func (a *Ambilight) UseFB(root, name, format, compatible, pattern string, colors
 		driven = 4
 	}
 	for i := range a.px {
-		for _, die := range dies {
-			for _, col := range colors[:driven] {
-				led := strings.NewReplacer("{color}", col, "{i}", strconv.Itoa(i), "{die}", die).Replace(pattern)
-				tp := filepath.Join(root+ledBase, led, "trigger")
+		for d := range a.px[i] {
+			for _, node := range a.px[i][d][:driven] {
+				tp := filepath.Join(root+ledBase, node.name, "trigger")
 				if err := os.WriteFile(tp, []byte("ledfb-"+name), 0o644); err != nil {
 					f.Close()
-					return fmt.Errorf("ambilight %s: trigger: %w", led, err)
+					return fmt.Errorf("ambilight %s: trigger: %w", node.name, err)
 				}
 			}
 		}
