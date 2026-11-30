@@ -179,10 +179,9 @@ func (a *App) cfg() *config.Config {
 	return a.conf.Load()
 }
 
-// Run owns the daemon until ctx is cancelled.
-func (a *App) Run(ctx context.Context) error {
-	ctx, a.quit = context.WithCancel(ctx)
-	defer a.quit()
+// newBuilder describes this speaker to Home Assistant: the device, and which entities it has (the
+// discovery follows from them, internal/mqtt/discovery.go).
+func (a *App) newBuilder() *mqtt.Builder {
 	dev := mqtt.Device{
 		Identifiers:  []string{"yastation_" + a.cfg().DeviceID},
 		Name:         a.cfg().DeviceName,
@@ -209,7 +208,27 @@ func (a *App) Run(ctx context.Context) error {
 	b.VoiceID = a.vid != nil
 	b.Alerts = a.alertsOn()
 	b.AlertsModes = alertsModes
-	a.builder = b
+	return b
+}
+
+// newShipper sends the daemon's log and the system's to the LAN syslog server (log_remote), with a
+// spool on flash for what is logged while the network is down (docs/storage.md).
+func (a *App) newShipper() *logship.Shipper {
+	cfw := a.prof.Platform.CFWRoot
+	return &logship.Shipper{Addr: a.cfg().LogRemote, Host: a.cfg().DeviceID, Log: a.log,
+		Sources: []logship.Source{
+			{Path: a.cfg().Path(daemonLog), App: "yastationd"},
+			{Path: a.cfg().Path("/var/log/messages"), App: "syslog"},
+		},
+		Spool: a.cfg().Path(cfw + "/log-spool"), SpoolMax: a.cfg().LogSpoolKB << 10,
+		PosFile: a.cfg().Path("/tmp/yastationd.logship")}
+}
+
+// Run owns the daemon until ctx is cancelled.
+func (a *App) Run(ctx context.Context) error {
+	ctx, a.quit = context.WithCancel(ctx)
+	defer a.quit()
+	a.builder = a.newBuilder()
 
 	a.hmon = health.New(a.cfg().Path(a.cfg().HeartbeatFile), a.onHealthChange)
 	for _, p := range a.cfg().Probes {
@@ -278,14 +297,7 @@ func (a *App) Run(ctx context.Context) error {
 	go a.powerLoop(stop)
 	go a.luxLoop(stop)
 	if a.cfg().LogRemote != "" {
-		cfw := a.prof.Platform.CFWRoot
-		a.ship = &logship.Shipper{Addr: a.cfg().LogRemote, Host: a.cfg().DeviceID, Log: a.log,
-			Sources: []logship.Source{
-				{Path: a.cfg().Path(daemonLog), App: "yastationd"},
-				{Path: a.cfg().Path("/var/log/messages"), App: "syslog"},
-			},
-			Spool: a.cfg().Path(cfw + "/log-spool"), SpoolMax: a.cfg().LogSpoolKB << 10,
-			PosFile: a.cfg().Path("/tmp/yastationd.logship")}
+		a.ship = a.newShipper()
 		go a.ship.Run(stop)
 	}
 	go a.netWatchLoop(stop)
