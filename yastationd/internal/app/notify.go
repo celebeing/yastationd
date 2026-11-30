@@ -26,19 +26,19 @@ type notice struct {
 }
 
 // notifyMode is the persisted mode ("" in an old state file = quiet).
-func (a *App) notifyMode() string {
-	return quietUnless(a.store.get().NotifyMode)
+func (st *alertState) notifyMode() string {
+	return quietUnless(st.store().get().NotifyMode)
 }
 
-func (a *App) notifySubscribe() {
-	if t := a.cfg().NotifyTopic; t != "" {
-		a.mqtt.Subscribe(t, a.cmdNotify)
+func (st *alertState) subscribeNotify() {
+	if t := st.cfg().NotifyTopic; t != "" {
+		st.sub(t, st.onNotify)
 	}
 }
 
-// cmdNotify takes a notification: JSON (a notice; "message" is taken for "text") or plain text,
+// onNotify takes a notification: JSON (a notice; "message" is taken for "text") or plain text,
 // an info.
-func (a *App) cmdNotify(payload []byte) {
+func (st *alertState) onNotify(payload []byte) {
 	var n notice
 	s := strings.TrimSpace(string(payload))
 	if strings.HasPrefix(s, "{") {
@@ -47,7 +47,7 @@ func (a *App) cmdNotify(payload []byte) {
 			Message string `json:"message"`
 		}
 		if err := json.Unmarshal(payload, &m); err != nil {
-			a.log.Warn("notify: bad JSON", "err", err)
+			st.log.Warn("notify: bad JSON", "err", err)
 			return
 		}
 		n = m.notice
@@ -57,12 +57,12 @@ func (a *App) cmdNotify(payload []byte) {
 	} else {
 		n.Text = s
 	}
-	a.notify(n)
+	st.notify(n)
 }
 
 // notify shows (and in the loud mode says) a notification.
-func (a *App) notify(n notice) {
-	mode := a.notifyMode()
+func (st *alertState) notify(n notice) {
+	mode := st.notifyMode()
 	if mode == alertsOff {
 		return
 	}
@@ -71,22 +71,19 @@ func (a *App) notify(n notice) {
 	if !slices.Contains(notifyTones, n.Tone) {
 		n.Tone = "info"
 	}
-	a.log.Info("notification", "tone", n.Tone, "text", n.Text, "mode", mode)
-	a.fireAs("notify_"+n.Tone, mode != alertsLoud)
-	if n.Text != "" && a.cfg().NotifyShowText && a.front != nil {
-		secs := a.store.get().TextSecs
-		a.stage.front.Push(slotNotifyText, display.PrioScenario, time.Duration(secs)*time.Second,
-			a.marqueeOf(n.Text))
+	st.log.Info("notification", "tone", n.Tone, "text", n.Text, "mode", mode)
+	st.host.fireAs("notify_"+n.Tone, mode != alertsLoud)
+	if n.Text != "" && st.cfg().NotifyShowText {
+		st.host.showNoticeText(n.Text)
 	}
 	if mode == alertsLoud && (n.Speak == nil || *n.Speak) {
-		a.sayAloud(n.Text)
+		st.say(n.Text)
 	}
 }
 
-// alertNotice is a Grafana alert labelled kind=notification: its firing is the event (once, not
+// notice is a Grafana alert labelled kind=notification: its firing is the event (once, not
 // on Grafana's repeats); its resolve only forgets it.
-func (a *App) alertNotice(al alerts.Alert) {
-	st := &a.alerts
+func (st *alertState) notice(al alerts.Alert) {
 	st.mu.Lock()
 	if st.notices == nil {
 		st.notices = map[string]bool{}
@@ -102,21 +99,32 @@ func (a *App) alertNotice(al alerts.Alert) {
 		return
 	}
 	speak := !al.Quiet()
-	a.notify(notice{Text: al.Speech(), Tone: al.Tone(), Speak: &speak})
+	st.notify(notice{Text: al.Speech(), Tone: al.Tone(), Speak: &speak})
 }
 
-// cmdNotifyMode: the HA select (and the web app's option).
-func (a *App) cmdNotifyMode(payload []byte) {
+// setNotifyMode: the HA select (and the web app's option).
+func (st *alertState) setNotifyMode(payload []byte) {
 	m := strings.TrimSpace(string(payload))
 	if !slices.Contains(alertsModes, m) {
-		a.log.Warn("unknown notifications mode", "mode", m)
-		a.publishState("notify_mode", a.notifyMode())
+		st.log.Warn("unknown notifications mode", "mode", m)
+		st.host.publishState("notify_mode", st.notifyMode())
 		return
 	}
-	a.store.update(func(s *persistState) { s.NotifyMode = m })
+	st.store().update(func(s *persistState) { s.NotifyMode = m })
 	if m == alertsOff {
-		a.endShow(slotNotify)
-		a.stage.front.Remove(slotNotifyText)
+		st.host.endShow(slotNotify)
+		st.host.hideNoticeText()
 	}
-	a.publishState("notify_mode", m)
+	st.host.publishState("notify_mode", m)
 }
+
+// showNoticeText scrolls a notification's text on the front display, for text_duration.
+func (a *App) showNoticeText(text string) {
+	if a.front == nil {
+		return
+	}
+	secs := a.store.get().TextSecs
+	a.stage.front.Push(slotNotifyText, display.PrioScenario, time.Duration(secs)*time.Second, a.marqueeOf(text))
+}
+
+func (a *App) hideNoticeText() { a.stage.front.Remove(slotNotifyText) }

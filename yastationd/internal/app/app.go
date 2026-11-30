@@ -169,7 +169,7 @@ func (a *App) newBuilder() *mqtt.Builder {
 	b.RoomSound = a.roomSoundEnabled()
 	b.SoundSPL = a.splOffset() != 0
 	b.VoiceID = a.vid != nil
-	b.Alerts = a.alertsOn()
+	b.Alerts = a.alerts.enabled()
 	b.AlertsModes = alertsModes
 	return b
 }
@@ -410,8 +410,8 @@ func (a *App) publishAllState() {
 	a.publishState("health", a.hmon.State().String())
 	a.publishState("pipeline_ok", onOff(a.hmon.State() == health.Online))
 	a.publishMicMute()
-	if a.alertsOn() {
-		a.publishAlerts()
+	if a.alerts.enabled() {
+		a.alerts.publish()
 	}
 }
 

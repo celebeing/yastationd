@@ -99,13 +99,7 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 	if screen != nil && prof.Matrix.Backlight != "" {
 		a.bright.backlight = hw.NewBacklight(cfg.Path(prof.Matrix.Backlight))
 	}
-	a.bright.want = a.brightnessTarget
-	a.packs.root, a.packs.kind = func() string { return a.cfwFile(packsDir) }, a.packDisplay
-	a.packs.log, a.packs.changed = log, a.refreshPackAnims
-	a.light.board, a.light.cfg, a.light.log = prof.Lux, a.cfg, log
-	a.light.onLux = func(lux float64) { // the curve may change live
-		a.bright.follow(curveLevel(brightnessCurve(*a.cfg(), a.prof), math.Max(lux, 1e-6)))
-	}
+	a.wire()
 	a.light.path = cfg.LuxPath
 	if a.light.path == "" {
 		a.light.path = hw.FindLux(cfg.SysRoot, prof.Lux.IIOPrefix)
@@ -218,4 +212,20 @@ func stopVendorLeftovers(names []string, log *slog.Logger) {
 		cancel()
 		log.Info("vendor leftover stopped", "initd", n, "err", err, "out", strings.TrimSpace(string(out)))
 	}
+}
+
+// wire hands each subsystem what it needs of the speaker: functions and small interfaces, never
+// the App itself (docs/code-structure.md). The one place it is done, for a real start and for the
+// tests' App alike; a.log, a.prof and a.store are set before it.
+func (a *App) wire() {
+	a.bright.want = a.brightnessTarget
+	a.light.board, a.light.cfg, a.light.log = a.prof.Lux, a.cfg, a.log
+	a.light.onLux = func(lux float64) { // the curve may change live
+		a.bright.follow(curveLevel(brightnessCurve(*a.cfg(), a.prof), math.Max(lux, 1e-6)))
+	}
+	a.packs.root, a.packs.kind = func() string { return a.cfwFile(packsDir) }, a.packDisplay
+	a.packs.log, a.packs.changed = a.log, a.refreshPackAnims
+	a.alerts.host, a.alerts.cfg, a.alerts.log = a, a.cfg, a.log
+	a.alerts.store = func() *stateStore { return a.store }
+	a.alerts.sub = func(topic string, fn func([]byte)) { a.mqtt.Subscribe(topic, fn) }
 }

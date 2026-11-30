@@ -34,8 +34,8 @@ func (a *App) alertsOnCount() int {
 
 func TestAlertsLifecycle(t *testing.T) {
 	a := newAlertsApp(t)
-	a.cmdAlertsMode([]byte("loud"))
-	a.onAlerts(note("firing", alert("firing", "f1", "Диск полон", "critical")))
+	a.alerts.setMode([]byte("loud"))
+	a.alerts.onMessage(note("firing", alert("firing", "f1", "Диск полон", "critical")))
 	if !a.stage.ring.Has("alert") || !a.stage.ring.Has("alert-fire") || a.alertsOnCount() != 1 {
 		t.Fatalf("firing: active %v, fire %v, on %d", a.stage.ring.Has("alert"), a.stage.ring.Has("alert-fire"), a.alertsOnCount())
 	}
@@ -47,36 +47,36 @@ func TestAlertsLifecycle(t *testing.T) {
 	}
 	// a repeat: no new reaction
 	a.endShow("alert-fire")
-	a.onAlerts(note("firing", alert("firing", "f1", "Диск полон", "critical")))
+	a.alerts.onMessage(note("firing", alert("firing", "f1", "Диск полон", "critical")))
 	if a.stage.ring.Has("alert-fire") {
 		t.Error("a repeat fired the moment again")
 	}
 	// with alerts_repeat it does
 	a.cfg().AlertsRepeat = true
-	a.onAlerts(note("firing", alert("firing", "f1", "Диск полон", "critical")))
+	a.alerts.onMessage(note("firing", alert("firing", "f1", "Диск полон", "critical")))
 	if !a.stage.ring.Has("alert-fire") {
 		t.Error("alerts_repeat: a repeat did not fire the moment")
 	}
 	a.cfg().AlertsRepeat = false
 	// a warning is not said (alerts_speak = severity=critical)
 	a.states.set("say", "")
-	a.onAlerts(note("firing", alert("firing", "f2", "CPU", "warning")))
+	a.alerts.onMessage(note("firing", alert("firing", "f2", "CPU", "warning")))
 	if s := a.states.snapshot()["say"].value; s != "" {
 		t.Errorf("a warning was said: %q", s)
 	}
 	// resolves: the active ring stays until the last one goes
-	a.onAlerts(note("resolved", alert("resolved", "f1", "Диск полон", "critical")))
+	a.alerts.onMessage(note("resolved", alert("resolved", "f1", "Диск полон", "critical")))
 	if !a.stage.ring.Has("alert") || a.alertsOnCount() != 1 {
 		t.Fatal("one resolve ended the active ring with another alert on")
 	}
-	a.onAlerts(note("resolved", alert("resolved", "f2", "CPU", "warning")))
+	a.alerts.onMessage(note("resolved", alert("resolved", "f2", "CPU", "warning")))
 	time.Sleep(20 * time.Millisecond)
 	if a.stage.ring.Has("alert") || a.alertsOnCount() != 0 {
 		t.Fatal("the last resolve left the active ring")
 	}
 	// a resolve of an alert never seen: nothing
 	a.endShow("alert-fire")
-	a.onAlerts(note("resolved", alert("resolved", "f9", "Old", "")))
+	a.alerts.onMessage(note("resolved", alert("resolved", "f9", "Old", "")))
 	if a.stage.ring.Has("alert-fire") {
 		t.Error("an unknown resolve showed the resolved moment")
 	}
@@ -84,57 +84,57 @@ func TestAlertsLifecycle(t *testing.T) {
 
 func TestAlertsModesAndFilter(t *testing.T) {
 	a := newAlertsApp(t)
-	if a.alertsMode() != "quiet" {
-		t.Fatalf("default mode %q", a.alertsMode())
+	if a.alerts.mode() != "quiet" {
+		t.Fatalf("default mode %q", a.alerts.mode())
 	}
 	// quiet: shown, never said
-	a.onAlerts(note("firing", alert("firing", "f1", "Диск полон", "critical")))
+	a.alerts.onMessage(note("firing", alert("firing", "f1", "Диск полон", "critical")))
 	if !a.stage.ring.Has("alert") || a.states.snapshot()["say"].value != "" {
 		t.Fatal("quiet: not shown, or said")
 	}
 	// off: forgets what is on and ignores the rest
-	a.cmdAlertsMode([]byte("off"))
+	a.alerts.setMode([]byte("off"))
 	time.Sleep(20 * time.Millisecond)
 	if a.stage.ring.Has("alert") || a.alertsOnCount() != 0 {
 		t.Fatal("off kept the active ring")
 	}
-	a.onAlerts(note("firing", alert("firing", "f2", "CPU", "warning")))
+	a.alerts.onMessage(note("firing", alert("firing", "f2", "CPU", "warning")))
 	if a.alertsOnCount() != 0 {
 		t.Fatal("off took an alert")
 	}
-	a.cmdAlertsMode([]byte("loud"))
+	a.alerts.setMode([]byte("loud"))
 	// the speaker's filter
 	a.cfg().AlertsMatch = "severity=critical"
-	a.onAlerts(note("firing", alert("firing", "f3", "CPU", "warning")))
+	a.alerts.onMessage(note("firing", alert("firing", "f3", "CPU", "warning")))
 	if a.alertsOnCount() != 0 {
 		t.Fatal("alerts_match let a warning through")
 	}
 	// clear: the ring goes, and so do the alerts; their resolve is then ignored
-	a.onAlerts(note("firing", alert("firing", "f4", "Диск полон", "critical")))
-	a.alertsClear()
+	a.alerts.onMessage(note("firing", alert("firing", "f4", "Диск полон", "critical")))
+	a.alerts.clear()
 	time.Sleep(20 * time.Millisecond)
 	if a.stage.ring.Has("alert") || a.alertsOnCount() != 0 {
 		t.Fatal("clear: the ring or the alert stayed")
 	}
 	a.endShow("alert-fire")
-	a.onAlerts(note("resolved", alert("resolved", "f4", "Диск полон", "critical")))
+	a.alerts.onMessage(note("resolved", alert("resolved", "f4", "Диск полон", "critical")))
 	if a.stage.ring.Has("alert-fire") {
 		t.Fatal("a cleared alert's resolve showed")
 	}
 	// alerts_hold off: the moment fires, nothing stays lit, the resolve still shows
 	a.cfg().AlertsHold = false
-	a.onAlerts(note("firing", alert("firing", "f5", "Диск полон", "critical")))
+	a.alerts.onMessage(note("firing", alert("firing", "f5", "Диск полон", "critical")))
 	if a.stage.ring.Has("alert") || !a.stage.ring.Has("alert-fire") || a.alertsOnCount() != 1 {
 		t.Fatal("hold off: the active ring showed, or the firing did not")
 	}
 	a.cfg().AlertsHold = true
 	// an unknown mode is refused
-	a.cmdAlertsMode([]byte("shout"))
-	if a.alertsMode() != "loud" {
+	a.alerts.setMode([]byte("shout"))
+	if a.alerts.mode() != "loud" {
 		t.Fatal("an unknown mode was taken")
 	}
 	// garbage is ignored
-	a.onAlerts([]byte("nope"))
+	a.alerts.onMessage([]byte("nope"))
 }
 
 func TestWithoutSound(t *testing.T) {
@@ -150,51 +150,51 @@ func TestNotifications(t *testing.T) {
 	a := newAlertsApp(t)
 	said := func() string { return a.states.snapshot()["say"].value }
 	// quiet (the default): shown, not said
-	a.cmdNotify([]byte(`{"text":"Стиралка достирала","tone":"good"}`))
+	a.alerts.onNotify([]byte(`{"text":"Стиралка достирала","tone":"good"}`))
 	if !a.stage.ring.Has("notify") || said() != "" {
 		t.Fatalf("quiet: shown %v, said %q", a.stage.ring.Has("notify"), said())
 	}
 	// loud: said; plain text is an info; speak:false stays silent
-	a.cmdNotifyMode([]byte("loud"))
-	a.cmdNotify([]byte("Курьер у двери"))
+	a.alerts.setNotifyMode([]byte("loud"))
+	a.alerts.onNotify([]byte("Курьер у двери"))
 	if !strings.Contains(said(), "Курьер у двери") {
 		t.Errorf("loud plain text not said: %q", said())
 	}
 	a.states.set("say", "")
-	a.cmdNotify([]byte(`{"text":"тихо","tone":"bad","speak":false}`))
+	a.alerts.onNotify([]byte(`{"text":"тихо","tone":"bad","speak":false}`))
 	if said() != "" {
 		t.Errorf("speak:false was said: %q", said())
 	}
 	// off: nothing
-	a.cmdNotifyMode([]byte("off"))
+	a.alerts.setNotifyMode([]byte("off"))
 	a.endShow("notify")
-	a.cmdNotify([]byte("ничего"))
+	a.alerts.onNotify([]byte("ничего"))
 	if a.stage.ring.Has("notify") {
 		t.Error("off showed a notification")
 	}
-	a.cmdNotifyMode([]byte("loud"))
+	a.alerts.setNotifyMode([]byte("loud"))
 
 	// Grafana: kind=notification is an event — once, no active state, its resolve shows nothing
 	n := `{"status":"firing","fingerprint":"n1","labels":{"alertname":"Бэкап не прошёл","kind":"notification","tone":"bad"}}`
 	a.states.set("say", "")
-	a.onAlerts(note("firing", n))
+	a.alerts.onMessage(note("firing", n))
 	if !strings.Contains(said(), "Бэкап не прошёл") || a.alertsOnCount() != 0 || a.stage.ring.Has("alert") {
 		t.Fatalf("kind=notification: said %q, on %d, active %v", said(), a.alertsOnCount(), a.stage.ring.Has("alert"))
 	}
 	a.states.set("say", "")
-	a.onAlerts(note("firing", n)) // Grafana's repeat
+	a.alerts.onMessage(note("firing", n)) // Grafana's repeat
 	if said() != "" {
 		t.Error("a repeat of a notification was said again")
 	}
 	a.endShow("notify")
-	a.onAlerts(note("resolved", strings.Replace(n, `"status":"firing"`, `"status":"resolved"`, 1)))
+	a.alerts.onMessage(note("resolved", strings.Replace(n, `"status":"firing"`, `"status":"resolved"`, 1)))
 	if a.stage.ring.Has("notify") {
 		t.Error("a notification's resolve showed something")
 	}
 	// an alert's resolve with a "resolved" annotation is good news, even with the alerts off
-	a.cmdAlertsMode([]byte("off"))
+	a.alerts.setMode([]byte("off"))
 	a.states.set("say", "")
-	a.onAlerts(note("resolved", `{"status":"resolved","fingerprint":"l1","labels":{"alertname":"Основной канал лёг"},"annotations":{"resolved":"Основной интернет снова жив"}}`))
+	a.alerts.onMessage(note("resolved", `{"status":"resolved","fingerprint":"l1","labels":{"alertname":"Основной канал лёг"},"annotations":{"resolved":"Основной интернет снова жив"}}`))
 	if !strings.Contains(said(), "Основной интернет снова жив") {
 		t.Errorf("the resolved annotation was not said: %q", said())
 	}

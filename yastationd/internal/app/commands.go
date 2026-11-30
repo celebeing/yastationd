@@ -29,8 +29,8 @@ func (a *App) subscribe() {
 		a.mqtt.Subscribe(topic, fn)
 	}
 	a.intercomSubscribe()
-	a.alertsSubscribe()
-	a.notifySubscribe()
+	a.alerts.subscribe()
+	a.alerts.subscribeNotify()
 	a.mqtt.Subscribe(t.Arbitration(), a.onArbitrationClaim)
 	a.mqtt.SubscribeTopic(t.WebInfoAll(), a.onWebInfo)
 	a.mqtt.SubscribeTopic(t.TimerAll(), a.onSharedTimer) // timers that follow a person (sharedtimers.go)

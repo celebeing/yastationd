@@ -54,7 +54,7 @@ func (c control) share() control                 { c.shared = true; return c }
 func hasAmbilight(a *App) bool   { return a.ambilight != nil }
 func hasAmbilightFx(a *App) bool { return a.ambilightFxOn() }
 func hasVoiceID(a *App) bool     { return a.vid != nil }
-func hasAlerts(a *App) bool      { return a.alertsOn() }
+func hasAlerts(a *App) bool      { return a.alerts.enabled() }
 func hasIntercom(a *App) bool    { return a.ic != nil }
 
 // controls: every control, once.
@@ -103,11 +103,11 @@ var controls = []control{
 	switchControl("voice_ignore_guests", func(s *persistState) *bool { return &s.VoiceIgnoreGuests }).on(hasVoiceID).share(),
 
 	// alerts and notifications
-	control{obj: "alerts_mode", set: (*App).cmdAlertsMode,
-		state: stateOf(func(a *App, _ persistState) string { return a.alertsMode() })}.on(hasAlerts),
-	control{obj: "alerts_clear", set: func(a *App, _ []byte) { a.alertsClear() }}.on(hasAlerts),
-	{obj: "notify_mode", set: (*App).cmdNotifyMode, state: stateOf(func(a *App, _ persistState) string { return a.notifyMode() })},
-	{obj: "notify", set: (*App).cmdNotify},
+	control{obj: "alerts_mode", set: func(a *App, p []byte) { a.alerts.setMode(p) },
+		state: stateOf(func(a *App, _ persistState) string { return a.alerts.mode() })}.on(hasAlerts),
+	control{obj: "alerts_clear", set: func(a *App, _ []byte) { a.alerts.clear() }}.on(hasAlerts),
+	{obj: "notify_mode", set: func(a *App, p []byte) { a.alerts.setNotifyMode(p) }, state: stateOf(func(a *App, _ persistState) string { return a.alerts.notifyMode() })},
+	{obj: "notify", set: func(a *App, p []byte) { a.alerts.onNotify(p) }},
 
 	// the intercom (docs/intercom.md); its states are published as the call moves (publishIntercom)
 	control{obj: "intercom", set: (*App).cmdIntercom}.on(hasIntercom),

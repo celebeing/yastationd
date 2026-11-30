@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"log/slog"
 	"slices"
 	"sort"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/alerts"
+	"github.com/celebeing/yastationd/yastationd/internal/config"
 )
 
 // Grafana alerts (docs/alerts.md): Grafana's MQTT contact point publishes its notifications to
@@ -36,37 +38,55 @@ type alertOn struct {
 	since           time.Time
 }
 
+// alertHost is what the alerts and the notifications need of the speaker.
+type alertHost interface {
+	fireAs(name string, silent bool) (shown bool, soundEnd time.Duration)
+	endHook(name string)
+	endShow(slot string)
+	publishState(obj, payload string)
+	publishStateEvent(obj, payload string)
+	showNoticeText(text string)
+	hideNoticeText()
+}
+
+// alertState is the alerts and the notifications (notify.go) on this speaker.
 type alertState struct {
+	host  alertHost
+	cfg   func() *config.Config
+	log   *slog.Logger
+	store func() *stateStore                          // the persisted state (the modes)
+	sub   func(topic string, fn func(payload []byte)) // subscribes on the broker
+
 	mu      sync.Mutex
 	on      map[string]alertOn // by fingerprint
 	sayAt   time.Time          // when the speaker last asked HA to say something
 	notices map[string]bool    // Grafana's kind=notification alerts firing now: not again on a repeat
 }
 
-// alertsOn: the speaker takes alerts at all (a topic is set and there is a broker).
-func (a *App) alertsOn() bool { return a.cfg().AlertsTopic != "" && a.cfg().MQTTHost != "" }
+// enabled: the speaker takes alerts at all (a topic is set and there is a broker).
+func (st *alertState) enabled() bool { return st.cfg().AlertsTopic != "" && st.cfg().MQTTHost != "" }
 
-// alertsMode is the persisted mode ("" in an old state file = quiet).
-func (a *App) alertsMode() string {
-	return quietUnless(a.store.get().AlertsMode)
+// mode is the persisted mode ("" in an old state file = quiet).
+func (st *alertState) mode() string {
+	return quietUnless(st.store().get().AlertsMode)
 }
 
-func (a *App) alertsSubscribe() {
-	if !a.alertsOn() {
+func (st *alertState) subscribe() {
+	if !st.enabled() {
 		return
 	}
-	a.mqtt.Subscribe(a.cfg().AlertsTopic, a.onAlerts)
+	st.sub(st.cfg().AlertsTopic, st.onMessage)
 }
 
-// onAlerts handles one notification.
-func (a *App) onAlerts(payload []byte) {
+// onMessage handles one notification.
+func (st *alertState) onMessage(payload []byte) {
 	n, err := alerts.Parse(payload)
 	if err != nil {
-		a.log.Warn("alerts: not a Grafana notification", "err", err)
+		st.log.Warn("alerts: not a Grafana notification", "err", err)
 		return
 	}
-	mode := a.alertsMode()
-	cfg := a.cfg()
+	mode := st.mode()
+	cfg := st.cfg()
 	take, _ := alerts.ParseMatchers(cfg.AlertsMatch) // checked when the config was read
 	speak, _ := alerts.ParseMatchers(cfg.AlertsSpeak)
 	for _, al := range n.Alerts {
@@ -74,25 +94,24 @@ func (a *App) onAlerts(payload []byte) {
 			continue
 		}
 		if al.Notification() { // an event, not a state: the notifications' mode decides
-			a.alertNotice(al)
+			st.notice(al)
 			continue
 		}
 		if mode != alertsOff {
 			if al.Firing() {
-				a.alertFiring(al, mode, cfg.AlertsRepeat, speak)
+				st.firing(al, mode, cfg.AlertsRepeat, speak)
 			} else {
-				a.alertResolved(al, mode)
+				st.resolved(al, mode)
 			}
 		}
 		if t := al.ResolvedText(); !al.Firing() && t != "" {
-			a.notify(notice{Text: t, Tone: "good"}) // the good news of the end ("the line is back")
+			st.notify(notice{Text: t, Tone: "good"}) // the good news of the end ("the line is back")
 		}
 	}
-	a.publishAlerts()
+	st.publish()
 }
 
-func (a *App) alertFiring(al alerts.Alert, mode string, repeat bool, speak alerts.Matchers) {
-	st := &a.alerts
+func (st *alertState) firing(al alerts.Alert, mode string, repeat bool, speak alerts.Matchers) {
 	st.mu.Lock()
 	if st.on == nil {
 		st.on = map[string]alertOn{}
@@ -103,23 +122,22 @@ func (a *App) alertFiring(al alerts.Alert, mode string, repeat bool, speak alert
 	if known && !repeat {
 		return // a repeat of an alert already on: no new reaction
 	}
-	a.log.Info("alert: firing", "title", al.Title(), "severity", al.Severity(), "repeat", known, "mode", mode)
+	st.log.Info("alert: firing", "title", al.Title(), "severity", al.Severity(), "repeat", known, "mode", mode)
 	name := "alert_firing"
 	switch al.Severity() {
 	case "critical", "warning":
 		name += "_" + al.Severity()
 	}
-	a.fireAs(name, mode != alertsLoud)
-	if a.cfg().AlertsHold {
-		a.fireAs("alert_active", true)
+	st.host.fireAs(name, mode != alertsLoud)
+	if st.cfg().AlertsHold {
+		st.host.fireAs("alert_active", true)
 	}
 	if mode == alertsLoud && speak.Match(al.Labels) && !al.Quiet() {
-		a.sayAloud(al.Speech())
+		st.say(al.Speech())
 	}
 }
 
-func (a *App) alertResolved(al alerts.Alert, mode string) {
-	st := &a.alerts
+func (st *alertState) resolved(al alerts.Alert, mode string) {
 	st.mu.Lock()
 	_, known := st.on[al.Fingerprint]
 	delete(st.on, al.Fingerprint)
@@ -128,24 +146,24 @@ func (a *App) alertResolved(al alerts.Alert, mode string) {
 	if !known {
 		return // resolved before this speaker saw it fire (a restart, a filter change): nothing to undo
 	}
-	a.log.Info("alert: resolved", "title", al.Title(), "left", left)
-	a.fireAs("alert_resolved", mode != alertsLoud)
+	st.log.Info("alert: resolved", "title", al.Title(), "left", left)
+	st.host.fireAs("alert_resolved", mode != alertsLoud)
 	if left == 0 {
-		a.endHook("alert_active")
+		st.host.endHook("alert_active")
 	}
 }
 
-// sayAloud asks HA to say text on this speaker: an event of the "Say aloud" entity, which the HA
+// say asks HA to say text on this speaker: an event of the "Say aloud" entity, which the HA
 // automation of docs/guides/grafana-alerts.md turns into assist_satellite.announce.
-func (a *App) sayAloud(text string) {
+func (st *alertState) say(text string) {
 	if text == "" {
 		return
 	}
-	a.alerts.mu.Lock()
-	a.alerts.sayAt = time.Now()
-	a.alerts.mu.Unlock()
+	st.mu.Lock()
+	st.sayAt = time.Now()
+	st.mu.Unlock()
 	b, _ := json.Marshal(map[string]string{"event_type": "say", "text": text})
-	a.publishStateEvent("say", string(b))
+	st.host.publishStateEvent("say", string(b))
 }
 
 // speechSoon: an announcement now is the alert the speaker just asked HA to say (it plays
@@ -160,53 +178,53 @@ func (st *alertState) speechSoon() bool {
 	return false
 }
 
-// alertsClear forgets every alert on here and ends alert_active (the HA button, the web app's
+// clear forgets every alert on here and ends alert_active (the HA button, the web app's
 // Clear): for an alert that will not resolve — Grafana's resolve switched off, a lost message.
 // A resolve of a cleared alert is ignored, as one never seen.
-func (a *App) alertsClear() {
-	a.alerts.mu.Lock()
-	n := len(a.alerts.on)
-	a.alerts.on = nil
-	a.alerts.mu.Unlock()
-	a.log.Info("alerts: cleared", "were", n)
-	a.endHook("alert_active")
-	a.publishAlerts()
+func (st *alertState) clear() {
+	st.mu.Lock()
+	n := len(st.on)
+	st.on = nil
+	st.mu.Unlock()
+	st.log.Info("alerts: cleared", "were", n)
+	st.host.endHook("alert_active")
+	st.publish()
 }
 
-// cmdAlertsMode: the HA select (and the web app's option). Off forgets what is on.
-func (a *App) cmdAlertsMode(payload []byte) {
+// setMode: the HA select (and the web app's option). Off forgets what is on.
+func (st *alertState) setMode(payload []byte) {
 	m := strings.TrimSpace(string(payload))
 	if !slices.Contains(alertsModes, m) {
-		a.log.Warn("unknown alerts mode", "mode", m)
-		a.publishState("alerts_mode", a.alertsMode())
+		st.log.Warn("unknown alerts mode", "mode", m)
+		st.host.publishState("alerts_mode", st.mode())
 		return
 	}
-	a.store.update(func(s *persistState) { s.AlertsMode = m })
-	a.publishState("alerts_mode", m)
+	st.store().update(func(s *persistState) { s.AlertsMode = m })
+	st.host.publishState("alerts_mode", m)
 	if m == alertsOff {
-		a.endShow(slotAlertFire)
-		a.alertsClear()
+		st.host.endShow(slotAlertFire)
+		st.clear()
 	}
 }
 
-// publishAlerts: the count of alerts on here, their titles as an attribute.
-func (a *App) publishAlerts() {
-	if !a.alertsOn() {
+// publish: the count of alerts on here, their titles as an attribute.
+func (st *alertState) publish() {
+	if !st.enabled() {
 		return
 	}
-	a.alerts.mu.Lock()
+	st.mu.Lock()
 	type item struct {
 		Title    string `json:"title"`
 		Severity string `json:"severity,omitempty"`
 		Since    string `json:"since"`
 	}
-	list := make([]item, 0, len(a.alerts.on))
-	for _, o := range a.alerts.on {
+	list := make([]item, 0, len(st.on))
+	for _, o := range st.on {
 		list = append(list, item{o.title, o.severity, o.since.Format(time.RFC3339)})
 	}
-	a.alerts.mu.Unlock()
+	st.mu.Unlock()
 	sort.Slice(list, func(i, j int) bool { return list[i].Since < list[j].Since })
 	b, _ := json.Marshal(map[string]any{"alerts": list})
-	a.publishState("alerts_active", strconv.Itoa(len(list)))
-	a.publishState("alerts_attr", string(b))
+	st.host.publishState("alerts_active", strconv.Itoa(len(list)))
+	st.host.publishState("alerts_attr", string(b))
 }
