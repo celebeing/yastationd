@@ -36,9 +36,7 @@ func newRegressApp(t *testing.T) *regressApp {
 	t.Helper()
 	// Every effect made in the test starts at one moment: the one a reaction pushes and the copy
 	// the test builds to compare with are then the same frame at any time.
-	t0 := time.Now()
-	display.TimeNow = func() time.Time { return t0 }
-	t.Cleanup(func() { display.TimeNow = time.Now })
+	t.Cleanup(display.HoldClock(time.Now()))
 	bin := testutil.BinDir(t) // a sound started at a test's end may log after the test returns
 	r := &regressApp{aplayLog: filepath.Join(bin, "aplay.log")}
 	testutil.FakeBin(t, bin, "aplay", "#!/bin/sh\nfor a; do last=$a; done\necho \"$last\" >> "+r.aplayLog+"\nexec cat > /dev/null\n")

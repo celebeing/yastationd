@@ -42,8 +42,7 @@ func TestContractRingEffects(t *testing.T) {
 	sort.Strings(sorted)
 
 	start := time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC) // every effect made below starts here
-	display.TimeNow = func() time.Time { return start }
-	defer func() { display.TimeNow = time.Now }()
+	defer display.HoldClock(start)()
 	var b strings.Builder
 	fmt.Fprintf(&b, "HA effect list: %s\n", strings.Join(ringEffects, " "))
 	fmt.Fprintf(&b, "status effects: %s\n", strings.Join(statusEffects, " "))

@@ -2,6 +2,7 @@ package display
 
 import (
 	"math"
+	"sync/atomic"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
@@ -53,15 +54,31 @@ func Steady(c hw.RGB) RenderFunc[RingFrame] {
 	return func(_ time.Time, below RingFrame) (RingFrame, bool) { return Solid(len(below), c), false }
 }
 
-// TimeNow is the clock an effect takes its start from: time.Now. Exported for the tests of what
-// an effect draws (here and in the app), which hold it still; nothing else may set it.
-var TimeNow = time.Now
+// heldClock, when set, is the clock an effect takes its start from instead of time.Now.
+var heldClock atomic.Pointer[time.Time]
+
+// timeNow is when an effect made now starts.
+func timeNow() time.Time {
+	if t := heldClock.Load(); t != nil {
+		return *t
+	}
+	return time.Now()
+}
+
+// HoldClock makes every effect made from now on start at t, until the returned func is called.
+// For the tests of what an effect draws (here and in the app): an effect and a copy of it built
+// a moment later are then the same frame at any time. Safe while effects are made on other
+// goroutines.
+func HoldClock(t time.Time) (release func()) {
+	heldClock.Store(&t)
+	return func() { heldClock.Store(nil) }
+}
 
 // --- effect layers (self-contained; they ignore what is below and draw the whole ring) ---
 
 // Pulse breathes colour c at the given period: the "listening" effect in cyan.
 func Pulse(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
-	start := TimeNow()
+	start := timeNow()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
 		ph := math.Sin(2 * math.Pi * now.Sub(start).Seconds() / period.Seconds())
 		return scaleAll(Solid(len(below), c), 0.25+0.75*(ph*0.5+0.5)), false
@@ -71,7 +88,7 @@ func Pulse(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 // Comet is one bright pixel with a fading tail going round the ring once per period: "thinking".
 // The tail length scales with the ring (about a third of it), so it reads the same on 6 or 60 px.
 func Comet(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
-	start := TimeNow()
+	start := timeNow()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
 		n := len(below)
 		f := make(RingFrame, n)
@@ -90,7 +107,7 @@ func Comet(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 
 // Blink alternates colour c and off at the given period; used for the error effect (red).
 func Blink(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
-	start := TimeNow()
+	start := timeNow()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
 		if int(now.Sub(start)/period)%2 == 0 {
 			return Solid(len(below), c), false
@@ -101,7 +118,7 @@ func Blink(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 
 // Flash shows colour c for d, then pops itself: the success flash.
 func Flash(c hw.RGB, d time.Duration) RenderFunc[RingFrame] {
-	start := TimeNow()
+	start := timeNow()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
 		return Solid(len(below), c), now.Sub(start) > d
 	}
@@ -111,7 +128,7 @@ var rainbowHues = []hw.RGB{{R: 255}, {R: 255, G: 160}, {G: 255}, {G: 255, B: 255
 
 // Rainbow spreads the hue wheel over the ring and rotates it once per period; k scales it.
 func Rainbow(period time.Duration, k int) RenderFunc[RingFrame] {
-	start := TimeNow()
+	start := timeNow()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
 		n := len(below)
 		f := make(RingFrame, n)
@@ -135,7 +152,7 @@ func Rainbow(period time.Duration, k int) RenderFunc[RingFrame] {
 // width is a share of the ring, so it reads the same on 6 or 36 px; on few pixels it moves
 // smoothly between them. Bright on purpose: it is a warning light.
 func Beacon(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
-	start := TimeNow()
+	start := timeNow()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
 		n := len(below)
 		f := make(RingFrame, n)
@@ -158,7 +175,7 @@ func Beacon(c hw.RGB, period time.Duration) RenderFunc[RingFrame] {
 // WigWag is an emergency vehicle's strobe: one half of the ring flashes a three times, then the
 // other half flashes b three times, once per period.
 func WigWag(a, b hw.RGB, period time.Duration) RenderFunc[RingFrame] {
-	start := TimeNow()
+	start := timeNow()
 	return func(now time.Time, below RingFrame) (RingFrame, bool) {
 		n := len(below)
 		f := make(RingFrame, n)
