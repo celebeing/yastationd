@@ -156,12 +156,9 @@ func twoDigits(n int) string {
 	return strconv.Itoa(n)
 }
 
-// seg7Elems: the 28 digit segments, the colon, the DM dot and the degree mark.
-const seg7Elems = hw.Digits*7 + 3
-
 // levelsOf flattens a frame to an absolute level per element (brightness applied).
-func levelsOf(f MatrixFrame) [seg7Elems]float64 {
-	var l [seg7Elems]float64
+func levelsOf(f MatrixFrame) [hw.Seg7Elems]float64 {
+	var l [hw.Seg7Elems]float64
 	k := float64(max(f.Brightness, 0))
 	if f.Graded {
 		for d := 0; d < hw.Digits; d++ {
@@ -169,9 +166,9 @@ func levelsOf(f MatrixFrame) [seg7Elems]float64 {
 				l[d*7+s] = float64(f.Level.Seg[d][s]) * k / 255
 			}
 		}
-		l[28] = float64(f.Level.Colon) * k / 255
-		l[29] = float64(f.Level.DM) * k / 255
-		l[30] = float64(f.Level.Degree) * k / 255
+		l[hw.ElemColon] = float64(f.Level.Colon) * k / 255
+		l[hw.ElemDM] = float64(f.Level.DM) * k / 255
+		l[hw.ElemDegree] = float64(f.Level.Degree) * k / 255
 		return l
 	}
 	on := func(b bool) float64 {
@@ -185,7 +182,7 @@ func levelsOf(f MatrixFrame) [seg7Elems]float64 {
 			l[d*7+s] = on(f.Seg[d]&(1<<s) != 0)
 		}
 	}
-	l[28], l[29], l[30] = on(f.Colon), on(f.DM), on(f.Degree)
+	l[hw.ElemColon], l[hw.ElemDM], l[hw.ElemDegree] = on(f.Colon), on(f.DM), on(f.Degree)
 	return l
 }
 
@@ -198,7 +195,7 @@ type Seg7Smoother struct {
 	// Frames of an animation clip within one layer are not smoothed: they carry their own timing.
 	Up, Down, Morph time.Duration
 
-	cur     [seg7Elems]float64
+	cur     [hw.Seg7Elems]float64
 	last    time.Time
 	top     Top
 	known   bool
@@ -257,6 +254,6 @@ func (s *Seg7Smoother) out() MatrixFrame {
 			f.Level.Seg[d][e] = lv(s.cur[d*7+e])
 		}
 	}
-	f.Level.Colon, f.Level.DM, f.Level.Degree = lv(s.cur[28]), lv(s.cur[29]), lv(s.cur[30])
+	f.Level.Colon, f.Level.DM, f.Level.Degree = lv(s.cur[hw.ElemColon]), lv(s.cur[hw.ElemDM]), lv(s.cur[hw.ElemDegree])
 	return f
 }

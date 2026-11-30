@@ -3,6 +3,8 @@ package main
 import (
 	"image"
 	"math"
+
+	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
 
 // painter turns one recorded frame into a grey picture of the glass.
@@ -277,13 +279,13 @@ func seg7Shapes(colon, dot, degree bool) []shape {
 		}
 	}
 	if colon {
-		out = append(out, shape{el: 28, circle: [3]float64{141, 37, 8}}, shape{el: 28, circle: [3]float64{141, 82, 8}})
+		out = append(out, shape{el: hw.ElemColon, circle: [3]float64{141, 37, 8}}, shape{el: hw.ElemColon, circle: [3]float64{141, 82, 8}})
 	}
 	if dot {
-		out = append(out, shape{el: 29, poly: hbar(127, 155, 60, 5.5)})
+		out = append(out, shape{el: hw.ElemDM, poly: hbar(127, 155, 60, 5.5)})
 	}
 	if degree {
-		out = append(out, shape{el: 30, circle: [3]float64{294, 0, 6.5}})
+		out = append(out, shape{el: hw.ElemDegree, circle: [3]float64{294, 0, 6.5}})
 	}
 	return out
 }

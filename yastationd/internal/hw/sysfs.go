@@ -362,8 +362,14 @@ func NewMatrix(root, segment string, colon []string, dot, degree string) *Matrix
 	return m
 }
 
-// Seg7Elems is the number of a MatrixFrame's elements: 4×7 segments, the colon, DM, the degree.
-const Seg7Elems = Digits*7 + 3
+// A MatrixFrame's elements, flattened: digit p's segment s at p*7+s, then the colon, the DM dot
+// and the degree mark. Seg7Elems is their number.
+const (
+	ElemColon  = Digits * 7
+	ElemDM     = ElemColon + 1
+	ElemDegree = ElemColon + 2
+	Seg7Elems  = Digits*7 + 3
+)
 
 // Drive is the level written to each element, brightness applied: the segments of digit 0 A..G,
 // then digits 1..3, then the colon, the DM dot and the degree.
@@ -387,9 +393,9 @@ func (f MatrixFrame) Drive() [Seg7Elems]uint8 {
 		}
 	}
 	if f.Graded {
-		d[28], d[29], d[30] = lv(f.Level.Colon), lv(f.Level.DM), lv(f.Level.Degree)
+		d[ElemColon], d[ElemDM], d[ElemDegree] = lv(f.Level.Colon), lv(f.Level.DM), lv(f.Level.Degree)
 	} else {
-		d[28], d[29], d[30] = on(f.Colon), on(f.DM), on(f.Degree)
+		d[ElemColon], d[ElemDM], d[ElemDegree] = on(f.Colon), on(f.DM), on(f.Degree)
 	}
 	return d
 }
@@ -420,13 +426,13 @@ func (m *Matrix) Show(f MatrixFrame) error {
 		}
 	}
 	for i := range m.colon {
-		keep(m.colon[i].set(int(d[28])))
+		keep(m.colon[i].set(int(d[ElemColon])))
 	}
 	if m.hasDot {
-		keep(m.dot.set(int(d[29])))
+		keep(m.dot.set(int(d[ElemDM])))
 	}
 	if m.hasDegree {
-		keep(m.degr.set(int(d[30])))
+		keep(m.degr.set(int(d[ElemDegree])))
 	}
 	return first
 }
