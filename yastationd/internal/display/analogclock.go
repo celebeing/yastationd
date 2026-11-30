@@ -86,16 +86,6 @@ func analogFace(c canvas, t time.Time) {
 	c.hand(cx, cy, cx+hr*dx, cy+hr*dy, analogHourWidth/2)
 }
 
-// set lights pixel (x, y) at level, keeping a brighter one.
-func (c canvas) set(x, y int, level float64) {
-	if x < 0 || y < 0 || x >= c.w || y >= c.h {
-		return
-	}
-	if i := y*c.w + x; level > c.v[i] {
-		c.v[i] = level
-	}
-}
-
 // hand draws the segment (x0,y0)-(x1,y1) thickened to radius r at full level: a pixel is lit when
 // at least half of it is covered.
 func (c canvas) hand(x0, y0, x1, y1, r float64) {

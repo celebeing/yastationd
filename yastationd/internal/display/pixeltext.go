@@ -22,47 +22,9 @@ import (
 // textPage is how long a page of two lines shows.
 const textPage = 2500 * time.Millisecond
 
-// runesWidth is s's width in f: glyph widths plus a column between glyphs.
-func runesWidth(f pfont, s string) int {
-	n, first := 0, true
-	for _, r := range s {
-		if !first {
-			n++
-		}
-		first = false
-		if r == ' ' {
-			n += f.space
-			continue
-		}
-		n += len(f.glyph(r)[0])
-	}
-	return n
-}
-
-// drawRunes draws s with its left edge at x and its top at y.
-func (c canvas) drawRunes(f pfont, s string, x, y int, level float64) {
-	for _, r := range s {
-		if r == ' ' {
-			x += f.space + 1
-			continue
-		}
-		g := f.glyph(r)
-		for row, line := range g {
-			for col := 0; col < len(line); col++ {
-				px, py := x+col, y+row
-				if line[col] != '#' || px < 0 || py < 0 || px >= c.w || py >= c.h {
-					continue
-				}
-				c.v[py*c.w+px] = level
-			}
-		}
-		x += len(g[0]) + 1
-	}
-}
-
 // wrapText breaks s into lines no wider than w in f, at spaces only; ok is false when a word
 // (with the punctuation attached to it) is wider than a line.
-func wrapText(f pfont, s string, w int) (lines []string, ok bool) {
+func wrapText(f font, s string, w int) (lines []string, ok bool) {
 	var words []string
 	for _, word := range strings.Fields(s) {
 		if len(words) > 0 && !hasLetterOrDigit(word) && !opensQuote(word) {
@@ -73,13 +35,13 @@ func wrapText(f pfont, s string, w int) (lines []string, ok bool) {
 	}
 	cur := ""
 	for _, word := range words {
-		if runesWidth(f, word) > w {
+		if f.width(word) > w {
 			return nil, false
 		}
 		switch {
 		case cur == "":
 			cur = word
-		case runesWidth(f, cur+" "+word) <= w:
+		case f.width(cur+" "+word) <= w:
 			cur += " " + word
 		default:
 			lines, cur = append(lines, cur), word
@@ -110,11 +72,11 @@ func (f PixelFront) bigDigitsText(s string) string {
 		return ""
 	}
 	for i := 0; i < len(s); i++ {
-		if _, ok := bigDigits[s[i]]; !ok {
+		if !bigDigits.has(rune(s[i])) {
 			return ""
 		}
 	}
-	if textWidth(bigDigits, s) > f.W || f.H < 9 {
+	if bigDigits.width(s) > f.W || f.H < 9 {
 		return ""
 	}
 	return s
@@ -122,7 +84,7 @@ func (f PixelFront) bigDigitsText(s string) string {
 
 // textLayout picks the layout for s: 1 or 2 lines, and whether it fits without moving.
 func (f PixelFront) textLayout(s string) (lines int, fits bool) {
-	one := runesWidth(font7, s) <= f.W && f.H >= font7.h
+	one := font7.width(s) <= f.W && f.H >= font7.h
 	ls, wrapped := wrapText(font5, s, f.W)
 	two := wrapped && len(ls) <= 2 && f.H >= 2*font5.h+1
 	switch f.TextLines {
@@ -147,7 +109,7 @@ func (f PixelFront) textLayout(s string) (lines int, fits bool) {
 func (f PixelFront) textCanvas(s string, t, pxStep time.Duration) canvas {
 	c := newCanvas(f.W, f.H)
 	if d := f.bigDigitsText(s); d != "" {
-		c.text(bigDigits, d, (f.H-9)/2, 1)
+		c.center(bigDigits, d, (f.H-9)/2, 1)
 		return c
 	}
 	lines, fits := f.textLayout(s)
@@ -160,21 +122,21 @@ func (f PixelFront) textCanvas(s string, t, pxStep time.Duration) canvas {
 		}
 		top := (f.H - (2*font5.h + 1)) / 2
 		for i, l := range ls {
-			c.drawRunes(font5, l, (f.W-runesWidth(font5, l))/2, top+i*(font5.h+1), 1)
+			c.print(font5, l, (f.W-font5.width(l))/2, top+i*(font5.h+1), 1)
 		}
 		return c
 	}
 	y := (f.H - font7.h) / 2
-	w := runesWidth(font7, s)
+	w := font7.width(s)
 	if fits || pxStep <= 0 {
-		c.drawRunes(font7, s, (f.W-w)/2, y, 1)
+		c.print(font7, s, (f.W-w)/2, y, 1)
 		return c
 	}
 	// In from the middle (so the start is not lost behind whatever was on screen before), out at
 	// the left; a repeat comes in from the middle again.
 	period := w + f.W - f.W/2
 	x := f.W/2 - int(t/pxStep)%period
-	c.drawRunes(font7, s, x, y, 1)
+	c.print(font7, s, x, y, 1)
 	return c
 }
 

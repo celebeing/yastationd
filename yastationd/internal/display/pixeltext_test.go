@@ -7,7 +7,7 @@ import (
 )
 
 func TestFontsWellFormed(t *testing.T) {
-	for name, f := range map[string]pfont{"font7": font7, "font5": font5} {
+	for name, f := range map[string]font{"font7": font7, "font5": font5} {
 		for r, g := range f.glyphs {
 			if len(g) != f.h {
 				t.Errorf("%s %q: %d rows, want %d", name, r, len(g), f.h)
@@ -43,8 +43,8 @@ func TestWrapText(t *testing.T) {
 		t.Fatal("a word wider than a line is never broken")
 	}
 	for _, l := range got {
-		if runesWidth(font5, l) > 21 {
-			t.Fatalf("line %q is %d wide", l, runesWidth(font5, l))
+		if font5.width(l) > 21 {
+			t.Fatalf("line %q is %d wide", l, font5.width(l))
 		}
 	}
 }
@@ -98,7 +98,7 @@ func TestMarqueeTime(t *testing.T) {
 	}
 	long := "Some Band - A Rather Long Song Title That Scrolls"
 	f.TextLines = 1
-	want := time.Duration(runesWidth(font7, long)+21-10) * marqueePxStep(300*time.Millisecond)
+	want := time.Duration(font7.width(long)+21-10) * marqueePxStep(300*time.Millisecond)
 	if got := f.MarqueeTime(long, 300*time.Millisecond); got != want {
 		t.Fatalf("pixels, one line: %v, want %v", got, want)
 	}

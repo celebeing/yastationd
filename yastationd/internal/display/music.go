@@ -49,12 +49,12 @@ func (f PixelFront) MarqueeTime(s string, step time.Duration) time.Duration {
 	if fits {
 		return 0
 	}
-	return time.Duration(runesWidth(font7, s)+f.W-f.W/2) * marqueePxStep(step)
+	return time.Duration(font7.width(s)+f.W-f.W/2) * marqueePxStep(step)
 }
 
 // HasLevels: the small clock and at least four rows of bars fit.
 func (f PixelFront) HasLevels() bool {
-	return f.W >= textWidth(smallDigits, "00:00") && f.H >= 10
+	return f.W >= smallDigits.width("00:00") && f.H >= 10
 }
 
 // levelsLevel is the bars' intensity: under the clock, like the date in clock_date.
@@ -69,7 +69,7 @@ func (f PixelFront) ClockLevels(now time.Time, loc *time.Location, bands []float
 	}
 	top := max(0, (f.H-11)/2)
 	c := fadeClock(f.W, f.H, now, loc, func(c canvas, t time.Time) {
-		c.text(smallDigits, hourMinute(t), top, 1)
+		c.center(smallDigits, hourMinute(t), top, 1)
 	})
 	y0 := top + 6 // first row under the digits and a gap
 	rows := f.H - y0

@@ -91,8 +91,8 @@ func (v *pixelVolume) face(n int, level float64) canvas {
 	// Right-aligned in a fixed three-digit place: the units stay put, 95 -> 100 shifts nothing,
 	// and only the strokes that change fade.
 	s := strconv.Itoa(n)
-	right := (v.w+textWidth(bigDigits, "100"))/2 - 1
-	c.textAt(bigDigits, s, right+1-textWidth(bigDigits, s), 0, 1)
+	right := (v.w+bigDigits.width("100"))/2 - 1
+	c.print(bigDigits, s, right+1-bigDigits.width(s), 0, 1)
 	fill := level / 100 * float64(v.w)
 	for x := 0; x < v.w; x++ {
 		lit := min(max(fill-float64(x), 0), 1)
@@ -129,7 +129,7 @@ func (v *pixelVolume) Render(now time.Time, _ FrontFrame) (FrontFrame, bool) {
 
 // Volume on a pixel screen: the number over a bar (pixelVolume).
 func (f PixelFront) Volume(brightness func() int) VolumeScene {
-	if f.W < textWidth(bigDigits, "100") || f.H < 11 {
+	if f.W < bigDigits.width("100") || f.H < 11 {
 		return &numberVolume{front: f, brightness: brightness}
 	}
 	return &pixelVolume{w: f.W, h: f.H, gamma: f.Gamma, brightness: brightness}

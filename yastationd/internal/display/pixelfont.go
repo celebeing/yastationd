@@ -7,19 +7,13 @@ import "unicode"
 // as upper case), Latin and Cyrillic, digits, punctuation. Cyrillic letters that look like Latin
 // ones reuse them (fontAlias). Rows: '#' on, anything else off.
 
-type pfont struct {
-	h      int
-	space  int // the width of ' '
-	glyphs map[rune]bitmap
-}
-
 // fontAlias: Cyrillic capitals drawn with the Latin glyph of the same shape.
 var fontAlias = map[rune]rune{'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O',
 	'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', '–': '-', '−': '-', '‐': '-', '‘': '\'', '’': '\'',
 	'“': '"', '”': '"', '„': '"', '×': 'x', '…': '…'}
 
 // glyph is r's bitmap: upper case, aliases, else a hollow box.
-func (f pfont) glyph(r rune) bitmap {
+func (f font) glyph(r rune) bitmap {
 	r = unicode.ToUpper(r)
 	if a, ok := fontAlias[r]; ok {
 		r = a
@@ -33,7 +27,7 @@ func (f pfont) glyph(r rune) bitmap {
 	return f.glyphs[0]
 }
 
-var font7 = pfont{h: 7, space: 3, glyphs: map[rune]bitmap{
+var font7 = font{h: 7, space: 3, glyphs: map[rune]bitmap{
 	0: {"###", "#.#", "#.#", "#.#", "#.#", "#.#", "###"}, // unknown
 
 	'A': {".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"},
@@ -141,7 +135,7 @@ var font7 = pfont{h: 7, space: 3, glyphs: map[rune]bitmap{
 	'♥':  {".....", ".#.#.", "#####", "#####", ".###.", "..#..", "....."},
 }}
 
-var font5 = pfont{h: 5, space: 2, glyphs: map[rune]bitmap{
+var font5 = font{h: 5, space: 2, glyphs: map[rune]bitmap{
 	0: {"###", "#.#", "#.#", "#.#", "###"},
 
 	'A': {".#.", "#.#", "###", "#.#", "#.#"},
@@ -248,3 +242,12 @@ var font5 = pfont{h: 5, space: 2, glyphs: map[rune]bitmap{
 	'|':  {"#", "#", "#", "#", "#"},
 	'♥':  {".#.#.", "#####", "#####", ".###.", "..#.."},
 }}
+
+// digits is a digits font (font.only) of the glyphs of chars taken from f.
+func (f font) digits(chars string) font {
+	d := font{h: f.h, only: true, glyphs: map[rune]bitmap{}}
+	for _, r := range chars {
+		d.glyphs[r] = f.glyphs[r]
+	}
+	return d
+}
