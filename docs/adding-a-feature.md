@@ -77,11 +77,13 @@ default (a temperature to warn at) may be.
 1. a field in `persistState` (`internal/app/state.go`), with its default;
 2. the entity in `mqtt/discovery.go` (`entity_category: config`; behind a builder flag when the
    board or a setting decides whether it exists);
-3. a command handler in `commands()` (`internal/app/commands.go`) that updates the state and
-   publishes it (`setSwitch` / `setNumber` in `options.go` do both for a switch and a number), and
-   the state published in `publishAllState`;
-4. its name in `syncOptions` (`sync.go`) if every speaker may share it;
-5. an entry in `OPTIONS` (`web/src/settings.tsx`: its group and paragraph), and a config key that
+3. one row in `controls` (`internal/app/controls.go`): its object name, what a command does
+   (`switchControl` / `numberControl` for an ON/OFF or a number kept in the state; else a
+   handler), the state it publishes when the speaker connects, `.on(…)` when not every speaker
+   has it, `.share()` if every speaker may share it. The command map, the first states and the
+   list of shareable options are made from the rows (`TestControlsCoverTheEntities` fails for an
+   entity with no row);
+4. an entry in `OPTIONS` (`web/src/settings.tsx`: its group and paragraph), and a config key that
    belongs right under it goes in `AFTER`.
 
 ## Sounds, animations and the rest: moments

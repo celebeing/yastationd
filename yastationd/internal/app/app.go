@@ -403,36 +403,16 @@ func (a *App) onMQTTConnect() {
 
 // publishAllState publishes every state object (on connect, and at start for the web's mirror).
 func (a *App) publishAllState() {
-	s := a.store.get()
-	a.publishState("ring", ringStateJSON(s))
-	if a.ambilight != nil {
-		a.publishState("ambilight", ambilightStateJSON(s))
-	}
-	a.publishState("display_mode", a.displayMode())
-	a.publishState("display_message", s.Message)
-	a.publishState("ring_animation", animOff)
-	a.publishState("expression", animOff)
+	a.publishControls() // the first state of every control (controls.go)
+	// and what is a reading, not a control
 	a.publishState("display_caps", a.displayCaps())
 	a.publishVersion()
-	a.publishAmbilightFx()
-	a.publishState("follow_up", s.FollowUp)
-	a.publishState("text_duration", strconv.Itoa(s.TextSecs))
-	a.publishState("animation_duration", strconv.Itoa(s.AnimSecs))
-	a.publishBrightness()
 	a.publishState("health", a.hmon.State().String())
 	a.publishState("pipeline_ok", onOff(a.hmon.State() == health.Online))
-	if pct, err := a.volumePct(); err == nil {
-		a.publishState("volume", strconv.Itoa(pct))
-	}
 	a.publishMicMute()
-	if a.vid != nil {
-		a.publishState("voice_ignore_guests", onOff(s.VoiceIgnoreGuests))
-	}
 	if a.alertsOn() {
-		a.publishState("alerts_mode", a.alertsMode())
 		a.publishAlerts()
 	}
-	a.publishState("notify_mode", a.notifyMode())
 }
 
 // telemetryLoop publishes the uptime, and the light level when it moved enough (luxGate).

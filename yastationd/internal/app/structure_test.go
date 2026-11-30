@@ -18,7 +18,7 @@ import (
 // number is lowered by a clean-up, lower the budget with it.
 const (
 	budgetAppFields  = 67  // fields of the App struct
-	budgetAppMethods = 485 // methods with an App receiver, in non-test files
+	budgetAppMethods = 480 // methods with an App receiver, in non-test files
 	budgetFileLines  = 750 // the longest non-test file
 	budgetFuncLines  = 185 // the longest function
 )

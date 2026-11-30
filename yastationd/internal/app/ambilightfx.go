@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -148,14 +147,6 @@ func (a *App) showAmbilight(now time.Time) {
 	a.tap.Ambilight(af)
 }
 
-func (a *App) cmdAmbilightFx(payload []byte) {
-	a.setSwitch("ambilight_fx", payload, func(s *persistState) *bool { return &s.AmbilightFx })
-}
-
-func (a *App) cmdAmbilightFxBrightness(payload []byte) {
-	a.setNumber("ambilight_fx_brightness", payload, 1, 255, func(s *persistState) *int { return &s.AmbilightFxBright })
-}
-
 func (a *App) cmdAmbilightFxEffect(payload []byte) {
 	name := strings.TrimSpace(string(payload))
 	if ambifx.New(name) == nil && name != "none" {
@@ -163,14 +154,4 @@ func (a *App) cmdAmbilightFxEffect(payload []byte) {
 	}
 	a.store.update(func(s *persistState) { s.AmbilightFxEffect = name })
 	a.publishState("ambilight_fx_effect", name)
-}
-
-func (a *App) publishAmbilightFx() {
-	if !a.ambilightFxOn() {
-		return
-	}
-	s := a.store.get()
-	a.publishState("ambilight_fx_effect", s.AmbilightFxEffect)
-	a.publishState("ambilight_fx", onOff(s.AmbilightFx))
-	a.publishState("ambilight_fx_brightness", strconv.Itoa(s.AmbilightFxBright))
 }

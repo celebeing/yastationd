@@ -417,8 +417,3 @@ func unpackEmb(s string) []float32 {
 	}
 	return e
 }
-
-// cmdVoiceIgnoreGuests: the HA switch (and the web app's option).
-func (a *App) cmdVoiceIgnoreGuests(payload []byte) {
-	a.setSwitch("voice_ignore_guests", payload, func(s *persistState) *bool { return &s.VoiceIgnoreGuests })
-}

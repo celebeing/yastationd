@@ -44,7 +44,7 @@ A type that takes `a *App` as a parameter "only for the log" or "only for the co
 **One definition, many readers.** When a name (an effect, a face, a mode, a key, a moment, a
 slot) has to be added in two places for a feature to work, there is a table missing. Make the
 table and derive the lists from it: `ringEffectList` (`effects.go`), `pixelFaces`
-(`display/faces.go`), `boardKeys` (`board.go`), `onKeyChange` (`settings.go`), `momentCatalog`,
+(`display/faces.go`), `controls` (`controls.go`), `boardKeys` (`board.go`), `onKeyChange` (`settings.go`), `momentCatalog`,
 the config registry. A row that the consumer then special-cases by name (`if name == "rainbow"`)
 belongs in the row as a field.
 
@@ -114,8 +114,10 @@ Do not copy these; they are next ([backlog.md](backlog.md)):
   now (`lightSensor`, `dimmer`, `stripLight`, `btState`, `packStore`, `acousticCal`), but the code
   that works on that state is still methods on `App`: move a method onto its type when you touch
   it. Most HTTP handlers are `App` methods.
-- An HA option is described in five places (`persistState`, `mqtt/discovery.go`, `commands()`,
-  `publishAllState`, `syncOptions`) and a sixth in the web app.
+- An HA option is still described in three places and a fourth in the web app: its field in
+  `persistState`, its entity in `mqtt/discovery.go`, its row in `controls` (`controls.go`: the
+  command, the first state, the sharing), and `OPTIONS` in `web/src/settings.tsx`. One definition
+  for the entity and the row is the step left.
 - `satellite` (voice sessions, the reply player, the awaited reply under one lock), the intercom's
   audio (`icStartAudio`), and `hw.Player`'s two start paths are as they grew: they are
   timing-sensitive and change only with a unit to listen to.

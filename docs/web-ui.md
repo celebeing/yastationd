@@ -75,7 +75,7 @@ to the binary. Flash is written only when the config is saved.
 ### One definition for MQTT and the web
 
 The controls HA sees are already defined once: the discovery entities (`mqtt.Builder.Entities()`:
-name, kind, options, ranges, units), the command handlers (`app.commands()`), and the state the app
+name, kind, options, ranges, units), the command handlers (the `controls` table, `app.commands()`), and the state the app
 publishes. The web uses the same three, nothing is described twice:
 
 - **State:** every state publish goes through one call (`a.publishState(object, value)`) that

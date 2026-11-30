@@ -13,55 +13,6 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
 
-// commands maps each command object (the <obj> of <prefix>/<id>/<obj>/set; "display" is the
-// display/cmd topic) to its handler. MQTT subscribes to all of them; the frame tap's control
-// endpoint calls the same handlers, so the simulator and a unit take the same commands.
-func (a *App) commands() map[string]func([]byte) {
-	c := map[string]func([]byte){
-		"ring":               a.cmdRing,
-		"display_mode":       a.cmdDisplayMode,
-		"display_message":    a.cmdDisplayMessage,
-		"volume":             a.cmdVolume,
-		"speaker":            a.cmdSpeaker,
-		"show_text":          a.cmdShowText,
-		"text_duration":      a.cmdDuration("text_duration", func(s *persistState) *int { return &s.TextSecs }),
-		"ring_animation":     a.cmdRingAnimation,
-		"follow_up":          a.cmdFollowUp,
-		"animation_duration": a.cmdDuration("animation_duration", func(s *persistState) *int { return &s.AnimSecs }),
-		"auto_brightness":    a.cmdAutoBrightness,
-		"clock_brightness":   a.cmdClockBrightness,
-		"display":            a.cmdDisplay,
-		"expression":         a.cmdExpressionSelect,
-		"express":            a.cmdExpress,
-		"scenario":           a.cmdScenario,
-	}
-	if a.ambilight != nil {
-		c["ambilight"] = a.cmdAmbilight
-	}
-	if a.ambilightFxOn() {
-		c["ambilight_fx"] = a.cmdAmbilightFx
-		c["ambilight_fx_brightness"] = a.cmdAmbilightFxBrightness
-		c["ambilight_fx_effect"] = a.cmdAmbilightFxEffect
-	}
-	if a.vid != nil {
-		c["voice_ignore_guests"] = a.cmdVoiceIgnoreGuests
-	}
-	if a.alertsOn() {
-		c["alerts_mode"] = a.cmdAlertsMode
-		c["alerts_clear"] = func([]byte) { a.alertsClear() }
-	}
-	if a.ic != nil { // the intercom's entities (docs/intercom.md)
-		c["intercom"] = a.cmdIntercom
-		c["intercom_target"] = a.cmdIntercomTarget
-		c["intercom_call"] = func([]byte) { a.icCallOrAnswer("", "HA") }
-		c["intercom_hangup"] = func([]byte) { a.ic.m.Hangup("HA") }
-	}
-	c["notify_mode"] = a.cmdNotifyMode
-	c["notify"] = a.cmdNotify
-	a.shareOptions(c)
-	return c
-}
-
 // Bounds of the persisted durations (text_duration, animation_duration), in seconds.
 const (
 	minDurationSecs = 1
@@ -488,11 +439,6 @@ func (ts *timedSelect) chosen(a *App, obj, name string, d time.Duration) {
 			a.publishState(obj, animOff)
 		}
 	})
-}
-
-// cmdDuration handles a persisted duration number (minDurationSecs..maxDurationSecs).
-func (a *App) cmdDuration(obj string, field func(*persistState) *int) func([]byte) {
-	return func(payload []byte) { a.setNumber(obj, payload, minDurationSecs, maxDurationSecs, field) }
 }
 
 func (a *App) cmdFollowUp(payload []byte) {

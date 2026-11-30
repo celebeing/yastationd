@@ -301,3 +301,35 @@ func TestContractHTTPRoutes(t *testing.T) {
 	}
 	golden(t, "contract_http_routes.golden", []byte(out.String()))
 }
+
+// Every entity Home Assistant can command has a row in controls (a discovery entity added without
+// its control would look writable in HA and do nothing), and a shareable option is one of them.
+func TestControlsCoverTheEntities(t *testing.T) {
+	topics := mqtt.NewTopics("yastation", "homeassistant", "t1")
+	b := mqtt.NewBuilder(topics, mqtt.Device{Name: "t"})
+	b.RingEffects, b.FollowModes = ringEffects, followModes
+	b.HasAmbilight, b.HasAmbilightFx, b.HARingLight = true, true, true
+	b.Intercom, b.RoomSound, b.VoiceID, b.Alerts = true, true, true, true
+	b.AlertsModes = alertsModes
+	have := map[string]bool{}
+	for _, c := range controls {
+		if have[c.obj] {
+			t.Errorf("control %q is listed twice", c.obj)
+		}
+		have[c.obj] = true
+	}
+	for _, e := range b.Entities() {
+		topic, _ := e.Config["command_topic"].(string)
+		if topic == "" {
+			continue
+		}
+		if obj := topics.ObjectOf(topic); !have[obj] {
+			t.Errorf("entity %s/%s takes commands on %q, and controls has no row for it", e.Component, e.Object, obj)
+		}
+	}
+	for _, o := range syncOptions {
+		if !have[o] {
+			t.Errorf("shared option %q is not a control", o)
+		}
+	}
+}

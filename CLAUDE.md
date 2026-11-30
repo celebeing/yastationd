@@ -103,7 +103,8 @@ type, a file or a package. In short:
   only go down, and raising one needs the owner's say-so.
 
 - **A setting is a key in the registry** (below); an option HA and the web app both change is
-  persisted state with an HA entity, a command and, if shareable, a `syncOptions` entry.
+  persisted state with an HA entity and a row in the `controls` table (its command, its first
+  state, whether it is shareable).
 - **Everything the speaker shows or plays in reaction to something goes through "moments".** A
   moment is our own abstraction: a named event of the speaker's life (the wake word heard, an
   error, a call ringing, a guest's voice ignored) that the owner's packs and installed themes map
