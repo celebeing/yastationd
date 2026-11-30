@@ -38,7 +38,7 @@ export function App() {
           } catch {}
         }
       })
-      .catch((e) => setHomeErr(String(e.message || e)))
+      .catch((e) => setHomeErr(errText(e)))
   }, [])
 
   if (homeErr) return <div class="center">This speaker does not answer: {homeErr}</div>

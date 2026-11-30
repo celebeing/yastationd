@@ -32,7 +32,6 @@ const (
 	// Something missing this long after ready counts as degraded: HA reconnects within ~3 s after
 	// a drop of ours, and the probe state may lag one probe interval behind a reconnect.
 	degradeGrace = 10 * time.Second
-	lifeSlot     = "life"
 )
 
 // connected: the broker (if any) and HA's satellite connection (if the satellite is on).
@@ -105,7 +104,7 @@ func (a *App) showLife(s life) {
 	case lifeBootFailed:
 		a.hook("boot_failed")
 	case lifeReady:
-		a.endShow(lifeSlot)
+		a.endShow(slotLife)
 		a.greetOncePerBoot()
 	}
 }
@@ -129,7 +128,7 @@ const bootMarker = "/tmp/yastationd.boot-shown"
 
 func (a *App) greetOncePerBoot() {
 	if a.firstThisBoot(bootMarker) {
-		a.moment(lifeSlot, "startup", 0)
+		a.moment(slotLife, "startup", 0)
 	}
 }
 

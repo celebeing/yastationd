@@ -283,15 +283,15 @@ func TestVoiceStagesHandOver(t *testing.T) {
 func TestScenarioStillWorks(t *testing.T) {
 	a := newMomentApp(t)
 	a.runScenario(scenario{Steps: []scenarioStep{{Express: "happy", Ms: 30}, {Matrix: "wink", Ms: 30}}})
-	if !a.ringStack.Has(scenarioSlot) {
+	if !a.ringStack.Has(slotScenario) {
 		t.Fatal("the first step (happy) has no ring")
 	}
 	time.Sleep(45 * time.Millisecond)
-	if r, f := layers(a, scenarioSlot); r || !f {
+	if r, f := layers(a, slotScenario); r || !f {
 		t.Fatalf("the matrix step (old name): ring %v front %v", r, f)
 	}
 	a.stopScenario()
-	if r, f := layers(a, scenarioSlot); r || f {
+	if r, f := layers(a, slotScenario); r || f {
 		t.Fatal("stopScenario left layers")
 	}
 }

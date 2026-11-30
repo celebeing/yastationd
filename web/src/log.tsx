@@ -110,6 +110,3 @@ function DiagDownload({ peer, base }: { peer: Peer; base: string }) {
     </div>
   )
 }
-
-/** CalibrationTab: the light sensor against a lux meter (docs/sensor-calibration.md). The speaker
- * measures for ~15 s with its own lights off and stores the point in its config. */

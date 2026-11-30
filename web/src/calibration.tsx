@@ -6,6 +6,8 @@ import { errText } from './util'
 // The Calibration tab: the light sensor against a lux meter or a camera's exposure, the acoustic
 // measurement (docs/sensor-calibration.md, docs/acoustic-calibration.md).
 
+/** CalibrationTab: the light sensor against a lux meter (docs/sensor-calibration.md). The speaker
+ * measures for ~15 s with its own lights off and stores the point in its config. */
 export function CalibrationTab({ peer, base }: { peer: Peer; base: string }) {
   const [cal, setCal] = useState<api.LightCal | null>(null)
   const [lux, setLux] = useState('')

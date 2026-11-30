@@ -103,7 +103,7 @@ func (a *App) expressIn(slot, name string, ttl time.Duration, prio int, keepRing
 	// removes the previous state's clip.
 	if haveClip {
 		// A short clip asked for ttl keeps its last frame.
-		a.pushFront(slot, prio, ttl, clip.Play(e.loop, !e.loop && ttl > 0, a.brightness))
+		a.matrixStack.Push(slot, prio, ttl, clip.Play(e.loop, !e.loop && ttl > 0, a.brightness))
 		shown = true
 	} else {
 		a.matrixStack.Remove(slot)

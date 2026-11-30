@@ -243,7 +243,7 @@ the end of a dialog is a `wink` on a Mini 3 and a `blink` on orion, a Bluetooth 
 nothing on a Mini 3 and the stock `bluetooth_connected` pattern on orion. Hard-coding
 `express("wink")` at the call site makes every platform play the poorest common denominator.
 
-**The rule:** code that reacts to an event fires a moment (`a.moment(name)` for the voice stages,
+**The rule:** code that reacts to an event fires a moment (`a.moment(slot, name, ttl)` for the voice stages, which share the voice slot,
 `a.hook(name)` for the rest, `a.endHook(name)` to end a held one), never `express(…)`, a ring
 effect or a sound of its own: the status indication (booting, HA lost, mute, calls, the timer's
 alarm, Wi-Fi setup) and every sound are moments too, so a theme can change any of them
@@ -331,7 +331,7 @@ from HA (`moment/set`, later) to preview a mapping.
 
 The full list, with when each fires and what the default theme does, is `momentCatalog` and
 `defaultTheme` in `internal/app/defaulttheme.go` (the web app's Moments tab shows both), summed
-up in [asset-packs.md](asset-packs.md). Per display kind, `momentDefaults` (`moments.go`) picks
+up in [asset-packs.md](asset-packs.md). Per display kind, `kindTheme` (`defaulttheme.go`) picks
 the pictures:
 
 | Moment | seg7 (Mini 3, Mini 3 Pro) | pixels (orion) |

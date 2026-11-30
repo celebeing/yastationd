@@ -23,9 +23,10 @@ type ringEffect struct {
 	// "period_ms"); period is the default.
 	shape  func(c hw.RGB, period time.Duration) ringFunc
 	period time.Duration
-	// light: as the HA light's effect the shape takes the light's own colour (pulse, comet, blink,
-	// beacon); a preset there is scaled by the light's brightness.
-	light bool
+	// scaled, when set, is the preset at a brightness (0..255), for an effect whose colours are its
+	// own but which follows the HA light's brightness (rainbow); other presets are scaled frame by
+	// frame (scaleEffect).
+	scaled func(bright int) ringFunc
 	// ha: in HA's effect list, in this order. status: a status moment's ring, listed for the
 	// moments editor in this order.
 	ha, status bool
@@ -44,6 +45,9 @@ const beaconPeriod = 700 * time.Millisecond
 // these LEDs).
 var beaconYellow = hw.RGB{R: 255, G: 160, B: 0}
 
+// rainbow is the hue wheel turning once in three seconds, at a brightness.
+func rainbow(bright int) ringFunc { return display.Rainbow(3*time.Second, bright) }
+
 func preset(mk func(hw.RGB, time.Duration) ringFunc, c hw.RGB, period time.Duration) func() ringFunc {
 	return func() ringFunc { return mk(c, period) }
 }
@@ -56,12 +60,12 @@ var ringEffectList = []ringEffect{
 	// "none" is the plain solid colour of the light
 	{name: "none", ha: true},
 	// the shapes: pulse, comet and blink animate the light's own colour and brightness
-	{name: "pulse", ha: true, light: true, shape: display.Pulse, period: 1500 * msec},
-	{name: "comet", ha: true, light: true, shape: display.Comet, period: 1200 * msec},
-	{name: "blink", ha: true, light: true, shape: display.Blink, period: 500 * msec},
-	{name: "beacon", ha: true, light: true, warning: true, shape: display.Beacon, period: beaconPeriod},
+	{name: "pulse", ha: true, shape: display.Pulse, period: 1500 * msec},
+	{name: "comet", ha: true, shape: display.Comet, period: 1200 * msec},
+	{name: "blink", ha: true, shape: display.Blink, period: 500 * msec},
+	{name: "beacon", ha: true, warning: true, shape: display.Beacon, period: beaconPeriod},
 	// rainbow uses the light's brightness only
-	{name: "rainbow", ha: true, preset: func() ringFunc { return display.Rainbow(3*time.Second, 255) }},
+	{name: "rainbow", ha: true, preset: func() ringFunc { return rainbow(255) }, scaled: rainbow},
 	// the named fixed-colour presets (also usable as display/cmd overlays)
 	{name: "listening", ha: true, overlayPrio: display.PrioVoice, preset: preset(display.Pulse, display.Cyan, 1500*msec)},
 	{name: "thinking", ha: true, overlayPrio: display.PrioVoice, preset: preset(display.Comet, display.White, 900*msec)},
@@ -184,10 +188,10 @@ func baseEffect(name string, c hw.RGB, bright int) ringFunc {
 	switch {
 	case e == nil:
 		return nil
-	case e.light:
+	case e.ha && e.shape != nil: // a shape in HA's list takes the light's own colour
 		return e.shape(c, e.period)
-	case name == "rainbow":
-		return display.Rainbow(3*time.Second, bright)
+	case e.scaled != nil:
+		return e.scaled(bright)
 	}
 	if r := effect(name); r != nil {
 		return scaleEffect(r, bright)

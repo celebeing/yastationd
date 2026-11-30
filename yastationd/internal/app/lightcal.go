@@ -86,9 +86,13 @@ func (a *App) apiLightCal(w http.ResponseWriter, r *http.Request) {
 		a.matrixStack.Push(slotLightCal, display.PrioSetup, dark, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
 			return display.FrontFrame{}, false
 		})
-		a.ringStack.Push(slotLightCal, display.PrioSetup, dark, func(time.Time, display.RingFrame) (display.RingFrame, bool) {
-			return display.Blank(a.ring.Pixels()), false
-		})
+		blank := func(_ time.Time, below display.RingFrame) (display.RingFrame, bool) {
+			return display.Blank(len(below)), false
+		}
+		a.ringStack.Push(slotLightCal, display.PrioSetup, dark, blank)
+		if a.outerStack != nil {
+			a.outerStack.Push(slotLightCal, display.PrioSetup, dark, blank)
+		}
 		time.Sleep(lightCalEvery) // the lights go out first
 		reading, err := a.measureLight()
 		a.clearSlot(slotLightCal)

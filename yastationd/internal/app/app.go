@@ -45,7 +45,7 @@ const (
 
 type App struct {
 	// conf: the config in force. Keys marked runtime in the registry (config.Keys) change while
-	// the daemon runs (applyConfig), so read it through cfg() at the point of use.
+	// the daemon runs (applyConfigText), so read it through cfg() at the point of use.
 	conf      atomic.Pointer[config.Config]
 	weather   weatherState // the weather for the clock_weather display mode (weather.go)
 	follow    stripFollow  // the ring layer the rear strip follows (stripfollow.go)
@@ -120,7 +120,7 @@ type App struct {
 	blPrev       int                              // the backlight of the frame written last; render goroutine only
 	luxSmooth    atomicFloat                      // smoothed light in lux, published to HA
 	luxKnown     atomic.Bool                      // luxSmooth holds a reading (0 lux in the dark is one)
-	yields       sync.Map                         // slot -> func() bool: its layers see-through (sequence.go)
+	yields       sync.Map                         // slot -> func() bool: its layers see-through (stage.go)
 	packs        atomic.Pointer[map[string]*pack] // the installed asset packs (packs.go)
 	packsSeen    atomic.Value                     // packsStamp of the last load (string)
 	packPreviews sync.Map                         // pack id -> its animation library, for "@<pack>/<name>"

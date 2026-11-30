@@ -10,8 +10,6 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/display"
 )
 
-const bluetoothSlot = "bluetooth-pair"
-
 // currentVolumePercent: the speaker's volume now (100 when the mixer can't be read).
 func (a *App) currentVolumePercent() int {
 	if pct, err := a.volumePct(); err == nil {
@@ -95,10 +93,10 @@ func (a *App) bluetoothChanged(v bluetooth.View) {
 		return
 	}
 	if v.Code == "" {
-		a.matrixStack.Remove(bluetoothSlot)
+		a.matrixStack.Remove(slotBluetooth)
 		return
 	}
-	a.matrixStack.Push(bluetoothSlot, display.PrioSetup, 0, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
+	a.matrixStack.Push(slotBluetooth, display.PrioSetup, 0, func(now time.Time, _ display.FrontFrame) (display.FrontFrame, bool) {
 		if a.screen != nil {
 			return a.front.Text(v.Code[:3]+" "+v.Code[3:], a.brightness()), false
 		}

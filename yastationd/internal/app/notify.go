@@ -16,8 +16,6 @@ import (
 // with a "resolved" annotation). The Notifications mode, apart from the alerts', decides: off
 // ignores them, quiet fires notify_<tone> without its sounds, loud plays it and has HA say the text.
 
-const notifyTextSlot = "notify-text"
-
 var notifyTones = []string{"good", "info", "bad"}
 
 // notice is one notification.
@@ -77,7 +75,7 @@ func (a *App) notify(n notice) {
 	a.fireAs("notify_"+n.Tone, mode != alertsLoud)
 	if n.Text != "" && a.cfg().NotifyShowText && a.front != nil {
 		secs := a.store.get().TextSecs
-		a.matrixStack.Push(notifyTextSlot, display.PrioScenario, time.Duration(secs)*time.Second,
+		a.matrixStack.Push(slotNotifyText, display.PrioScenario, time.Duration(secs)*time.Second,
 			a.marqueeOf(n.Text))
 	}
 	if mode == alertsLoud && (n.Speak == nil || *n.Speak) {
@@ -118,7 +116,7 @@ func (a *App) cmdNotifyMode(payload []byte) {
 	a.store.update(func(s *persistState) { s.NotifyMode = m })
 	if m == alertsOff {
 		a.endShow(slotNotify)
-		a.matrixStack.Remove(notifyTextSlot)
+		a.matrixStack.Remove(slotNotifyText)
 	}
 	a.publishState("notify_mode", m)
 }

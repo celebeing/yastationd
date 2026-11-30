@@ -69,7 +69,7 @@ for a call, when its ring yields to the voice stages (ringing: the listening win
 stages: `moment()`), and `endHook(name)` for a held one. A voice stage fired again while its show runs (HA sends
 several events per stage: detection, transcribe, voice-started) goes on with its TTL renewed, so
 its sound plays once; a hook fired again (a second volume key) starts over. The default theme (`defaultTheme`, and
-`momentDefaults` per display kind) does what the CFW always did, so nothing changes until a theme
+`kindTheme` per display kind) does what the CFW always did, so nothing changes until a theme
 says otherwise; events the CFW reacted to with nothing get a moment too, empty by default: the
 places other assistants beep.
 
@@ -273,7 +273,7 @@ A zip with `pack.json` at its root:
 ```
 
 Files: `sounds/<name>.wav` (PCM WAV: aplay plays it through dmix), `anims/pixels-21x12/<name>.led`
-(screen patterns, `display.LoadPattern`'s format), `anims/seg7/<name>.scled`. Everything is
+(screen patterns, `display.ParseLed`'s format), `anims/seg7/<name>.scled`. Everything is
 parsed by the daemon's own loaders on upload; a file that fails, a name outside `[a-z0-9_-]`, a
 path outside the pack or an archive over the size limit refuses the pack. The pack's own names
 should be prefixed (`hl_`, `anime_`) where they are new, so two packs don't collide; a name that

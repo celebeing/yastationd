@@ -22,7 +22,7 @@ in the doc what you built.
 | `yastationd/internal/mqtt/` | the broker client, topics (`topics.go`), HA discovery (`discovery.go`) |
 | `yastationd/internal/display/`, `hw/` | the display stacks and front renderers; the hardware (LEDs, ALSA, input, sensors) |
 | `yastationd/internal/<feature>/` | self-contained logic with its own tests (`intercom`, `voiceid`, `wake`, `wyoming`, `sendspin`, `ambifx`…) |
-| `yastationd/internal/{fsutil,pcm,child,testutil}/` | what several packages share: replacing a file atomically (`fsutil.WriteAtomic`: never write a file in place), the WAV container (`pcm`), a child process's last words (`child.Tail`), the tests' helpers |
+| `yastationd/internal/{fsutil,pcm,child,testutil}/` | what several packages share: replacing a file atomically (`fsutil.WriteAtomic`: a file that is read back is never written in place), the WAV container (`pcm`), a child process kept running and its last words (`child.Supervisor`, `child.Tail`), the tests' helpers |
 | `spotter-host/` | the C host of the vendor's voice libraries (wake word, VQE, voiceprints), one binary, several modes |
 | `web/src/` | the web app (Preact), below |
 
@@ -75,7 +75,8 @@ default (a temperature to warn at) may be.
 2. the entity in `mqtt/discovery.go` (`entity_category: config`; behind a builder flag when the
    board or a setting decides whether it exists);
 3. a command handler in `commands()` (`internal/app/commands.go`) that updates the state and
-   publishes it, and the state published in `publishAllState`;
+   publishes it (`setSwitch` / `setNumber` in `options.go` do both for a switch and a number), and
+   the state published in `publishAllState`;
 4. its name in `syncOptions` (`sync.go`) if every speaker may share it;
 5. an entry in `OPTIONS` (`web/src/settings.tsx`: its group and paragraph), and a config key that
    belongs right under it goes in `AFTER`.
@@ -93,8 +94,9 @@ displays each get something that fits. Design: [display-expressions.md](display-
 ("Moments"), [asset-packs.md](asset-packs.md).
 
 - A new moment is an entry in `momentCatalog` (`internal/app/defaulttheme.go`: name, when it fires,
-  its slot, priorities, TTL) and its default in `defaultTheme` there; per display kind
-  (seg7, pixels) in `momentDefaults` (`moments.go`) when the kinds need different pictures.
+  its slot, priorities, TTL: `hook` shows it where its `placement()` says; a new slot is a constant
+  in `slots.go`) and its default in `defaultTheme` there; per display kind (seg7, pixels) in
+  `kindTheme` there when the kinds need different pictures.
   `defaulttheme_test.go` checks the two lists agree.
 - Fire it with `a.hook("name")` (its catalogue slot and priorities) or `a.moment(slot, "name",
   ttl)`; a held one (its default is `held(…)`, shown until the code ends it) is ended with
@@ -116,8 +118,9 @@ displays each get something that fits. Design: [display-expressions.md](display-
 ## HA entities and the web app: one definition
 
 An entity is declared once in `mqtt/discovery.go`; HA gets it by discovery, and the web app shows
-the same entity from the API's mirror of the speaker's state (`statemirror.go`): publish through
-`a.publish` / `a.publishEvent`, never straight to the client, so the web app and a speaker without
+the same entity from the API's mirror of the speaker's state (`statemirror.go`): publish an
+entity's state with `a.publishState(object, value)` (`publishStateEvent` for an event), any other
+topic through `a.publish` / `a.publishEvent`, never straight to the client, so the web app and a speaker without
 a broker see it too. Topics come from `Topics` (`mqtt/topics.go`); a topic shared by every speaker
 (arbitration, voice events, shared settings) is a method there too. An entity that is the speaker's
 own setting and clutters HA's device card goes in `WebOnly`.
@@ -155,14 +158,16 @@ the calls in the area's doc.
 
 Anything that links the vendor's libraries runs in a **child process** (`spotter-host` and its modes:
 `serve` for the wake word, `voice` for voiceprints), supervised by the daemon (restart with
-backoff, stdin/stdout line protocol): a crash there never takes the daemon or another feature
+backoff: `child.Supervisor`; its last words kept for the log: `child.Tail`; a stdin/stdout line
+protocol): a crash there never takes the daemon or another feature
 down. The daemon itself stays static Go. Read the vendor library's code before calling it (the
 TFLite C API, for one, works only through the vendor's own op resolver: [voice-id.md](voice-id.md)).
 Never run the vendor's stack to see what it does.
 
 ## Data on the speaker
 
-Files under `<cfw>` (`a.cfwFile(name)`), written atomically (`.tmp` + rename), small and bounded
+Files under `<cfw>` (`a.cfwFile(name)`), written atomically (`fsutil.WriteAtomic`, `WriteJSONAtomic`: beside the file, then renamed),
+small and bounded
 (a cap, the oldest dropped). List every new file in [deploying.md](guides/deploying.md) ("What ends up on
 the device"); personal or biometric data gets 0600 and a note on where it lives.
 
@@ -192,7 +197,18 @@ itself, a `faceFunc` on a `canvas` (`canvas.go`: bitmaps, fonts; cross-faded on 
 `faceFrame`). The Display select, the command, the persisted mode and the fallback to the plain
 clock follow from the table (`internal/app/displaymode.go`). What the face shows besides the time
 goes into `display.FaceData`; a face that needs something a speaker may lack (the weather: an
-entity) says so in `App.faceOffered`. Its pictures go into `TestGoldenPixelFaces`.
+entity) says so in `App.faceOffered`. Its pictures go into `TestGoldenPixelFaces`. A face a
+board may start in is also named in the board profile's `matrix.default_mode` check
+(`internal/board/board.go`).
+
+## A ring effect
+
+One row in `ringEffectList` (`internal/app/effects.go`): a `preset` (colours and timing its own)
+or a `shape` (any colour and period, for a step's `"ring"`), and its flags: `ha` puts it in HA's
+effect list, `status` in the moments editor's list of status rings, `warning` makes it shine at
+full and take the rear strip along. The drawing itself is a `display.RenderFunc` (`ring.go`).
+Then regenerate `contract_ring_effects.golden` (read the diff) and add its frames to
+`TestGoldenRingEffects`; name it in [asset-packs.md](asset-packs.md), "What a default can use".
 
 ## Tests
 
@@ -259,7 +275,7 @@ The rules:
 | A watched condition → a diagnostic `binary_sensor` and a one-shot moment, once per boot | `internal/app/power.go` (`powerLoop`, `firstThisBoot`) |
 | A held state moment, started on a change and ended on the way back, with a grace period | `internal/app/lifecycle.go` (`ha_lost` / `ha_back`, `a.endHook`) |
 | An HA option end to end (state, entity, command, sync, web) | `voice_ignore_guests` (`state.go`, `discovery.go`, `voiceid.go`, `sync.go`, `settings.tsx`) |
-| A child process with a line protocol, supervised | `internal/voiceid/host.go` (and its shell stand-in test) |
+| A child process with a line protocol, supervised | `internal/wake/wake.go` (`child.Supervisor`); started on demand: `internal/voiceid/host.go` (and its shell stand-in test) |
 | A config key with a page section of its own | the `voice_id` group in `registry.go` |
 | A web tab that reuses the settings rows | `web/src/voices.tsx` (the Guests card) |
 | A board default the owner may override | `mic_spl_offset` (`splOffset`); `mic_channels` (`overrideV`, `boardKeys`) |

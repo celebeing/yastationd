@@ -62,13 +62,6 @@ func (a *App) commands() map[string]func([]byte) {
 	return c
 }
 
-// The display stacks' slots of the one-shot overlays (display/cmd, show_text, ring_animation):
-// a new one replaces the running one.
-const (
-	matrixOverlaySlot = "ov_matrix"
-	ringOverlaySlot   = "ov_ring"
-)
-
 // Bounds of the persisted durations (text_duration, animation_duration), in seconds.
 const (
 	minDurationSecs = 1
@@ -269,7 +262,7 @@ func (a *App) cmdDisplay(payload []byte) {
 }
 
 func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.Duration) {
-	name := matrixOverlaySlot
+	name := slotOverlayFront
 	if a.front == nil {
 		a.log.Info("display/cmd: no front display", "op", op)
 		return
@@ -343,7 +336,7 @@ func (a *App) matrixOverlay(op string, args json.RawMessage, prio int, ttl time.
 }
 
 func (a *App) ringOverlay(op string, args json.RawMessage, prio int, ttl time.Duration) {
-	name := ringOverlaySlot
+	name := slotOverlayRing
 	if op != "effect" {
 		a.unfollowRing(name) // playRingEffect sets or clears it for an effect
 	}
@@ -420,7 +413,7 @@ func parseRGB(raw json.RawMessage) (hw.RGB, bool) {
 	return hw.RGB{}, false
 }
 
-// playRingEffect runs a ring effect as the timed overlay (slot ringOverlaySlot). It lights the ring
+// playRingEffect runs a ring effect as the timed overlay (slot slotOverlayRing). It lights the ring
 // even when the HA light is off and doesn't touch the light's state: when the TTL ends the ring
 // falls back to whatever the daemon shows underneath. Colour/brightness default to the light's.
 func (a *App) playRingEffect(name string, color *hw.RGB, brightness *int, prio int, ttl time.Duration) bool {
@@ -448,11 +441,11 @@ func (a *App) playRingEffect(name string, color *hw.RGB, brightness *int, prio i
 		prio = sp
 	}
 	if stripFollows(name) {
-		a.followRing(ringOverlaySlot, r)
+		a.followRing(slotOverlayRing, r)
 	} else {
-		a.unfollowRing(ringOverlaySlot)
+		a.unfollowRing(slotOverlayRing)
 	}
-	a.ringStack.Push(ringOverlaySlot, prio, ttl, r)
+	a.ringStack.Push(slotOverlayRing, prio, ttl, r)
 	return true
 }
 
@@ -462,7 +455,7 @@ func (a *App) cmdShowText(payload []byte) {
 		return
 	}
 	secs := a.store.get().TextSecs
-	a.matrixStack.Push(matrixOverlaySlot, display.PrioScenario, time.Duration(secs)*time.Second,
+	a.matrixStack.Push(slotOverlayFront, display.PrioScenario, time.Duration(secs)*time.Second,
 		a.marqueeOf(string(payload)))
 }
 
@@ -470,7 +463,7 @@ func (a *App) cmdShowText(payload []byte) {
 func (a *App) cmdRingAnimation(payload []byte) {
 	name := strings.TrimSpace(string(payload))
 	if name == animOff {
-		a.ringStack.Remove(ringOverlaySlot)
+		a.ringStack.Remove(slotOverlayRing)
 		a.animSel.chosen(a, "ring_animation", animOff, 0)
 		return
 	}

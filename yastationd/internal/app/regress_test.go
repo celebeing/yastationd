@@ -152,15 +152,15 @@ func TestRegressBooting(t *testing.T) {
 	r := newRegressApp(t)
 	r.mark()
 	r.showLife(lifeBooting)
-	r.ringIs(t, lifeSlot, display.PrioDegraded, display.Pulse(display.Blue, 2*time.Second), 2*time.Second)
-	r.frontIs(t, lifeSlot, display.PrioDegraded, r.clip(t, "booting"))
+	r.ringIs(t, slotLife, display.PrioDegraded, display.Pulse(display.Blue, 2*time.Second), 2*time.Second)
+	r.frontIs(t, slotLife, display.PrioDegraded, r.clip(t, "booting"))
 	r.mark()
 	r.showLife(lifeBootFailed)
-	r.ringIs(t, lifeSlot, display.PrioDegraded, display.Pulse(display.Red, 2*time.Second), 2*time.Second)
+	r.ringIs(t, slotLife, display.PrioDegraded, display.Pulse(display.Red, 2*time.Second), 2*time.Second)
 	os.MkdirAll(filepath.Dir(r.cfg().Path(bootMarker)), 0o755)
 	os.WriteFile(r.cfg().Path(bootMarker), nil, 0o644) // greeted already: ready only clears
 	r.showLife(lifeReady)
-	r.gone(t, lifeSlot)
+	r.gone(t, slotLife)
 }
 
 func TestRegressBootingWithoutClip(t *testing.T) {
@@ -170,7 +170,7 @@ func TestRegressBootingWithoutClip(t *testing.T) {
 		return display.FrontFrame{Seg: display.MatrixFrame{Seg: [hw.Digits]uint8{0x7f}, Brightness: 255}}, false
 	})
 	r.showLife(lifeBooting) // no animation: a dark front over the clock (the time is unknown)
-	r.frontIs(t, lifeSlot, display.PrioDegraded, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
+	r.frontIs(t, slotLife, display.PrioDegraded, func(time.Time, display.FrontFrame) (display.FrontFrame, bool) {
 		return display.FrontFrame{}, false
 	})
 }
@@ -536,7 +536,7 @@ func routineMoment(t *testing.T, name string, at ...int) {
 		at := time.Now()
 		of, nf := old.matrixStack.Frame(at), now.matrixStack.Frame(at)
 		ot, nt := old.matrixStack.Top(), now.matrixStack.Top()
-		if nt.Name != scenarioSlot || nt.Name != ot.Name || nt.Prio != ot.Prio || nf.Seg != of.Seg {
+		if nt.Name != slotScenario || nt.Name != ot.Name || nt.Prio != ot.Prio || nf.Seg != of.Seg {
 			t.Fatalf("at %d ms: %s/%d %v, the scenario showed %s/%d %v", ms, nt.Name, nt.Prio, nf.Seg, ot.Name, ot.Prio, of.Seg)
 		}
 	}
@@ -544,7 +544,7 @@ func routineMoment(t *testing.T, name string, at ...int) {
 		t.Errorf("%s played a sound: %s", name, b)
 	}
 	now.cmdScenario([]byte(`{"stop": true}`))
-	now.gone(t, scenarioSlot)
+	now.gone(t, slotScenario)
 }
 
 // The warning lights shine at full whatever the rings' limits; other effects stay capped.

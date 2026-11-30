@@ -100,7 +100,7 @@ function Playground({ peer, base, info, onErr }: { peer: Peer; base: string; inf
       const r = await fetch(api.tapURL(peer.id, base, '/cmd/' + name), { method: 'POST', body })
       if (!r.ok) onErr(`${name}: ${(await r.text()) || r.statusText}`)
     } catch (e: any) {
-      onErr(`${name}: ${e.message || e}`)
+      onErr(`${name}: ${errText(e)}`)
     }
   }
 

@@ -21,7 +21,7 @@ func TestLifecycle(t *testing.T) {
 	go a.statusLoop(stop)
 
 	time.Sleep(100 * time.Millisecond)
-	if life(a.lifeState.Load()) != lifeBooting || !a.ringStack.Has(lifeSlot) || !a.matrixStack.Has(lifeSlot) {
+	if life(a.lifeState.Load()) != lifeBooting || !a.ringStack.Has(slotLife) || !a.matrixStack.Has(slotLife) {
 		t.Fatal("booting: no boot indication")
 	}
 	time.Sleep(time.Second)
@@ -32,7 +32,7 @@ func TestLifecycle(t *testing.T) {
 	a.sat.main = &wyoming.Conn{} // HA's satellite link comes up (no broker configured)
 	a.sat.mu.Unlock()
 	time.Sleep(700 * time.Millisecond)
-	if life(a.lifeState.Load()) != lifeReady || a.ringStack.Has(lifeSlot) {
+	if life(a.lifeState.Load()) != lifeReady || a.ringStack.Has(slotLife) {
 		t.Fatal("connected: still in the boot phase")
 	}
 	if a.ringStack.Has("degraded") {

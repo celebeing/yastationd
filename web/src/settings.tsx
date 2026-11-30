@@ -245,7 +245,7 @@ export function SettingRows(
     try {
       await api.putSettings(p.peer.id, p.base, { [k.name]: v.length && isDefault(k, v) && !k.set ? [] : v })
     } catch (e: any) {
-      setErr(`${k.label}: ${e.message || e}`)
+      setErr(`${k.label}: ${errText(e)}`)
     }
     await load()
   }
@@ -323,7 +323,7 @@ export function ConfigPage(p: Ctx & { page: ConfigPageID; ents?: Entity[]; reloa
       await api.putSettings(p.peer.id, p.base, { [k.name]: v.length && isDefault(k, v) && !k.set ? [] : v })
       flash(`Saved: ${k.label}.`)
     } catch (e: any) {
-      setErr(`${k.label}: ${e.message || e}`)
+      setErr(`${k.label}: ${errText(e)}`)
     }
     await load()
   }

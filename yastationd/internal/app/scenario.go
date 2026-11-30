@@ -13,8 +13,6 @@ import (
 // a sequence (sequence.go) under the "scenario" slot, so a newer scenario or a stop clears them
 // everywhere at once.
 
-const scenarioSlot = "scenario"
-
 type scenario struct {
 	Steps []scenarioStep `json:"steps"`
 }
@@ -64,9 +62,9 @@ func (a *App) scenarioNames() []string {
 
 // runScenario plays s in the scenario slot, replacing a scenario still running (sequence.go).
 func (a *App) runScenario(s scenario) {
-	a.runSteps(placeIn(scenarioSlot), s.Steps, "")
+	a.runSteps(placeIn(slotScenario), s.Steps, "")
 }
 
 func (a *App) stopScenario() {
-	a.unexpress(scenarioSlot)
+	a.unexpress(slotScenario)
 }

@@ -30,12 +30,15 @@ type momentInfo struct {
 	indicator bool
 }
 
-// momentCatalog: the moments the app announces, in the order the web app lists them. The voice
-// stages (listening … dialog_end) are fired in the voice slot by the pipeline's own code.
+// momentCatalog: the moments the app announces, in the order the web app lists them. A row's
+// slot and priorities are where a.hook shows the moment (placement). The moments fired with
+// a.moment(slot, name, ttl) show where their caller says, whatever the row has: the voice stages,
+// dialog_end and arbitration_lost in the voice slot, startup in the lifecycle's, the music
+// moments in the music slot.
 var momentCatalog = []momentInfo{
 	{Name: "startup", When: "once per device boot"},
-	{Name: "booting", When: "from start until HA is reached (held)", slot: lifeSlot, prio: display.PrioDegraded, indicator: true},
-	{Name: "boot_failed", When: "HA not reached within boot_connect_timeout (held until it is)", slot: lifeSlot, prio: display.PrioDegraded, indicator: true},
+	{Name: "booting", When: "from start until HA is reached (held)", slot: slotLife, prio: display.PrioDegraded, indicator: true},
+	{Name: "boot_failed", When: "HA not reached within boot_connect_timeout (held until it is)", slot: slotLife, prio: display.PrioDegraded, indicator: true},
 	{Name: "listening", When: "the wake word or the voice key: the speaker listens"},
 	{Name: "thinking", When: "the request went to the assistant: waiting for the answer"},
 	{Name: "speaking", When: "the answer plays"},
@@ -79,8 +82,8 @@ var momentCatalog = []momentInfo{
 	{Name: "notify_good", When: "a notification with good news (HA, or Grafana's kind=notification, or an alert's resolved annotation); in the quiet mode without its sounds", slot: slotNotify},
 	{Name: "notify_info", When: "a neutral notification (also one with no tone); in the quiet mode without its sounds", slot: slotNotify},
 	{Name: "notify_bad", When: "a notification of something gone wrong, once (no state, unlike an alert); in the quiet mode without its sounds", slot: slotNotify},
-	{Name: "goodnight", When: "HA asks for it (scenario/set goodnight): a bedtime routine says good night; plays in the scenario slot, so a scenario stop ends it", slot: scenarioSlot},
-	{Name: "goodmorning", When: "HA asks for it (scenario/set goodmorning): a morning routine says good morning; plays in the scenario slot, so a scenario stop ends it", slot: scenarioSlot},
+	{Name: "goodnight", When: "HA asks for it (scenario/set goodnight): a bedtime routine says good night; plays in the scenario slot, so a scenario stop ends it", slot: slotScenario},
+	{Name: "goodmorning", When: "HA asks for it (scenario/set goodmorning): a morning routine says good morning; plays in the scenario slot, so a scenario stop ends it", slot: slotScenario},
 	{Name: "wifi_setup", When: "Wi-Fi setup mode is on (held until it ends)", slot: slotWifiSetup, prio: display.PrioSetup},
 	{Name: "wifi_setup_failed", When: "Wi-Fi setup mode could not start", slot: slotVoice, ttl: errorTTL},
 }

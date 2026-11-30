@@ -56,14 +56,19 @@ Review of 2026-10-28 (whole repo).
 ## Duplication
 
 
-- **Two config write paths** — `settings.go` `saveConfigTrial` repeats `writeConfigFile`'s
-  .bak/.new/rename with the trial marker in between. Split `writeConfigFile` into backup and
-  commit steps. S, medium risk (rollback semantics).
-- **Child-process supervisor twice** — `internal/wake/wake.go:65-90` and
-  `internal/sendspin/sendspin.go:51-75`: the same restart-with-backoff loop. One helper. S.
-- **WAV header in 4–5 places** — `app/wakecapture.go` (`wavFile`), `app/input.go`
-  (`wavDuration`), `app/assets.go`, `cmd/intercom-replay`, `cmd/intercom-peer`. One writer and
-  parser (e.g. in `hw`). S–M.
+- **Two more child supervisors** — `internal/voiceid/host.go` (started on demand) and the mic's
+  restarts in `internal/hw/mic.go` keep their own loops beside `child.Supervisor` (wake,
+  sendspin). S–M.
+- **WAV header in the test tools** — `cmd/intercom-replay` and `cmd/intercom-peer` still write
+  and read it by hand; the daemon uses `internal/pcm`. S.
+- **Where a moment shows, twice** — the catalogue's `placement()` is what `a.hook` uses; the voice
+  stages, `startup`, `arbitration_lost`, `dialog_end` and the music moments are fired with
+  `a.moment(slot, name, ttl)` and their caller's slot and priority, so their catalogue rows do not
+  say where they show. Put the slot and priorities into the rows and let `moment` read them. M
+  (pin `fireAs` against `momentAt` first: renewal, the yield, what an empty moment clears).
+- **The stage is half a type** — `pushRing`/`pushOuter`/`clearSlot` (`app/stage.go`) serve the
+  moments; HA's overlays, the timers, notifications, music, the volume and the calibration push
+  to the stacks directly. One owner of a slot's layers on ring, outer ring and front. M.
 - **Config note prefixes coupled by string** — `config/config.go` `ownNote` hardcodes the notes
   app passes to `EditNote` (settings, assets, lightcal, sync, password). Exported constants. S.
 - **Wi-Fi portal re-validates config by hand** — `internal/wifisetup/settings.go:159-272`
@@ -82,9 +87,9 @@ Review of 2026-10-28 (whole repo).
   `internal/frametap/viewer.html` (hand-copied, not drifted yet; different scales). A shared
   module embedded in both, or retire the viewer for the app's LED tab. M.
 - **Web: formatters and error handling** — `fmtBytes`/`fmtPair` (app.tsx) vs `fmtMB`
-  (assets.tsx): one `format.ts` with `fmtSpan`, `ago`. `catch (e: any) { setErr(e.message ||
-  String(e)) }` ~25 times: an `errText(e)` or a `useErr` hook. `api.diag()` repeats `req()`'s
-  timeout/abort/401. S–M.
+  (assets.tsx): one `format.ts` with `fmtSpan`, `ago`. The busy/error wrapper around every
+  action (~14 copies): a `useAction` hook over `errText` (`util.ts`). `api.diag()` repeats
+  `req()`'s timeout/abort/401. S–M.
 - **Call end reasons are free text** — `internal/intercom/call.go` builds "rejected: …",
   "no answer", "media error", "missed"; `app/intercom.go` matches the strings. Typed reasons or
   `Status.EndKind`. S. (`intercom.ReasonTimeout` is never sent: drop or use.)
@@ -94,21 +99,17 @@ Review of 2026-10-28 (whole repo).
 - **`app/intercom.go` `icStartAudio`** (~180 lines): VQE mode switch, queueing, test recording,
   uplink and playout goroutines. Split `icRecorder`, `uplinkLoop`, `playoutLoop`. M, medium risk
   (teardown order in `ic.stop`).
-- **`app/app.go` `Run` (~165 lines) and `New` (~100)**: extract `buildDiscovery`,
-  `startLogShip`, `blankScreen`, `openAmbilight`; move `ringStateJSON` & co. next to the
-  commands. Magic numbers there: `hmon.Run(stop, 10s, 2s)`, `Recheck(2s)`, the 5 s
+- **`app/app.go` `Run` (~150 lines) and `startup.go` `New` (~110)**: extract `startServices`,
+  `shutdown`, `blankScreen`, `openAmbilight`. Magic numbers there: `hmon.Run(stop, 10s, 2s)`, `Recheck(2s)`, the 5 s
   `stopVendorLeftovers`, `restoreVolume`'s 20 × 500 ms, the web server's timeouts. M, low risk.
-- **`app/input.go` holds volume and sound code** (lines 216-450: nudge/scale/percent, chime,
-  `wavDuration`, unmute/announce, `sleepOrStop`). Move to `volume.go` and `sounds.go`. S (pure
-  move).
 - **`app/satellite.go` `OnEvent`** — inline audio-chunk branch; extract `onAudioChunk`. S.
 - **`app/lightcal.go` `apiLightCal` POST** (~50 lines) mixes HTTP with the measurement; extract
   `calibrateLight(lux)`. S.
-- **`mqtt/discovery.go` `Entities`** — one 259-line function; per-feature helpers. Snapshot test
-  of the payloads first. M.
-- **`config/registry.go` `init`** — ~400 lines; split by group (keep the order: it is the UI's).
+- **`mqtt/discovery.go` `Entities`** — one 330-line function; per-feature helpers (the snapshot
+  of the payloads exists: `TestDiscoveryGolden`). M.
+- **`config/registry.go` `init`** — ~530 lines; split by group (keep the order: it is the UI's).
   M.
-- **`board/board.go` `set`** — a 169-line switch; the file mixes specs, the volume curve,
+- **`board/board.go` `set`** — a 180-line switch; the file mixes specs, the volume curve,
   parsing, validation. Split files, consider a key→setter table. M.
 - **Web files** — `app.tsx` (~680 lines): `SpeakerCard`/`VitalsStrip`/`VolumeSlider` to
   `speakercard.tsx`, Login/Account to `account.tsx`; the `{tab === …}` chain as a table. M (moves).

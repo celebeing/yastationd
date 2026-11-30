@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -82,25 +83,20 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 
 // onKeyChange: what a runtime key's new value needs done at once, besides being read at its next
 // use. Run after the config is in force, whoever changed it (the settings page, the sync, a pack
-// applied).
-var onKeyChange = map[string]func(*App){
-	"volume_max": (*App).clampVolumeToCap,
-	"theme":      (*App).refreshPackAnims, // the front display's pack animations follow the stack
-	"theme_here": (*App).refreshPackAnims,
+// applied): each row's action once when any of its keys changed.
+var onKeyChange = []struct {
+	keys []string
+	do   func(*App)
+}{
+	{[]string{"volume_max"}, (*App).clampVolumeToCap},
+	{[]string{"theme", "theme_here"}, (*App).refreshPackAnims}, // the front display's pack animations follow the stack
 }
 
-// keysChanged runs onKeyChange for keys, each action once.
-func (a *App) keysChanged(keys []string) {
-	done := map[string]bool{}
-	for _, key := range keys {
-		fn := onKeyChange[key]
-		name := key
-		if key == "theme_here" {
-			name = "theme" // the same action
-		}
-		if fn != nil && !done[name] {
-			done[name] = true
-			fn(a)
+// keysChanged runs onKeyChange for the changed keys.
+func (a *App) keysChanged(changed []string) {
+	for _, row := range onKeyChange {
+		if slices.ContainsFunc(row.keys, func(k string) bool { return slices.Contains(changed, k) }) {
+			row.do(a)
 		}
 	}
 }
@@ -152,7 +148,7 @@ func (a *App) writeConfig(old, data []byte) error {
 // writeConfigFile replaces the file at path with data; old (nil = leave the .bak) goes to .bak.
 func writeConfigFile(path string, old, data []byte) error {
 	if old != nil {
-		if err := os.WriteFile(path+".bak", old, 0o600); err != nil {
+		if err := fsutil.WriteAtomic(path+".bak", old, 0o600); err != nil {
 			return err
 		}
 	}
@@ -383,11 +379,11 @@ func (a *App) saveConfigTrial(old, data []byte) error {
 		a.restartPending.Store(true)
 		return fsutil.WriteAtomic(a.cfg().File, data, 0o600)
 	}
-	if err := os.WriteFile(a.cfg().File+".bak", old, 0o600); err != nil {
+	if err := fsutil.WriteAtomic(a.cfg().File+".bak", old, 0o600); err != nil {
 		return err
 	}
 	// The marker holds the health before the save: the new config must do at least as well.
-	if err := os.WriteFile(a.trialMarker(), []byte(strconv.Itoa(int(a.hmon.State()))), 0o644); err != nil {
+	if err := fsutil.WriteAtomic(a.trialMarker(), []byte(strconv.Itoa(int(a.hmon.State()))), 0o644); err != nil {
 		return err
 	}
 	a.restartPending.Store(true)

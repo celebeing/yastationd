@@ -1,4 +1,3 @@
-// Package app wires the hardware, display stacks, MQTT and health monitor into the daemon.
 package app
 
 import (

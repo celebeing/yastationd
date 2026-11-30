@@ -86,7 +86,7 @@ func withSounds(names ...string) appOpt {
 	}
 }
 
-// withStateFile: the persisted state is kept in a file (a fresh one), from st.
+// withState: the persisted state is kept in a file (a fresh one), from st.
 func withState(path string, st persistState) appOpt {
 	return func(_ *testing.T, a *App, _ *config.Config) { a.store = newStateStore(path, st) }
 }
