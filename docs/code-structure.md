@@ -44,7 +44,7 @@ A type that takes `a *App` as a parameter "only for the log" or "only for the co
 - a value or a function in a field, for one or two needs (`dimmer.want`, `packStore.root`,
   `lightSensor.onLux`);
 - a **host interface** declared next to the type, when it reacts through several of the speaker's
-  services: `alertHost` (`alerts.go`) lists the seven methods the alerts and notifications call
+  services: `alertHost` (`alerts.go`; `syncHost` in `sync.go` is another) lists the seven methods the alerts and notifications call
   (fire a moment, end one, publish a state, show a text). `App` satisfies it; the type holds
   `host alertHost`. The interface is the subsystem's whole view of the speaker: reading it tells
   what the subsystem can do, and a test can pass a fake;
@@ -125,12 +125,12 @@ budget. The budgets are what the code is now, with a little room.
 
 Do not copy these; they are next ([backlog.md](backlog.md)):
 
-- `App` is still 66 fields and about 400 methods. Whole (state, methods, and what they need of
+- `App` is still 66 fields and about 390 methods. Whole (state, methods, and what they need of
   the speaker handed in by `wire()`): `lightSensor` and `dimmer` (`brightness.go`), `packStore`
-  (`packs.go`, `ownpacks.go`), `alertState` (`alerts.go`, `notify.go`), `acousticCal`; built on
+  (`packs.go`, `ownpacks.go`), `alertState` (`alerts.go`, `notify.go`), `shared` (the sync, `sync.go`), `acousticCal`; built on
   demand: `videoLib` (`App.videos()`), `volumeScale` (`App.volScale()`). `stripLight`, `btState`,
   `baseLayers` and `volumeView` hold only state so far. Still `App` methods, each a subsystem
-  waiting for its host interface: the intercom's `ic*`, the sync (`sync.go`), the shared timers,
+  waiting for its host interface: the intercom's `ic*`, the timers and the shared timers,
   voice ID's glue, the music display, and most HTTP handlers.
 - An HA option is still described in three places and a fourth in the web app: its field in
   `persistState`, its entity in `mqtt/discovery.go`, its row in `controls` (`controls.go`: the

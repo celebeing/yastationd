@@ -54,7 +54,7 @@ func (b *fakeBroker) attach(a *App) {
 func deliver(a *App, topic, payload string) {
 	for _, kind := range syncKinds {
 		if item := a.topics.SharedItem(kind, topic); item != "" {
-			a.onShared(kind, item, []byte(payload))
+			a.shared.onMessage(kind, item, []byte(payload))
 		}
 	}
 }
@@ -108,7 +108,7 @@ func configEdit(old []byte, key, val string) []byte {
 
 func TestSyncTakesSharedSetting(t *testing.T) {
 	a, _ := newWebApp(t)
-	a.onShared("setting", "volume_step", []byte(`{"v":["3"],"at":1,"by":"other"}`))
+	a.shared.onMessage("setting", "volume_step", []byte(`{"v":["3"],"at":1,"by":"other"}`))
 	if a.cfg().VolumeStep != 3 {
 		t.Fatalf("not taken: %d", a.cfg().VolumeStep)
 	}
@@ -120,20 +120,20 @@ func TestSyncTakesSharedSetting(t *testing.T) {
 	}
 	// The same value again changes nothing (no rewrite, so no loop between speakers).
 	os.WriteFile(a.cfg().File+".bak", nil, 0o600)
-	a.onShared("setting", "volume_step", []byte(`{"v":["3"],"at":2,"by":"other"}`))
+	a.shared.onMessage("setting", "volume_step", []byte(`{"v":["3"],"at":2,"by":"other"}`))
 	if b, _ := os.ReadFile(a.cfg().File + ".bak"); len(b) != 0 {
 		t.Fatal("rewritten for an equal value")
 	}
 	// Unshared: the value stays.
-	a.onShared("setting", "volume_step", nil)
+	a.shared.onMessage("setting", "volume_step", nil)
 	if _, ok := a.shared.get("setting", "volume_step"); ok || a.cfg().VolumeStep != 3 {
 		t.Fatal("unshare")
 	}
 	// Not shareable (a speaker's own), out of range, or garbage: ignored.
-	a.onShared("setting", "device_id", []byte(`{"v":["x"]}`))
-	a.onShared("setting", "volume_max", []byte(`{"v":["300"]}`))
-	a.onShared("setting", "volume_max", []byte(`{"v":`))
-	a.onShared("setting", "no_such_key", []byte(`{"v":["1"]}`))
+	a.shared.onMessage("setting", "device_id", []byte(`{"v":["x"]}`))
+	a.shared.onMessage("setting", "volume_max", []byte(`{"v":["300"]}`))
+	a.shared.onMessage("setting", "volume_max", []byte(`{"v":`))
+	a.shared.onMessage("setting", "no_such_key", []byte(`{"v":["1"]}`))
 	if a.cfg().DeviceID != "t1" || a.cfg().VolumeMax != 100 {
 		t.Fatalf("took what it must not: %q %d", a.cfg().DeviceID, a.cfg().VolumeMax)
 	}
@@ -150,7 +150,7 @@ func TestSyncTwoSpeakersConverge(t *testing.T) {
 		t.Fatal("an unshared key went across")
 	}
 	// Sharing gives every speaker s1's value.
-	if !s1.publishShared("setting", "volume_step", true) {
+	if !s1.shared.publish("setting", "volume_step", true) {
 		t.Fatal("share")
 	}
 	b.flush()
@@ -177,7 +177,7 @@ func TestSyncTwoSpeakersConverge(t *testing.T) {
 		t.Fatalf("late speaker: %d", s3.cfg().VolumeStep)
 	}
 	// Stop sharing: every speaker keeps its value, later changes stay local.
-	s2.publishShared("setting", "volume_step", false)
+	s2.shared.publish("setting", "volume_step", false)
 	b.flush()
 	if _, ok := s1.shared.get("setting", "volume_step"); ok {
 		t.Fatal("s1 still sees it shared")
@@ -188,7 +188,7 @@ func TestSyncTwoSpeakersConverge(t *testing.T) {
 		t.Fatal("a change went out after sharing stopped")
 	}
 	// The speakers' own keys never go out, shared or not.
-	if s1.publishShared("setting", "device_name", true) {
+	if s1.shared.publish("setting", "device_name", true) {
 		t.Fatal("device_name shared")
 	}
 }
@@ -200,7 +200,7 @@ func TestSyncSettingNeedingRestart(t *testing.T) {
 	s2.quit = func() { quits.Add(1) }
 	b.attach(s1)
 	b.attach(s2)
-	s1.publishShared("setting", "wake_enabled", true)
+	s1.shared.publish("setting", "wake_enabled", true)
 	b.flush()
 	if quits.Load() != 0 {
 		t.Fatal("restarted for an equal value")
@@ -232,7 +232,7 @@ func TestSyncNewSpeakerTakesAll(t *testing.T) {
 	text, _ := os.ReadFile(s1.cfg().File) // as after s1's restart
 	s1.adoptConfig(text)
 	for _, k := range []string{"volume_step", "wake_enabled", "room_sound"} {
-		s1.publishShared("setting", k, true)
+		s1.shared.publish("setting", k, true)
 	}
 	b.flush()
 
@@ -269,7 +269,7 @@ func TestSyncOptions(t *testing.T) {
 	s1, s2 := speaker(t, "s1"), speaker(t, "s2")
 	b.attach(s1)
 	b.attach(s2)
-	if !s1.publishShared("option", "clock_brightness", true) || !s1.publishShared("option", "auto_brightness", true) {
+	if !s1.shared.publish("option", "clock_brightness", true) || !s1.shared.publish("option", "auto_brightness", true) {
 		t.Fatal("share")
 	}
 	b.flush()
@@ -309,10 +309,10 @@ func TestMomentsNotShared(t *testing.T) {
 	b.attach(s1)
 	b.attach(s2)
 	const oldKind = "moment/seg7" // the kind an older speaker shared its moments under
-	if s1.publishShared(oldKind, "listening", true) {
+	if s1.shared.publish(oldKind, "listening", true) {
 		t.Fatal("a moment was offered for sharing")
 	}
-	s2.onShared(oldKind, "listening", []byte(`{"v": ["wink"], "at": 1, "by": "old"}`))
+	s2.shared.onMessage(oldKind, "listening", []byte(`{"v": ["wink"], "at": 1, "by": "old"}`))
 	b.flush()
 	if c := s2.momentCandidates("listening"); len(c) != 1 || c[0].Ref != "listening" {
 		t.Fatalf("a retained shared moment was taken: %v", c)
@@ -359,7 +359,7 @@ func TestSyncFailedTrialNotRetaken(t *testing.T) {
 	s1.quit, s2.quit = func() {}, func() {}
 	b.attach(s1)
 	b.attach(s2)
-	s1.publishShared("setting", "wake_enabled", true)
+	s1.shared.publish("setting", "wake_enabled", true)
 	b.flush()
 	setKey(t, s1, "wake_enabled", "false")
 	b.flush()
@@ -371,13 +371,13 @@ func TestSyncFailedTrialNotRetaken(t *testing.T) {
 	text, _ := os.ReadFile(s2.cfg().File)
 	s2.adoptConfig(text)
 	s2.restartPending.Store(false)
-	s2.loadSyncRejected()
+	s2.shared.loadRejected()
 	os.Remove(s2.cfg().File + ".bak")
 	b.attach(s2) // reconnects: the same retained value
 	if _, err := os.Stat(s2.trialMarker()); err == nil {
 		t.Fatal("took the rejected value again")
 	}
-	if v := s2.syncViewNow(); len(v.Rejected) != 1 || v.Rejected[0] != "setting/wake_enabled" {
+	if v := s2.shared.view(); len(v.Rejected) != 1 || v.Rejected[0] != "setting/wake_enabled" {
 		t.Fatalf("rejected: %v", v.Rejected)
 	}
 	// A new change of the item is tried again.
@@ -390,7 +390,7 @@ func TestSyncFailedTrialNotRetaken(t *testing.T) {
 		t.Fatal("a later change was not tried")
 	}
 	// Its trial passes: nothing stays pending.
-	s2.syncAccepted()
+	s2.shared.accepted()
 	if _, err := os.Stat(s2.cfwFile(syncPendingFile)); err == nil {
 		t.Fatal("pending kept after acceptance")
 	}
@@ -405,7 +405,7 @@ func TestSyncDefaultsStayDefaults(t *testing.T) {
 	b.attach(s1)
 	b.attach(s2)
 	setKey(t, s2, "volume_step", "4")
-	s1.publishShared("setting", "volume_step", true) // s1 is at the default
+	s1.shared.publish("setting", "volume_step", true) // s1 is at the default
 	b.flush()
 	if got := b.retained["yastation/shared/setting/volume_step"]; !strings.Contains(got, `"v":null`) {
 		t.Fatalf("retained %q", got)
@@ -439,11 +439,11 @@ func TestSyncDefaultsStayDefaults(t *testing.T) {
 
 	// An old retained value equal to this build's default (shared before it changed): not written.
 	s3 := speaker(t, "s3")
-	s3.onShared("setting", "volume_step", []byte(`{"v":["1"],"at":1,"by":"old"}`))
+	s3.shared.onMessage("setting", "volume_step", []byte(`{"v":["1"],"at":1,"by":"old"}`))
 	if s3.cfg().Has("volume_step") {
 		t.Fatal("an old default-valued share was written into the file")
 	}
-	s3.onShared("setting", "volume_step", []byte(`{"v":["2"],"at":2,"by":"old"}`))
+	s3.shared.onMessage("setting", "volume_step", []byte(`{"v":["2"],"at":2,"by":"old"}`))
 	if s3.cfg().VolumeStep != 2 {
 		t.Fatalf("a real override not taken: %d", s3.cfg().VolumeStep)
 	}
@@ -467,8 +467,8 @@ func TestSyncConcurrentTakesDoNotEcho(t *testing.T) {
 			speed, wake = "2.25", "ignore"
 		}
 		wg.Add(2)
-		go func() { defer wg.Done(); a.onShared("setting", "marquee_speed", msg(speed)) }()
-		go func() { defer wg.Done(); a.onShared("setting", "wake_while_waiting", msg(wake)) }()
+		go func() { defer wg.Done(); a.shared.onMessage("setting", "marquee_speed", msg(speed)) }()
+		go func() { defer wg.Done(); a.shared.onMessage("setting", "wake_while_waiting", msg(wake)) }()
 		wg.Wait()
 	}
 	b.mu.Lock()
@@ -508,7 +508,7 @@ func TestSyncFuseAuthorsTakingTurns(t *testing.T) {
 	a, _, now, pauses := fuseSpeaker(t)
 	for i := 0; i < 12; i++ {
 		*now = now.Add(100 * time.Millisecond)
-		a.onShared("setting", "marquee_speed", sharedSpeed(fmt.Sprintf("1.%d", i+1), []string{"b", "c"}[i%2]))
+		a.shared.onMessage("setting", "marquee_speed", sharedSpeed(fmt.Sprintf("1.%d", i+1), []string{"b", "c"}[i%2]))
 	}
 	if len(*pauses) != 1 || (*pauses)[0] != fusePause {
 		t.Fatalf("pauses %v", *pauses)
@@ -517,15 +517,15 @@ func TestSyncFuseAuthorsTakingTurns(t *testing.T) {
 		t.Fatalf("speed %v: the change that blew the fuse was taken", v)
 	}
 	// Paused: a new value is kept, not taken, and comes in at the end.
-	a.onShared("setting", "marquee_speed", sharedSpeed("3", "b"))
+	a.shared.onMessage("setting", "marquee_speed", sharedSpeed("3", "b"))
 	if a.cfg().MarqueeSpeed == 3 {
 		t.Fatal("taken during the pause")
 	}
-	if a.syncViewNow().PausedUntil == 0 {
+	if a.shared.view().PausedUntil == 0 {
 		t.Error("the sync view shows no pause")
 	}
 	*now = now.Add(fusePause + time.Second)
-	a.syncResume()
+	a.shared.resume()
 	if a.cfg().MarqueeSpeed != 3 {
 		t.Fatalf("speed %v after the pause", a.cfg().MarqueeSpeed)
 	}
@@ -535,7 +535,7 @@ func TestSyncFuseSliderIsNoStorm(t *testing.T) {
 	a, _, now, pauses := fuseSpeaker(t)
 	for i := 0; i < 100; i++ { // a drag: one author, ten changes a second
 		*now = now.Add(100 * time.Millisecond)
-		a.onShared("setting", "marquee_speed", sharedSpeed(fmt.Sprintf("%.2f", 1+float64(i)/100), "b"))
+		a.shared.onMessage("setting", "marquee_speed", sharedSpeed(fmt.Sprintf("%.2f", 1+float64(i)/100), "b"))
 	}
 	if len(*pauses) != 0 {
 		t.Fatalf("a slider blew the fuse: %v", *pauses)

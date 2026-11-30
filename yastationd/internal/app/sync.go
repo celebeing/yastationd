@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"slices"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/celebeing/yastationd/yastationd/internal/config"
 	"github.com/celebeing/yastationd/yastationd/internal/fsutil"
+	"github.com/celebeing/yastationd/yastationd/internal/mqtt"
 )
 
 // Sync between speakers (docs/settings.md, "Sync"): an item the owner marks shared lives in a
@@ -32,7 +34,23 @@ type sharedMsg struct {
 	By string          `json:"by"` // the speaker it came from
 }
 
+// syncHost is what the sync needs of the speaker: to apply what another speaker shared.
+type syncHost interface {
+	applyConfigKeys(changes map[string][]string, note, why string) (restart bool, changed []string, err error)
+	commands() map[string]func([]byte)
+	trialMarker() string
+}
+
 type shared struct {
+	host     syncHost
+	cfg      func() *config.Config
+	log      *slog.Logger
+	topics   func() mqtt.Topics
+	states   *stateMirror             // the options' values as published
+	file     func(name string) string // a file under the CFW's root
+	broker   func() publisher         // the broker while connected, else nil
+	subTopic func(filter string, fn func(topic string, payload []byte))
+
 	mu       sync.Mutex
 	items    map[string]sharedMsg // kind + "/" + item
 	rejected map[string]int64     // kind + "/" + item → the At of a shared value whose trial failed here
@@ -55,15 +73,12 @@ type publisher interface {
 	Publish(topic, payload string) // retained
 }
 
-// sharedBus is where shared items go: the broker while connected (nil without one).
-func (a *App) sharedBus() publisher {
-	if a.shared.bus != nil {
-		return a.shared.bus
+// busNow is where shared items go: the broker while connected (nil without one).
+func (sh *shared) busNow() publisher {
+	if sh.bus != nil {
+		return sh.bus
 	}
-	if a.mqtt == nil || !a.mqtt.Connected() {
-		return nil
-	}
-	return a.mqtt
+	return sh.broker()
 }
 
 // stamp: the At of a change, unix ms, never repeating on this speaker (a rejected value is
@@ -100,17 +115,17 @@ func (sh *shared) set(kind, item string, m *sharedMsg) {
 	}
 }
 
-// localShared is this speaker's own value of an item, as it would be shared.
-func (a *App) localShared(kind, item string) (json.RawMessage, bool) {
+// local is this speaker's own value of an item, as it would be shared.
+func (sh *shared) local(kind, item string) (json.RawMessage, bool) {
 	switch {
 	case kind == "setting":
 		k := config.Lookup(item)
 		if k == nil || !k.Sync {
 			return nil, false
 		}
-		return settingShared(k, a.cfg()), true
+		return settingShared(k, sh.cfg()), true
 	case kind == "option":
-		v, ok := a.states.snapshot()[item]
+		v, ok := sh.states.snapshot()[item]
 		if !ok {
 			return nil, false
 		}
@@ -155,104 +170,104 @@ func sameJSON(a, b json.RawMessage) bool {
 	return bytes.Equal(x.Bytes(), y.Bytes())
 }
 
-// publishShared shares this speaker's value of an item (on = false: stops sharing it).
-func (a *App) publishShared(kind, item string, on bool) bool {
-	bus := a.sharedBus()
+// publish shares this speaker's value of an item (on = false: stops sharing it).
+func (sh *shared) publish(kind, item string, on bool) bool {
+	bus := sh.busNow()
 	if bus == nil {
 		return false
 	}
 	if !on {
-		a.shared.set(kind, item, nil)
-		bus.Publish(a.topics.Shared(kind, item), "")
+		sh.set(kind, item, nil)
+		bus.Publish(sh.topics().Shared(kind, item), "")
 		return true
 	}
-	v, ok := a.localShared(kind, item)
+	v, ok := sh.local(kind, item)
 	if !ok {
 		return false
 	}
-	a.sendShared(bus, kind, item, v)
+	sh.send(bus, kind, item, v)
 	return true
 }
 
-// sendShared stamps v as this speaker's change of an item, keeps it, and publishes it.
-func (a *App) sendShared(bus publisher, kind, item string, v json.RawMessage) {
-	if a.shared.fuse.paused(a.shared.clock()) || a.fuseNote(kind+"/"+item, a.cfg().DeviceID) {
+// send stamps v as this speaker's change of an item, keeps it, and publishes it.
+func (sh *shared) send(bus publisher, kind, item string, v json.RawMessage) {
+	if sh.fuse.paused(sh.clock()) || sh.fuseNote(kind+"/"+item, sh.cfg().DeviceID) {
 		return // stays local; the shared value comes back when the pause ends
 	}
-	m := sharedMsg{V: v, At: a.shared.stamp(), By: a.cfg().DeviceID}
+	m := sharedMsg{V: v, At: sh.stamp(), By: sh.cfg().DeviceID}
 	b, _ := json.Marshal(m)
-	a.shared.set(kind, item, &m)
-	bus.Publish(a.topics.Shared(kind, item), string(b))
+	sh.set(kind, item, &m)
+	bus.Publish(sh.topics().Shared(kind, item), string(b))
 }
 
-// shareChanged: after a local change of an item, a shared one goes out to the others (nothing
+// changed: after a local change of an item, a shared one goes out to the others (nothing
 // when it already holds the shared value, e.g. it was just taken from there).
-func (a *App) shareChanged(kind, item string) {
-	m, ok := a.shared.get(kind, item)
+func (sh *shared) changed(kind, item string) {
+	m, ok := sh.get(kind, item)
 	if !ok {
 		return
 	}
-	if v, ok := a.localShared(kind, item); ok && !sameJSON(v, normShared(kind, item, m.V)) {
-		a.publishShared(kind, item, true)
+	if v, ok := sh.local(kind, item); ok && !sameJSON(v, normShared(kind, item, m.V)) {
+		sh.publish(kind, item, true)
 	}
 }
 
 // syncKinds: the kinds of shared items.
 var syncKinds = []string{"setting", "option"}
 
-func (a *App) syncSubscribe() {
+func (sh *shared) subscribe() {
 	for _, kind := range syncKinds {
-		a.mqtt.SubscribeTopic(a.topics.SharedAll(kind), func(topic string, payload []byte) {
-			if item := a.topics.SharedItem(kind, topic); item != "" {
-				a.onShared(kind, item, payload)
+		sh.subTopic(sh.topics().SharedAll(kind), func(topic string, payload []byte) {
+			if item := sh.topics().SharedItem(kind, topic); item != "" {
+				sh.onMessage(kind, item, payload)
 			}
 		})
 	}
 }
 
-// onShared takes a shared item's value (an empty payload: no longer shared; the value stays).
-func (a *App) onShared(kind, item string, payload []byte) {
+// onMessage takes a shared item's value (an empty payload: no longer shared; the value stays).
+func (sh *shared) onMessage(kind, item string, payload []byte) {
 	if len(payload) == 0 {
-		a.shared.set(kind, item, nil)
+		sh.set(kind, item, nil)
 		return
 	}
 	var m sharedMsg
 	if json.Unmarshal(payload, &m) != nil || len(m.V) == 0 {
 		return
 	}
-	a.shared.set(kind, item, &m)
-	a.takeShared(kind, item, m)
+	sh.set(kind, item, &m)
+	sh.take(kind, item, m)
 }
 
-// takeShared applies a shared value this speaker doesn't hold, unless the fuse says otherwise.
-func (a *App) takeShared(kind, item string, m sharedMsg) {
-	if v, ok := a.localShared(kind, item); !ok || sameJSON(v, normShared(kind, item, m.V)) {
+// take applies a shared value this speaker doesn't hold, unless the fuse says otherwise.
+func (sh *shared) take(kind, item string, m sharedMsg) {
+	if v, ok := sh.local(kind, item); !ok || sameJSON(v, normShared(kind, item, m.V)) {
 		return
 	}
-	if a.shared.rejectedList(kind+"/"+item) == m.At {
+	if sh.rejectedList(kind+"/"+item) == m.At {
 		return // this value failed its trial here; a later change is tried again
 	}
-	if a.shared.fuse.paused(a.shared.clock()) || a.fuseNote(kind+"/"+item, m.By) {
-		return // kept in the items: syncResume takes the latest
+	if sh.fuse.paused(sh.clock()) || sh.fuseNote(kind+"/"+item, m.By) {
+		return // kept in the items: resume takes the latest
 	}
-	if err := a.applyShared(kind, item, m.V); err != nil {
-		a.log.Warn("sync: not taken", "kind", kind, "item", item, "from", m.By, "err", err)
+	if err := sh.apply(kind, item, m.V); err != nil {
+		sh.log.Warn("sync: not taken", "kind", kind, "item", item, "from", m.By, "err", err)
 		return
 	}
-	a.log.Info("sync: taken", "kind", kind, "item", item, "from", m.By)
+	sh.log.Info("sync: taken", "kind", kind, "item", item, "from", m.By)
 }
 
-func (a *App) applyShared(kind, item string, v json.RawMessage) error {
+func (sh *shared) apply(kind, item string, v json.RawMessage) error {
 	switch {
 	case kind == "setting":
 		var vals []string // nil (null, or this build's default): the key leaves the file
 		if err := json.Unmarshal(normShared(kind, item, v), &vals); err != nil {
 			return err
 		}
-		restart, _, err := a.applyConfigKeys(map[string][]string{item: vals}, "shared by the other speakers", whySync)
+		restart, _, err := sh.host.applyConfigKeys(map[string][]string{item: vals}, "shared by the other speakers", whySync)
 		if err == nil && restart {
-			m, _ := a.shared.get(kind, item)
-			a.notePendingSync(kind+"/"+item, m.At)
+			m, _ := sh.get(kind, item)
+			sh.notePending(kind+"/"+item, m.At)
 		}
 		return err
 	case kind == "option":
@@ -260,7 +275,7 @@ func (a *App) applyShared(kind, item string, v json.RawMessage) error {
 		if err := json.Unmarshal(v, &s); err != nil {
 			return err
 		}
-		if fn := a.commands()[item]; fn != nil {
+		if fn := sh.host.commands()[item]; fn != nil {
 			fn([]byte(s))
 		}
 		return nil
@@ -269,7 +284,7 @@ func (a *App) applyShared(kind, item string, v json.RawMessage) error {
 }
 
 // shareOptions wraps the shareable options' handlers so a local change goes out when shared.
-func (a *App) shareOptions(c map[string]func([]byte)) {
+func (sh *shared) shareOptions(c map[string]func([]byte)) {
 	for _, obj := range syncOptions {
 		fn := c[obj]
 		if fn == nil {
@@ -279,7 +294,7 @@ func (a *App) shareOptions(c map[string]func([]byte)) {
 			fn(p)
 			// every shared option: a handler may change another option too
 			for _, o := range syncOptions {
-				a.shareChanged("option", o)
+				sh.changed("option", o)
 			}
 		}
 	}
@@ -304,17 +319,17 @@ type sharedAt struct {
 	By string `json:"by"`
 }
 
-func (a *App) syncViewNow() syncView {
-	v := syncView{Connected: a.sharedBus() != nil, Settings: map[string]sharedAt{},
+func (sh *shared) view() syncView {
+	v := syncView{Connected: sh.busNow() != nil, Settings: map[string]sharedAt{},
 		Options: map[string]sharedAt{}, Moments: map[string]sharedAt{}, OptionIDs: []string{}}
-	a.shared.mu.Lock()
+	sh.mu.Lock()
 	v.Rejected = []string{}
-	for key, at := range a.shared.rejected {
-		if m, ok := a.shared.items[key]; ok && m.At == at {
+	for key, at := range sh.rejected {
+		if m, ok := sh.items[key]; ok && m.At == at {
 			v.Rejected = append(v.Rejected, key)
 		}
 	}
-	for key, m := range a.shared.items {
+	for key, m := range sh.items {
 		at := sharedAt{m.At, m.By}
 		switch kind, item := splitShared(key); {
 		case kind == "setting":
@@ -323,13 +338,13 @@ func (a *App) syncViewNow() syncView {
 			v.Options[item] = at
 		}
 	}
-	a.shared.mu.Unlock()
-	if a.shared.fuse.paused(a.shared.clock()) {
-		a.shared.fuse.mu.Lock()
-		v.PausedUntil = a.shared.fuse.until.UnixMilli()
-		a.shared.fuse.mu.Unlock()
+	sh.mu.Unlock()
+	if sh.fuse.paused(sh.clock()) {
+		sh.fuse.mu.Lock()
+		v.PausedUntil = sh.fuse.until.UnixMilli()
+		sh.fuse.mu.Unlock()
 	}
-	cmds := a.commands()
+	cmds := sh.host.commands()
 	for _, o := range syncOptions {
 		if cmds[o] != nil {
 			v.OptionIDs = append(v.OptionIDs, o)
@@ -350,7 +365,7 @@ func splitShared(key string) (kind, item string) {
 func (a *App) apiSync(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		writeJSON(w, http.StatusOK, a.syncViewNow())
+		writeJSON(w, http.StatusOK, a.shared.view())
 	case http.MethodPost:
 		var in struct {
 			Kind string `json:"kind"`
@@ -362,15 +377,15 @@ func (a *App) apiSync(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		kind := in.Kind
-		if _, ok := a.localShared(kind, in.Item); !ok {
+		if _, ok := a.shared.local(kind, in.Item); !ok {
 			writeErr(w, http.StatusUnprocessableEntity, in.Kind+" "+in.Item+": cannot be shared")
 			return
 		}
-		if !a.publishShared(kind, in.Item, in.On) {
+		if !a.shared.publish(kind, in.Item, in.On) {
 			writeErr(w, http.StatusServiceUnavailable, "no MQTT broker: sharing goes through it")
 			return
 		}
-		writeJSON(w, http.StatusOK, a.syncViewNow())
+		writeJSON(w, http.StatusOK, a.shared.view())
 	default:
 		writeErr(w, http.StatusMethodNotAllowed, "GET or POST")
 	}
@@ -378,13 +393,13 @@ func (a *App) apiSync(w http.ResponseWriter, r *http.Request) {
 
 // shareSettings: changed keys that are shared go out with their values in c (the config being
 // applied; on a restart it is not in force yet).
-func (a *App) shareSettings(c *config.Config, changed []string) {
-	bus := a.sharedBus()
+func (sh *shared) shareSettings(c *config.Config, changed []string) {
+	bus := sh.busNow()
 	if bus == nil {
 		return
 	}
 	for _, name := range changed {
-		m, ok := a.shared.get("setting", name)
+		m, ok := sh.get("setting", name)
 		k := config.Lookup(name)
 		if !ok || k == nil || !k.Sync {
 			continue
@@ -393,7 +408,7 @@ func (a *App) shareSettings(c *config.Config, changed []string) {
 		if sameJSON(v, normShared("setting", name, m.V)) {
 			continue
 		}
-		a.sendShared(bus, "setting", name, v)
+		sh.send(bus, "setting", name, v)
 	}
 }
 
@@ -423,33 +438,33 @@ func writeSyncMap(path string, m map[string]int64) {
 	fsutil.WriteJSONAtomic(path, m, 0o644, false)
 }
 
-func (a *App) notePendingSync(key string, at int64) {
-	path := a.cfwFile(syncPendingFile)
+func (sh *shared) notePending(key string, at int64) {
+	path := sh.file(syncPendingFile)
 	m := readSyncMap(path)
 	m[key] = at
 	writeSyncMap(path, m)
 }
 
-// syncAccepted: the trial passed; its shared values stay.
-func (a *App) syncAccepted() { os.Remove(a.cfwFile(syncPendingFile)) }
+// accepted: the trial passed; its shared values stay.
+func (sh *shared) accepted() { os.Remove(sh.file(syncPendingFile)) }
 
-// loadSyncRejected runs at start, before the broker: a pending list without a running trial means
+// loadRejected runs at start, before the broker: a pending list without a running trial means
 // the trial was rolled back.
-func (a *App) loadSyncRejected() {
-	rejected := readSyncMap(a.cfwFile(syncRejectedFile))
-	if _, err := os.Stat(a.trialMarker()); err != nil {
-		if pending := readSyncMap(a.cfwFile(syncPendingFile)); len(pending) > 0 {
+func (sh *shared) loadRejected() {
+	rejected := readSyncMap(sh.file(syncRejectedFile))
+	if _, err := os.Stat(sh.host.trialMarker()); err != nil {
+		if pending := readSyncMap(sh.file(syncPendingFile)); len(pending) > 0 {
 			for k, at := range pending {
 				rejected[k] = at
-				a.log.Warn("sync: a shared value failed its trial here, not taken again until it changes", "item", k)
+				sh.log.Warn("sync: a shared value failed its trial here, not taken again until it changes", "item", k)
 			}
-			writeSyncMap(a.cfwFile(syncRejectedFile), rejected)
-			os.Remove(a.cfwFile(syncPendingFile))
+			writeSyncMap(sh.file(syncRejectedFile), rejected)
+			os.Remove(sh.file(syncPendingFile))
 		}
 	}
-	a.shared.mu.Lock()
-	a.shared.rejected = rejected
-	a.shared.mu.Unlock()
+	sh.mu.Lock()
+	sh.rejected = rejected
+	sh.mu.Unlock()
 }
 
 func (sh *shared) rejectedList(key string) int64 {

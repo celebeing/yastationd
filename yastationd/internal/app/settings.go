@@ -59,7 +59,7 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 		}
 		a.log.Info("config: saved, restarting on trial", "why", why, "keys", changed)
 		if why != whySync {
-			a.shareSettings(&next, changed)
+			a.shared.shareSettings(&next, changed)
 		}
 		go func() {
 			time.Sleep(500 * time.Millisecond) // the reply goes out first
@@ -76,7 +76,7 @@ func (a *App) applyConfigLocked(data []byte, why string) (restart bool, changed 
 		a.log.Info("config: applied live", "why", why, "keys", changed)
 	}
 	if why != whySync {
-		a.shareSettings(&next, changed)
+		a.shared.shareSettings(&next, changed)
 	}
 	return false, changed, nil
 }
@@ -428,7 +428,7 @@ func (a *App) configTrialLoop(stop <-chan struct{}) {
 	}
 	os.Remove(a.trialMarker())
 	a.confMu.Unlock()
-	a.syncAccepted()
+	a.shared.accepted()
 	a.log.Info("config: accepted")
 }
 

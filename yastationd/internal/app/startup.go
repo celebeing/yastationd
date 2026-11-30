@@ -225,6 +225,15 @@ func (a *App) wire() {
 	}
 	a.packs.root, a.packs.kind = func() string { return a.cfwFile(packsDir) }, a.packDisplay
 	a.packs.log, a.packs.changed = a.log, a.refreshPackAnims
+	a.shared.host, a.shared.cfg, a.shared.log, a.shared.states, a.shared.file = a, a.cfg, a.log, &a.states, a.cfwFile
+	a.shared.topics = func() mqtt.Topics { return a.topics }
+	a.shared.broker = func() publisher {
+		if a.mqtt == nil || !a.mqtt.Connected() {
+			return nil
+		}
+		return a.mqtt
+	}
+	a.shared.subTopic = func(filter string, fn func(string, []byte)) { a.mqtt.SubscribeTopic(filter, fn) }
 	a.alerts.host, a.alerts.cfg, a.alerts.log = a, a.cfg, a.log
 	a.alerts.store = func() *stateStore { return a.store }
 	a.alerts.sub = func(topic string, fn func([]byte)) { a.mqtt.Subscribe(topic, fn) }

@@ -137,7 +137,7 @@ func (a *App) commands() map[string]func([]byte) {
 			m[c.obj] = func(p []byte) { c.set(a, p) }
 		}
 	}
-	a.shareOptions(m)
+	a.shared.shareOptions(m)
 	return m
 }
 

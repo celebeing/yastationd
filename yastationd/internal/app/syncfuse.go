@@ -79,34 +79,34 @@ func (f *syncFuse) note(key, by string, now time.Time) time.Duration {
 }
 
 // fuseNote counts a change; true: the fuse blew on it, it goes no further.
-func (a *App) fuseNote(key, by string) bool {
-	pause := a.shared.fuse.note(key, by, a.shared.clock())
+func (sh *shared) fuseNote(key, by string) bool {
+	pause := sh.fuse.note(key, by, sh.clock())
 	if pause == 0 {
 		return false
 	}
-	a.log.Warn("sync: speakers keep changing a shared item, pausing the sync", "item", key, "for", pause.String())
-	if a.shared.afterPause != nil {
-		a.shared.afterPause(pause)
+	sh.log.Warn("sync: speakers keep changing a shared item, pausing the sync", "item", key, "for", pause.String())
+	if sh.afterPause != nil {
+		sh.afterPause(pause)
 	} else {
-		time.AfterFunc(pause, a.syncResume)
+		time.AfterFunc(pause, sh.resume)
 	}
 	return true
 }
 
-// syncResume takes the shared values that came in during a pause.
-func (a *App) syncResume() {
-	if a.shared.fuse.paused(a.shared.clock()) {
+// resume takes the shared values that came in during a pause.
+func (sh *shared) resume() {
+	if sh.fuse.paused(sh.clock()) {
 		return
 	}
-	a.shared.mu.Lock()
-	items := make(map[string]sharedMsg, len(a.shared.items))
-	for k, m := range a.shared.items {
+	sh.mu.Lock()
+	items := make(map[string]sharedMsg, len(sh.items))
+	for k, m := range sh.items {
 		items[k] = m
 	}
-	a.shared.mu.Unlock()
-	a.log.Info("sync: resuming after a pause", "items", len(items))
+	sh.mu.Unlock()
+	sh.log.Info("sync: resuming after a pause", "items", len(items))
 	for key, m := range items {
 		kind, item := splitShared(key)
-		a.takeShared(kind, item, m)
+		sh.take(kind, item, m)
 	}
 }
