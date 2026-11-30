@@ -77,6 +77,9 @@ type Front interface {
 	// Volume is the volume indication (volume.go): stateful, set on every change.
 	Volume(brightness func() int) VolumeScene
 	Countdown(deadline time.Time, brightness func() int) RenderFunc[FrontFrame]
+	// SetPackDirs points the theme stack's animations (the packs worn, docs/asset-packs.md) at
+	// dirs, the first winning; Anim then finds a pack's animation by its exact name first.
+	SetPackDirs(dirs []string)
 	// SetupMode is the Wi-Fi setup indication where the display has no "setup" animation.
 	SetupMode(brightness int) FrontFrame
 
@@ -182,43 +185,16 @@ var seg7Anims = map[string][]string{
 }
 
 func (f Seg7Front) Anim(name string) (Anim, bool) {
-	if f.Packs != nil {
-		if c, ok := f.Packs.Load(name); ok { // a theme's clip by the exact name wins
-			return c, true
-		}
-	}
-	if f.Clips == nil {
-		return nil, false
-	}
-	return pickAnim(seg7Anims, name, f.Clips.Load)
+	return findAnim[Clip](f.Packs, f.Clips, seg7Anims, name)
 }
 
-// pickAnim loads the semantic animation name through table (its candidates, in order; a name not
-// in the table is a file name itself; an empty entry = none on this display).
-func pickAnim[A Anim](table map[string][]string, name string, load func(...string) (A, bool)) (Anim, bool) {
-	names, ok := table[name]
-	if !ok {
-		names = []string{name}
-	}
-	if len(names) == 0 {
-		return nil, false
-	}
-	a, ok := load(names...)
-	if !ok {
-		return nil, false
-	}
-	return a, true
-}
+func (f Seg7Front) Anims() []string { return animNames[Clip](f.Packs, f.Clips) }
 
-func (f Seg7Front) Anims() []string {
-	var out []string
+// SetPackDirs points the theme stack's clips at dirs (nothing without a pack library).
+func (f Seg7Front) SetPackDirs(dirs []string) {
 	if f.Packs != nil {
-		out = f.Packs.Names()
+		f.Packs.SetDirs(dirs)
 	}
-	if f.Clips != nil {
-		out = append(out, f.Clips.Names()...)
-	}
-	return uniqueSorted(out)
 }
 
 // uniqueSorted sorts names and drops repeats.
@@ -279,26 +255,16 @@ var pixelAnims = map[string][]string{
 }
 
 func (f PixelFront) Anim(name string) (Anim, bool) {
-	if f.PackPatterns != nil {
-		if c, ok := f.PackPatterns.Load(name); ok { // a theme's pattern by the exact name wins
-			return c, true
-		}
-	}
-	if f.Patterns == nil {
-		return nil, false
-	}
-	return pickAnim(pixelAnims, name, f.Patterns.Load)
+	return findAnim[PixelClip](f.PackPatterns, f.Patterns, pixelAnims, name)
 }
 
-func (f PixelFront) Anims() []string {
-	var out []string
+func (f PixelFront) Anims() []string { return animNames[PixelClip](f.PackPatterns, f.Patterns) }
+
+// SetPackDirs points the theme stack's patterns at dirs (nothing without a pack library).
+func (f PixelFront) SetPackDirs(dirs []string) {
 	if f.PackPatterns != nil {
-		out = f.PackPatterns.Names()
+		f.PackPatterns.SetDirs(dirs)
 	}
-	if f.Patterns != nil {
-		out = append(out, f.Patterns.Names()...)
-	}
-	return uniqueSorted(out)
 }
 
 // ScreenPixels draws a front frame on a pixel screen: its own pixels, or the 7-segment picture via

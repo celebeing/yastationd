@@ -279,15 +279,8 @@ func (a *App) refreshPackAnims() {
 	for _, id := range a.themeStack() {
 		dirs = append(dirs, filepath.Join(a.packDir(id), "anims", kind))
 	}
-	switch f := a.front.(type) {
-	case display.PixelFront:
-		if f.PackPatterns != nil {
-			f.PackPatterns.SetDirs(dirs)
-		}
-	case display.Seg7Front:
-		if f.Packs != nil {
-			f.Packs.SetDirs(dirs)
-		}
+	if a.front != nil {
+		a.front.SetPackDirs(dirs)
 	}
 }
 

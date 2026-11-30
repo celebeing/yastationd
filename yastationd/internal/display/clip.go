@@ -9,11 +9,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
@@ -259,35 +257,18 @@ type ClipLibrary struct {
 	// NoBuiltin leaves our embedded clips out (a library of packs only).
 	NoBuiltin bool
 
-	mu    sync.Mutex
-	cache map[string]Clip
+	libCache[Clip]
 }
 
 // SetDirs replaces the directories and drops the cache (the theme stack or a pack changed).
-func (l *ClipLibrary) SetDirs(dirs []string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.Dirs, l.cache = slices.Clone(dirs), nil
-}
+func (l *ClipLibrary) SetDirs(dirs []string) { l.setDirs(&l.Dirs, dirs) }
 
 // Load returns the first clip found among names (aliases across firmware versions) that lights
 // something: a blank clip is skipped in favour of the next name.
 func (l *ClipLibrary) Load(names ...string) (Clip, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.cache == nil {
-		l.cache = map[string]Clip{}
-	}
-	for _, n := range names {
-		if c, ok := l.cache[n]; ok {
-			return c, true
-		}
-		if c, err := l.find(n); err == nil && !c.Blank() {
-			l.cache[n] = c
-			return c, true
-		}
-	}
-	return Clip{}, false
+	return l.load(names, l.find)
 }
 
 func (l *ClipLibrary) find(name string) (Clip, error) {

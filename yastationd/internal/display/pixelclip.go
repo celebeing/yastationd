@@ -8,11 +8,9 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
@@ -180,34 +178,17 @@ type PixelLibrary struct {
 	W, H  int
 	Gamma float64
 
-	mu    sync.Mutex
-	cache map[string]PixelClip
+	libCache[PixelClip]
 }
 
 // SetDirs replaces the directories and drops the cache (the theme stack or a pack changed).
-func (l *PixelLibrary) SetDirs(dirs []string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.Dirs, l.cache = slices.Clone(dirs), nil
-}
+func (l *PixelLibrary) SetDirs(dirs []string) { l.setDirs(&l.Dirs, dirs) }
 
 // Load returns the first pattern found among names that lights something.
 func (l *PixelLibrary) Load(names ...string) (PixelClip, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.cache == nil {
-		l.cache = map[string]PixelClip{}
-	}
-	for _, n := range names {
-		if c, ok := l.cache[n]; ok {
-			return c, true
-		}
-		if c, err := l.chain(n); err == nil && !c.Blank() {
-			l.cache[n] = c
-			return c, true
-		}
-	}
-	return PixelClip{}, false
+	return l.load(names, l.chain)
 }
 
 func (l *PixelLibrary) chain(name string) (PixelClip, error) {
