@@ -59,6 +59,24 @@ func Parse(b []byte) (p Packet, ok bool) {
 	return p, true
 }
 
+// Encode is the packet a sender makes of p (the sequence number seq, 1..15, 0 = unused): the
+// reverse of Parse, for the test sender (cmd/ddpsend) and the tests.
+func Encode(p Packet, seq byte) []byte {
+	flags := byte(flagVersion1)
+	if p.Push {
+		flags |= flagPush
+	}
+	typ := byte(0x0b) // RGB, 8 bits per channel
+	if p.Channels == 4 {
+		typ = 0x1b // RGBW
+	}
+	b := make([]byte, 10, 10+len(p.Data))
+	b[0], b[1], b[2], b[3] = flags, seq, typ, p.ID
+	binary.BigEndian.PutUint32(b[4:], uint32(p.Offset))
+	binary.BigEndian.PutUint16(b[8:], uint16(len(p.Data)))
+	return append(b, p.Data...)
+}
+
 // Frame is a received frame: Channels bytes per pixel, R, G, B (, W).
 type Frame struct {
 	Channels int

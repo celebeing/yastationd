@@ -11,6 +11,8 @@ import (
 	"net"
 	"os"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/ddp"
 )
 
 func main() {
@@ -48,13 +50,12 @@ func main() {
 			px[3*i], px[3*i+1], px[3*i+2] = r, g, b
 		}
 		seq = seq%15 + 1
-		hdr := []byte{0x41, seq, 0x0b, 1, 0, 0, 0, 0, byte(len(px) >> 8), byte(len(px))}
-		if _, err := c.Write(append(hdr, px...)); err != nil {
+		if _, err := c.Write(ddp.Encode(ddp.Packet{Push: true, Channels: 3, ID: 1, Data: px}, seq)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
 	}
 	// A black frame at the end; the speaker's own state is back once frames stop.
-	c.Write(append([]byte{0x41, 0, 0x0b, 1, 0, 0, 0, 0, byte(3 * *n >> 8), byte(3 * *n)}, make([]byte, 3**n)...))
+	c.Write(ddp.Encode(ddp.Packet{Push: true, Channels: 3, ID: 1, Data: make([]byte, 3**n)}, 0))
 }
 
 func frame(fx string, i, n int, t float64) (r, g, b byte) {

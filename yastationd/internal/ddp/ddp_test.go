@@ -91,3 +91,22 @@ func TestListen(t *testing.T) {
 		t.Fatal("no frame")
 	}
 }
+
+// Encode makes what Parse reads, and the bytes the senders we know put on the wire.
+func TestEncodeRoundTrip(t *testing.T) {
+	for _, p := range []Packet{
+		{Push: true, Channels: 3, ID: 1, Data: []byte{1, 2, 3}},
+		{Channels: 4, ID: 1, Offset: 8, Data: []byte{1, 2, 3, 4}},
+		{Push: true, Channels: 3, ID: 1, Data: nil},
+	} {
+		got, ok := Parse(Encode(p, 7))
+		if !ok || got.Push != p.Push || got.Channels != p.Channels || got.ID != p.ID || got.Offset != p.Offset || string(got.Data) != string(p.Data) {
+			t.Errorf("round trip of %+v: %+v %v", p, got, ok)
+		}
+	}
+	want := packet(0x41, 0x0b, 1, 0, []byte{9, 8, 7})
+	want[1] = 5
+	if got := Encode(Packet{Push: true, Channels: 3, ID: 1, Data: []byte{9, 8, 7}}, 5); string(got) != string(want) {
+		t.Errorf("bytes % x, want % x", got, want)
+	}
+}
