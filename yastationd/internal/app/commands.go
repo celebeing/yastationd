@@ -444,7 +444,7 @@ func (a *App) playRingEffect(name string, color *hw.RGB, brightness *int, prio i
 		a.log.Warn("ring effect unknown", "name", name)
 		return false
 	}
-	if sp, ok := effectPrio[name]; ok && sp > prio {
+	if sp := overlayPrio(name); sp > prio {
 		prio = sp
 	}
 	if stripFollows(name) {

@@ -7,79 +7,35 @@ import (
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
 )
 
-// effect maps a name to a ring render func. Returns nil for an unknown name.
-func effect(name string) display.RenderFunc[display.RingFrame] {
-	switch name {
-	case "listening":
-		return display.Pulse(display.Cyan, 1500*time.Millisecond)
-	case "thinking":
-		return display.Comet(display.White, 900*time.Millisecond)
-	case "speaking":
-		return display.Pulse(display.Green, 700*time.Millisecond)
-	case "error":
-		return display.Blink(display.Red, 300*time.Millisecond)
-	case "success":
-		return display.Flash(display.Green, 800*time.Millisecond)
-	case "boot":
-		return display.Comet(display.Cyan, 1200*time.Millisecond)
-	case "waiting": // a long wait for HA's reply: the thinking comet, slower and dimmer
-		return display.Comet(display.White.Scale(110), 2400*time.Millisecond)
-	case "busy": // heard the wake word, but a reply is still pending
-		return display.Flash(display.White, 500*time.Millisecond)
-	case "rainbow":
-		return display.Rainbow(3*time.Second, 255)
-	// warning lights: a turning beacon, the emergency strobe
-	case "beacon_blue":
-		return display.Beacon(display.Blue, beaconPeriod)
-	case "beacon_yellow":
-		return display.Beacon(beaconYellow, beaconPeriod)
-	case "beacon_red_blue":
-		return display.WigWag(display.Red, display.Blue, 900*time.Millisecond)
-	case "mute":
-		return display.Steady(display.Amber)
-	// The status moments' rings (docs/status-indication.md), named so a theme can pick them.
-	case "booting":
-		return display.Pulse(display.Blue, 2*time.Second)
-	case "boot_failed":
-		return display.Pulse(display.Red, 2*time.Second)
-	case "degraded":
-		return display.Pulse(display.Red.Scale(40), 3*time.Second)
-	case "unavailable":
-		return display.Pulse(display.Red, 700*time.Millisecond)
-	case "calling":
-		return display.Comet(display.Green, 1200*time.Millisecond)
-	case "call_ringing":
-		return display.Blink(display.Green, time.Second)
-	case "in_call": // blue is no other state's colour
-		return display.Pulse(display.Blue, 2500*time.Millisecond)
-	case "call_end":
-		return display.Flash(display.White, 500*time.Millisecond)
-	case "alarm":
-		return display.Blink(display.Amber, 400*time.Millisecond)
-	case "setup":
-		return display.Comet(display.Yellow, 1200*time.Millisecond)
-	// Grafana alerts (alerts.go): one on, and a new one by its severity
-	case "alert":
-		return display.Pulse(display.Red, 2500*time.Millisecond)
-	case "alert_info":
-		return display.Flash(display.White, 600*time.Millisecond)
-	case "alert_warning":
-		return display.Blink(display.Amber, 350*time.Millisecond)
-	case "alert_critical":
-		return display.Blink(display.Red, 250*time.Millisecond)
-	// notifications (notify.go); good news is "success"
-	case "notice":
-		return display.Flash(display.White, 800*time.Millisecond)
-	case "notice_bad":
-		return display.Flash(display.Amber, 800*time.Millisecond)
-	default:
-		return nil
-	}
-}
+// The ring's effects by name: one table. What a name means everywhere — HA's effect list, a
+// moment's or a scenario's step, a status indication, display/cmd — is read from its row; a new
+// effect is one row.
 
-// warningLights shine at full whatever the rings' brightness limits and the light sensor say
-// (capRing): the beacons, preset or in a colour of the owner's.
-var warningLights = map[string]bool{"beacon": true, "beacon_blue": true, "beacon_yellow": true, "beacon_red_blue": true}
+type ringFunc = display.RenderFunc[display.RingFrame]
+
+// ringEffect is one named effect.
+type ringEffect struct {
+	name string
+	// preset: the effect as it is, colours and timing its own ("listening", "error"); nil for a
+	// shape that only exists in a colour given to it.
+	preset func() ringFunc
+	// shape: the effect in any colour and period (a step's "ring": "pulse" with its "color" and
+	// "period_ms"); period is the default.
+	shape  func(c hw.RGB, period time.Duration) ringFunc
+	period time.Duration
+	// light: as the HA light's effect the shape takes the light's own colour (pulse, comet, blink,
+	// beacon); a preset there is scaled by the light's brightness.
+	light bool
+	// ha: in HA's effect list, in this order. status: a status moment's ring, listed for the
+	// moments editor in this order.
+	ha, status bool
+	// warning: shines at full whatever the rings' brightness limits and the light sensor say
+	// (capRing), and the rear strip follows it (stripfollow.go).
+	warning bool
+	// overlayPrio raises the effect played as an overlay (display/cmd, ring_animation) above the
+	// default scenario priority: error > voice-state > local-transient > scenario.
+	overlayPrio int
+}
 
 // beaconPeriod is a turning beacon's revolution (real ones turn at 60..120 rpm).
 const beaconPeriod = 700 * time.Millisecond
@@ -88,93 +44,150 @@ const beaconPeriod = 700 * time.Millisecond
 // these LEDs).
 var beaconYellow = hw.RGB{R: 255, G: 160, B: 0}
 
-// statusEffects are the named rings of the status moments, beside ringEffects in the moments
-// editor (not in HA's effect list).
-var statusEffects = []string{"mute", "booting", "boot_failed", "degraded", "unavailable", "calling",
-	"call_ringing", "in_call", "call_end", "alarm", "setup", "waiting", "busy", "success",
-	"alert", "alert_info", "alert_warning", "alert_critical", "notice", "notice_bad"}
+func preset(mk func(hw.RGB, time.Duration) ringFunc, c hw.RGB, period time.Duration) func() ringFunc {
+	return func() ringFunc { return mk(c, period) }
+}
 
-// colourEffects take a step's colour and period: the shapes of the presets, in any colour.
-var colourEffects = map[string]time.Duration{
-	"pulse":  1500 * time.Millisecond,
-	"comet":  1200 * time.Millisecond,
-	"blink":  500 * time.Millisecond,
-	"flash":  500 * time.Millisecond,
-	"beacon": beaconPeriod,
-	"solid":  0,
+const msec = time.Millisecond
+
+// ringEffectList: HA's effects first, in the order its list shows them, then the status moments'
+// rings in the order the moments editor lists them, then the shapes that are in neither.
+var ringEffectList = []ringEffect{
+	// "none" is the plain solid colour of the light
+	{name: "none", ha: true},
+	// the shapes: pulse, comet and blink animate the light's own colour and brightness
+	{name: "pulse", ha: true, light: true, shape: display.Pulse, period: 1500 * msec},
+	{name: "comet", ha: true, light: true, shape: display.Comet, period: 1200 * msec},
+	{name: "blink", ha: true, light: true, shape: display.Blink, period: 500 * msec},
+	{name: "beacon", ha: true, light: true, warning: true, shape: display.Beacon, period: beaconPeriod},
+	// rainbow uses the light's brightness only
+	{name: "rainbow", ha: true, preset: func() ringFunc { return display.Rainbow(3*time.Second, 255) }},
+	// the named fixed-colour presets (also usable as display/cmd overlays)
+	{name: "listening", ha: true, overlayPrio: display.PrioVoice, preset: preset(display.Pulse, display.Cyan, 1500*msec)},
+	{name: "thinking", ha: true, overlayPrio: display.PrioVoice, preset: preset(display.Comet, display.White, 900*msec)},
+	{name: "speaking", ha: true, overlayPrio: display.PrioVoice, preset: preset(display.Pulse, display.Green, 700*msec)},
+	{name: "error", ha: true, overlayPrio: display.PrioError, preset: preset(display.Blink, display.Red, 300*msec)},
+	{name: "boot", ha: true, preset: preset(display.Comet, display.Cyan, 1200*msec)},
+	// warning lights: a turning beacon, the emergency strobe
+	{name: "beacon_blue", ha: true, warning: true, preset: preset(display.Beacon, display.Blue, beaconPeriod)},
+	{name: "beacon_yellow", ha: true, warning: true, preset: preset(display.Beacon, beaconYellow, beaconPeriod)},
+	{name: "beacon_red_blue", ha: true, warning: true, preset: func() ringFunc { return display.WigWag(display.Red, display.Blue, 900*msec) }},
+
+	// The status moments' rings (docs/status-indication.md), named so a theme can pick them.
+	{name: "mute", status: true, overlayPrio: display.PrioLocal, preset: func() ringFunc { return display.Steady(display.Amber) }},
+	{name: "booting", status: true, preset: preset(display.Pulse, display.Blue, 2*time.Second)},
+	{name: "boot_failed", status: true, preset: preset(display.Pulse, display.Red, 2*time.Second)},
+	{name: "degraded", status: true, preset: preset(display.Pulse, display.Red.Scale(40), 3*time.Second)},
+	{name: "unavailable", status: true, preset: preset(display.Pulse, display.Red, 700*msec)},
+	{name: "calling", status: true, preset: preset(display.Comet, display.Green, 1200*msec)},
+	{name: "call_ringing", status: true, preset: preset(display.Blink, display.Green, time.Second)},
+	{name: "in_call", status: true, preset: preset(display.Pulse, display.Blue, 2500*msec)}, // blue is no other state's colour
+	{name: "call_end", status: true, preset: preset(display.Flash, display.White, 500*msec)},
+	{name: "alarm", status: true, preset: preset(display.Blink, display.Amber, 400*msec)},
+	{name: "setup", status: true, preset: preset(display.Comet, display.Yellow, 1200*msec)},
+	// a long wait for HA's reply: the thinking comet, slower and dimmer
+	{name: "waiting", status: true, preset: preset(display.Comet, display.White.Scale(110), 2400*msec)},
+	// heard the wake word, but a reply is still pending
+	{name: "busy", status: true, preset: preset(display.Flash, display.White, 500*msec)},
+	{name: "success", status: true, preset: preset(display.Flash, display.Green, 800*msec)},
+	// Grafana alerts (alerts.go): one on, and a new one by its severity
+	{name: "alert", status: true, preset: preset(display.Pulse, display.Red, 2500*msec)},
+	{name: "alert_info", status: true, preset: preset(display.Flash, display.White, 600*msec)},
+	{name: "alert_warning", status: true, preset: preset(display.Blink, display.Amber, 350*msec)},
+	{name: "alert_critical", status: true, preset: preset(display.Blink, display.Red, 250*msec)},
+	// notifications (notify.go); good news is "success"
+	{name: "notice", status: true, preset: preset(display.Flash, display.White, 800*msec)},
+	{name: "notice_bad", status: true, preset: preset(display.Flash, display.Amber, 800*msec)},
+
+	// shapes for steps only
+	{name: "flash", shape: display.Flash, period: 500 * msec},
+	{name: "solid", shape: func(c hw.RGB, _ time.Duration) ringFunc { return display.Steady(c) }},
+}
+
+// The lists and lookups made from the table.
+var (
+	ringEffectByName = map[string]*ringEffect{}
+	// ringEffects is the HA light's effect_list.
+	ringEffects []string
+	// statusEffects are the named rings of the status moments, beside ringEffects in the moments
+	// editor (not in HA's effect list).
+	statusEffects []string
+	// colourEffects take a step's colour and period: the shapes of the presets, in any colour
+	// (the value: the default period).
+	colourEffects = map[string]time.Duration{}
+	// warningLights: the beacons, preset or in a colour of the owner's (ringEffect.warning).
+	warningLights = map[string]bool{}
+)
+
+func init() {
+	for i := range ringEffectList {
+		e := &ringEffectList[i]
+		ringEffectByName[e.name] = e
+		if e.ha {
+			ringEffects = append(ringEffects, e.name)
+		}
+		if e.status {
+			statusEffects = append(statusEffects, e.name)
+		}
+		if e.shape != nil {
+			colourEffects[e.name] = e.period
+		}
+		if e.warning {
+			warningLights[e.name] = true
+		}
+	}
+}
+
+// effect is the preset name's ring. nil for a name that is not a preset (an unknown one, a shape).
+func effect(name string) ringFunc {
+	if e := ringEffectByName[name]; e != nil && e.preset != nil {
+		return e.preset()
+	}
+	return nil
 }
 
 // stepEffect is a step's ring: a shape in the step's colour (white when none) and period, or a
-// named effect. nil for an unknown name.
-func stepEffect(name string, rgb []int, periodMs int) display.RenderFunc[display.RingFrame] {
-	def, ok := colourEffects[name]
-	if !ok {
+// preset. nil for an unknown name.
+func stepEffect(name string, rgb []int, periodMs int) ringFunc {
+	e := ringEffectByName[name]
+	if e == nil || e.shape == nil {
 		return effect(name)
 	}
 	c := display.White
 	if len(rgb) == 3 {
 		c = hw.RGB{R: uint8(clamp(rgb[0], 0, 255)), G: uint8(clamp(rgb[1], 0, 255)), B: uint8(clamp(rgb[2], 0, 255))}
 	}
-	period := def
+	period := e.period
 	if periodMs > 0 {
 		period = time.Duration(periodMs) * time.Millisecond
 	}
-	switch name {
-	case "pulse":
-		return display.Pulse(c, period)
-	case "comet":
-		return display.Comet(c, period)
-	case "blink":
-		return display.Blink(c, period)
-	case "flash":
-		return display.Flash(c, period)
-	case "beacon":
-		return display.Beacon(c, period)
+	return e.shape(c, period)
+}
+
+// overlayPrio is the priority the effect name asks for as an overlay (0: the caller's).
+func overlayPrio(name string) int {
+	if e := ringEffectByName[name]; e != nil {
+		return e.overlayPrio
 	}
-	return display.Steady(c)
+	return 0
 }
-
-// effectPrio raises a few effects above the default scenario priority so they win as the
-// design's priority order requires (error > voice-state > local-transient > scenario).
-var effectPrio = map[string]int{
-	"listening": display.PrioVoice,
-	"thinking":  display.PrioVoice,
-	"speaking":  display.PrioVoice,
-	"error":     display.PrioError,
-	"mute":      display.PrioLocal,
-}
-
-// ringEffects is the HA light effect_list. "none" is the plain solid colour; pulse/comet/blink
-// animate the light's own colour and brightness; rainbow uses the brightness only; the rest are
-// the named fixed-colour presets (also usable as display/cmd overlays).
-var ringEffects = []string{"none", "pulse", "comet", "blink", "beacon", "rainbow",
-	"listening", "thinking", "speaking", "error", "boot", "beacon_blue", "beacon_yellow", "beacon_red_blue"}
 
 func validRingEffect(name string) bool {
-	for _, e := range ringEffects {
-		if e == name {
-			return true
-		}
-	}
-	return false
+	e := ringEffectByName[name]
+	return e != nil && e.ha
 }
 
 // baseEffect renders the ring's base layer for an HA-selected effect; c is already
 // brightness-scaled. Returns nil for "none" (solid).
-func baseEffect(name string, c hw.RGB, bright int) display.RenderFunc[display.RingFrame] {
-	switch name {
-	case "pulse":
-		return display.Pulse(c, 1500*time.Millisecond)
-	case "comet":
-		return display.Comet(c, 1200*time.Millisecond)
-	case "blink":
-		return display.Blink(c, 500*time.Millisecond)
-	case "beacon":
-		return display.Beacon(c, beaconPeriod)
-	case "rainbow":
-		return display.Rainbow(3*time.Second, bright)
-	case "none", "":
+func baseEffect(name string, c hw.RGB, bright int) ringFunc {
+	e := ringEffectByName[name]
+	switch {
+	case e == nil:
 		return nil
+	case e.light:
+		return e.shape(c, e.period)
+	case name == "rainbow":
+		return display.Rainbow(3*time.Second, bright)
 	}
 	if r := effect(name); r != nil {
 		return scaleEffect(r, bright)
@@ -183,7 +196,7 @@ func baseEffect(name string, c hw.RGB, bright int) display.RenderFunc[display.Ri
 }
 
 // scaleEffect applies the light brightness to a fixed-colour preset.
-func scaleEffect(r display.RenderFunc[display.RingFrame], bright int) display.RenderFunc[display.RingFrame] {
+func scaleEffect(r ringFunc, bright int) ringFunc {
 	return func(now time.Time, below display.RingFrame) (display.RingFrame, bool) {
 		f, done := r(now, below)
 		for i := range f {

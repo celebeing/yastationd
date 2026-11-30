@@ -76,9 +76,6 @@ func TestContractRingEffects(t *testing.T) {
 	for n := range warningLights {
 		names[n] = true
 	}
-	for n := range effectPrio {
-		names[n] = true
-	}
 	names["rainbow"], names["no-such-effect"], names[""] = true, true, true
 	var sorted []string
 	for n := range names {
@@ -101,7 +98,7 @@ func TestContractRingEffects(t *testing.T) {
 	}
 	for _, n := range sorted {
 		fmt.Fprintf(&b, "%q: ha=%v overlay_prio=%d warning=%v strip_follows=%v holds=%v\n",
-			n, validRingEffect(n), effectPrio[n], warningLights[n], stripFollows(n), ringHolds(n))
+			n, validRingEffect(n), overlayPrio(n), warningLights[n], stripFollows(n), ringHolds(n))
 		start := time.Now()
 		if r := effect(n); r != nil {
 			fmt.Fprintf(&b, "  effect %s\n  effect %s\n", hex(r, start, 110), hex(r, start, 410))
