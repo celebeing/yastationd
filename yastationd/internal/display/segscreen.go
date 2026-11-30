@@ -34,11 +34,14 @@ func init() {
 	segBlocks[5][2][0] = true
 }
 
+// Seg7Fits: a w x h pixel screen can hold the four digits of the 7-segment picture.
+func Seg7Fits(w, h int) bool { return w >= 4*screenFontW+3 && h >= screenFontH*screenScaleY }
+
 // Seg7ToPixels renders a 7-seg MatrixFrame onto a w x h pixel screen (top row first).
 // Brightness scales the colour; 0 brightness shows black. Returns nil when the screen
 // cannot hold four digits (caller must not write a clipped status display).
 func Seg7ToPixels(f hw.MatrixFrame, w, h int, c hw.RGB) []hw.RGB {
-	if w < 4*screenFontW+3 || h < screenFontH*screenScaleY {
+	if !Seg7Fits(w, h) {
 		return nil
 	}
 	k := f.Brightness

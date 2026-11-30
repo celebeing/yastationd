@@ -227,7 +227,7 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 			return nil, err
 		}
 		w, h := screen.Size()
-		if display.Seg7ToPixels(hw.MatrixFrame{}, w, h, hw.RGB{}) == nil {
+		if !display.Seg7Fits(w, h) {
 			screen.Close()
 			return nil, fmt.Errorf("board %s: dot-matrix %dx%d is too small for clock renderer", prof.Name, w, h)
 		}

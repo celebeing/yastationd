@@ -11,6 +11,7 @@ package board
 import (
 	"bufio"
 	"embed"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -322,6 +323,28 @@ func (p *Profile) apply(r io.Reader) error {
 	return sc.Err()
 }
 
+// set sets one key of a ring's spec (the part after "ring." or "outer.").
+func (r *RingSpec) set(k, v string) (err error) {
+	switch k {
+	case "kind":
+		r.Kind = v
+	case "pixels":
+		r.Pixels, err = strconv.Atoi(v)
+	case "led":
+		r.LED = v
+	case "colors":
+		r.Colors = splitList(v)
+	case "rear":
+		r.Rear, err = strconv.Atoi(v)
+	default:
+		return errUnknownKey
+	}
+	return err
+}
+
+// errUnknownKey: a spec does not have the key (Profile.set names it).
+var errUnknownKey = errors.New("unknown key")
+
 func (p *Profile) set(k, v string, cleared map[string]bool) error {
 	var err error
 	// Repeatable keys replace the inherited list on their first occurrence in a file.
@@ -352,24 +375,10 @@ func (p *Profile) set(k, v string, cleared map[string]bool) error {
 		p.Platform.BLEProxy, err = strconv.ParseBool(v)
 	case k == "platform.rtc_backed":
 		p.Platform.RTCBacked, err = strconv.ParseBool(v)
-	case k == "ring.kind":
-		p.Ring.Kind = v
-	case k == "ring.pixels":
-		p.Ring.Pixels, err = strconv.Atoi(v)
-	case k == "ring.led":
-		p.Ring.LED = v
-	case k == "ring.colors":
-		p.Ring.Colors = splitList(v)
-	case k == "ring.rear":
-		p.Ring.Rear, err = strconv.Atoi(v)
-	case k == "outer.kind":
-		p.Outer.Kind = v
-	case k == "outer.pixels":
-		p.Outer.Pixels, err = strconv.Atoi(v)
-	case k == "outer.led":
-		p.Outer.LED = v
-	case k == "outer.colors":
-		p.Outer.Colors = splitList(v)
+	case strings.HasPrefix(k, "ring."):
+		err = p.Ring.set(strings.TrimPrefix(k, "ring."), v)
+	case strings.HasPrefix(k, "outer."):
+		err = p.Outer.set(strings.TrimPrefix(k, "outer."), v)
 	case k == "ambilight.kind":
 		p.Ambilight.Kind = v
 	case k == "ambilight.pixels":
