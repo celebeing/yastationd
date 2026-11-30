@@ -204,16 +204,6 @@ func (st scenarioStep) ringName() string {
 	return cmp.Or(st.Ring, expressions[st.Express].ring)
 }
 
-// stepsHaveRing: some step drives the ring (a ring effect, or an expression with a ring part).
-func stepsHaveRing(steps []scenarioStep) bool {
-	for _, st := range steps {
-		if st.ringName() != "" {
-			return true
-		}
-	}
-	return false
-}
-
 // stepAvailable: the step shows or plays something on this speaker.
 func (a *App) stepAvailable(st scenarioStep) bool {
 	if st.Sound == surfaceNone || st.Phrase == surfaceNone || st.Ring == surfaceNone || st.anim() == surfaceNone {
