@@ -159,27 +159,77 @@ func (a *App) momentCandidates(name string) []show {
 	return a.momentDefault(name)
 }
 
+// A reference is what a moment's candidate names besides steps of its own: "scenario:<name>"
+// (a scenario file), "anim:<name>" (a front animation), "sound:<name>", "phrase:<name>",
+// "ring:<effect>", or a bare name: an expression (a ring part and a front animation of that
+// name), which for a name that is no expression is the front animation alone.
+type refKind int
+
+const (
+	refBare refKind = iota
+	refScenario
+	refAnim
+	refSound
+	refPhrase
+	refRing
+)
+
+type ref struct {
+	kind refKind
+	name string // what follows the prefix; "a,b" picks one at random (anim, sound, phrase)
+}
+
+var refPrefixes = []struct {
+	prefix string
+	kind   refKind
+}{{"scenario:", refScenario}, {"anim:", refAnim}, {"sound:", refSound}, {"phrase:", refPhrase}, {"ring:", refRing}}
+
+func parseRef(s string) ref {
+	for _, p := range refPrefixes {
+		if name, ok := strings.CutPrefix(s, p.prefix); ok {
+			return ref{p.kind, name}
+		}
+	}
+	return ref{refBare, s}
+}
+
+// step is the reference as a step of a sequence; false for a scenario (its file's steps) and a
+// bare name (an expression: express() shows it).
+func (r ref) step() (scenarioStep, bool) {
+	switch r.kind {
+	case refAnim:
+		return scenarioStep{Anim: r.name}, true
+	case refSound:
+		return scenarioStep{Sound: r.name}, true
+	case refPhrase:
+		return scenarioStep{Phrase: r.name}, true
+	case refRing:
+		return scenarioStep{Ring: r.name}, true
+	}
+	return scenarioStep{}, false
+}
+
+// refExpression is the expression a bare reference names (the first of "a,b"; the zero
+// expression for a name that is none).
+func refExpression(s string) expression { return expressions[strings.Split(s, ",")[0]] }
+
 // refAvailable: the reference exists here — a scenario that loads, an expression with a part on
 // one of this speaker's surfaces, or an animation of its front display.
 func (a *App) refAvailable(c string) bool {
-	switch c {
-	case "sound:" + surfaceNone, "phrase:" + surfaceNone, "ring:" + surfaceNone, "anim:" + surfaceNone:
-		return true // a surface emptied on purpose (layers.go)
-	}
-	if s, ok := strings.CutPrefix(c, "scenario:"); ok {
-		_, err := a.loadScenario(s)
+	r := parseRef(c)
+	switch r.kind {
+	case refScenario:
+		_, err := a.loadScenario(r.name)
 		return err == nil
+	case refSound, refPhrase:
+		return r.name == surfaceNone || anyOf(r.name, a.soundOK) // "none": a surface emptied on purpose (layers.go)
+	case refRing:
+		return r.name == surfaceNone || (a.ring != nil && effect(r.name) != nil)
 	}
-	if s, ok := strings.CutPrefix(c, "sound:"); ok {
-		return anyOf(s, a.soundOK)
+	c = r.name // an animation, or a bare name: an expression's ring or a front animation
+	if r.kind == refAnim && c == surfaceNone {
+		return true
 	}
-	if s, ok := strings.CutPrefix(c, "phrase:"); ok {
-		return anyOf(s, a.soundOK)
-	}
-	if s, ok := strings.CutPrefix(c, "ring:"); ok {
-		return a.ring != nil && effect(s) != nil
-	}
-	c = strings.TrimPrefix(c, "anim:")
 	if strings.Contains(c, ",") { // a random choice: one of them
 		return anyOf(c, a.refAvailable)
 	}
@@ -227,20 +277,16 @@ func (a *App) momentAt(slot, name string, ttl time.Duration, prio int) bool {
 
 // showSteps is what a show runs as steps; false for a bare expression, which express() shows.
 func (a *App) showSteps(s show) ([]scenarioStep, bool) {
-	switch {
-	case s.Steps != nil:
+	if s.Steps != nil {
 		return s.Steps, true
-	case strings.HasPrefix(s.Ref, "scenario:"):
-		sc, _ := a.loadScenario(strings.TrimPrefix(s.Ref, "scenario:"))
+	}
+	r := parseRef(s.Ref)
+	if r.kind == refScenario {
+		sc, _ := a.loadScenario(r.name)
 		return sc.Steps, true
-	case strings.HasPrefix(s.Ref, "anim:"):
-		return []scenarioStep{{Anim: strings.TrimPrefix(s.Ref, "anim:")}}, true
-	case strings.HasPrefix(s.Ref, "sound:"):
-		return []scenarioStep{{Sound: strings.TrimPrefix(s.Ref, "sound:")}}, true
-	case strings.HasPrefix(s.Ref, "phrase:"):
-		return []scenarioStep{{Phrase: strings.TrimPrefix(s.Ref, "phrase:")}}, true
-	case strings.HasPrefix(s.Ref, "ring:"):
-		return []scenarioStep{{Ring: strings.TrimPrefix(s.Ref, "ring:")}}, true
+	}
+	if st, ok := r.step(); ok {
+		return []scenarioStep{st}, true
 	}
 	return nil, false
 }

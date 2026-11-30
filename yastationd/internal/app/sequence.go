@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"math"
 	"math/rand"
 	"strings"
@@ -156,10 +157,15 @@ func (a *App) cancelSteps(slot string) {
 	a.seqs.mu.Unlock()
 }
 
+// ringName is the ring effect the step drives: its own, or its expression's ring part ("" none).
+func (st scenarioStep) ringName() string {
+	return cmp.Or(st.Ring, expressions[st.Express].ring)
+}
+
 // stepsHaveRing: some step drives the ring (a ring effect, or an expression with a ring part).
 func stepsHaveRing(steps []scenarioStep) bool {
 	for _, st := range steps {
-		if st.Ring != "" || expressions[st.Express].ring != "" {
+		if st.ringName() != "" {
 			return true
 		}
 	}

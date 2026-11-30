@@ -1,7 +1,6 @@
 package app
 
 import (
-	"strings"
 	"time"
 )
 
@@ -22,7 +21,7 @@ type surfaces struct{ front, ring, sound bool }
 func stepSurfaces(st scenarioStep) surfaces {
 	return surfaces{
 		front: st.anim() != "" || st.Text != "" || st.Else != "" || (st.Express != "" && st.Express != surfaceNone),
-		ring:  st.Ring != "" || st.Outer != "" || expressions[st.Express].ring != "",
+		ring:  st.ringName() != "" || st.Outer != "",
 		sound: st.Sound != "" || st.Phrase != "",
 	}
 }
@@ -38,8 +37,7 @@ func (a *App) showSurfaces(s show) surfaces {
 		return u
 	}
 	// a bare reference: an expression (front, and its ring part) or a front animation
-	e := expressions[strings.Split(s.Ref, ",")[0]]
-	return surfaces{front: true, ring: e.ring != ""}
+	return surfaces{front: true, ring: refExpression(s.Ref).ring != ""}
 }
 
 // momentLayers: the moment's definitions, top first: each pack of the stack that defines it,
@@ -106,13 +104,10 @@ func (a *App) layered(layers [][]show, top int, s0 show) (ring string, sound []s
 func (a *App) showRing(s show) string {
 	steps, ok := a.showSteps(s)
 	if !ok {
-		return expressions[strings.Split(s.Ref, ",")[0]].ring
+		return refExpression(s.Ref).ring
 	}
 	for _, st := range steps {
-		if st.Ring != "" {
-			return st.Ring
-		}
-		if r := expressions[st.Express].ring; r != "" {
+		if r := st.ringName(); r != "" {
 			return r
 		}
 	}
@@ -125,7 +120,7 @@ func (a *App) soundOnly(s show) []scenarioStep {
 	steps, _ := a.showSteps(s)
 	out := make([]scenarioStep, 0, len(steps))
 	silent := true
-	for i, st := range steps {
+	for _, st := range a.timed(steps) {
 		n := scenarioStep{Sound: st.Sound, Phrase: st.Phrase, Ms: st.Ms, Hold: st.Hold}
 		if n.Sound == surfaceNone {
 			n.Sound = ""
@@ -135,9 +130,6 @@ func (a *App) soundOnly(s show) []scenarioStep {
 		}
 		if n.Sound != "" || n.Phrase != "" {
 			silent = false
-		}
-		if n.Ms == 0 && !(st.Hold && i == len(steps)-1) {
-			n.Ms = int(a.stepLength(st) / time.Millisecond)
 		}
 		out = append(out, n)
 	}
@@ -149,12 +141,21 @@ func (a *App) soundOnly(s show) []scenarioStep {
 
 // withoutSound is steps with their sounds taken out, each lasting as long as before.
 func (a *App) withoutSound(steps []scenarioStep) []scenarioStep {
+	out := a.timed(steps)
+	for i := range out {
+		out[i].Sound, out[i].Phrase = "", ""
+	}
+	return out
+}
+
+// timed is a copy of steps with each step's length written into it (but a held last step, which
+// has none), so a step lasts the same after a part that set its length is taken out of it.
+func (a *App) timed(steps []scenarioStep) []scenarioStep {
 	out := make([]scenarioStep, len(steps))
 	for i, st := range steps {
 		if st.Ms == 0 && !(st.Hold && i == len(steps)-1) {
 			st.Ms = int(a.stepLength(st) / time.Millisecond)
 		}
-		st.Sound, st.Phrase = "", ""
 		out[i] = st
 	}
 	return out
