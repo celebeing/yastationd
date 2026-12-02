@@ -66,3 +66,22 @@ func TestPendingReplyTimesOut(t *testing.T) {
 		t.Fatal("no indication that the wait was given up")
 	}
 }
+
+// HA's empty reply: reply/set "none" ends the wait with nothing shown and the connection kept.
+func TestNoReplyEndsTheWaitQuietly(t *testing.T) {
+	a := newExpressApp(t)
+	a.sat = &satellite{a: a}
+	a.sat.setAwaiting(true)
+	a.shows.express(slotVoice, "thinking", time.Minute)
+	a.commands()["reply"]([]byte("none"))
+	if a.sat.awaitingReply() || a.sat.inDialog() {
+		t.Fatal("still waiting after reply/set none")
+	}
+	if a.stage.front.Has("voice") {
+		t.Fatal("the thinking indication stayed")
+	}
+	a.commands()["reply"]([]byte("none")) // nothing pending: a no-op
+	if a.stage.front.Has("voice") {
+		t.Fatal("reply/set none with nothing pending showed something")
+	}
+}

@@ -7,6 +7,11 @@ Assist sentence that replies after a set delay).
 
 - After the transcript HA is silent until the reply: intent-end, tts and run-end arrive within a
   millisecond of each other, the TTS audio ~0.13 s later. Nothing in between.
+- **An empty reply sends nothing at all** (an automation or sentence with
+  `set_conversation_response: ''`): with no speech there is no tts stage, and run-end only updates
+  HA's own state, it is not sent to the satellite. Over Wyoming "no reply" and "a slow reply" look
+  the same; only HA's `assist_satellite` entity shows it (`processing` back to `idle` without
+  `responding`).
 - **HA has no timeout of its own** for the reply stage or the satellite pipeline: it waited the
   full 10 / 30 / 60 / 120 s of the bench and sent no error. The only thing that ends a wait is the
   connection: HA pings 2 s after each pong and drops the connection when 5 s pass without any
@@ -31,6 +36,21 @@ Assist sentence that replies after a set delay).
   shows a sad face.
 - **Music** stays ducked for the whole wait, so music HA starts before its spoken reply comes in
   quietly and lets the reply through.
+- **HA can say there is no reply:** `yastation/<id>/reply/set` with `none` ends a pending reply
+  quietly: no blink, no sad face, the connection kept (HA's run is over), music back up. Without
+  it an empty reply keeps the "thinking" ring and the ducked music until «стоп» or `reply_timeout`.
+  With nothing pending it does nothing. One HA automation covers every silent command:
+
+  ```yaml
+  triggers:
+    - trigger: state
+      entity_id: assist_satellite.<speaker>
+      from: processing
+      to: idle
+  actions:
+    - action: mqtt.publish
+      data: {topic: yastation/<id>/reply/set, payload: none}
+  ```
 - **A late reply is a reply:** audio from HA while a reply is pending gets no announce chime.
 - **«стоп» / «хватит» / «отмена»** while a reply is pending cancel it (connection drop) with a
   blink. HA's action still completes.

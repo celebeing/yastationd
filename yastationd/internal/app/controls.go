@@ -89,6 +89,7 @@ var controls = []control{
 	{obj: "expression", set: (*App).cmdExpressionSelect, state: always(animOff)},
 	{obj: "express", set: (*App).cmdExpress},
 	{obj: "scenario", set: (*App).cmdScenario},
+	{obj: "reply", set: func(a *App, p []byte) { a.sat.onReply(p) }},
 
 	// sound
 	{obj: "volume", set: (*App).cmdVolume, state: func(a *App, _ persistState) (string, bool) {

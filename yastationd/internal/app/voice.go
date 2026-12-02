@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strings"
 	"sync"
 	"time"
 
@@ -274,6 +275,33 @@ func (s *satellite) cancelReply(why string) {
 	s.a.log.Info("voice: giving up on the reply", "why", why)
 	s.setAwaiting(false)
 	s.dropConn("reply cancelled: " + why)
+}
+
+// noReply: HA says its run ended with nothing to say. An empty response sends nothing over Wyoming
+// after the transcript (no tts, and run-end stays inside HA), so the speaker cannot tell it from a
+// slow reply; HA's automation sends reply/set "none" when its satellite goes idle from processing.
+// The wait ends quietly: no moment, no connection drop (the run is over), music comes back up.
+func (s *satellite) noReply() {
+	s.mu.Lock()
+	pending := !s.awaitUntil.IsZero()
+	s.mu.Unlock()
+	if !pending {
+		return
+	}
+	s.a.log.Info("voice: HA ended the run with no reply")
+	s.setAwaiting(false)
+	s.a.shows.unexpress(slotVoice)
+}
+
+// onReply: reply/set. "none" = HA's run ended without a reply (noReply).
+func (s *satellite) onReply(p []byte) {
+	switch v := strings.TrimSpace(string(p)); {
+	case s == nil:
+	case strings.EqualFold(v, "none"):
+		s.noReply()
+	default:
+		s.a.log.Warn("reply: unknown payload", "payload", v)
+	}
 }
 
 // interruptForWake: a wake word while a reply is pending. Buffer the speech, drop the

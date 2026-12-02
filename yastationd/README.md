@@ -183,6 +183,11 @@ also opens a short describe-only connection every ~30 s; connections are concurr
 belongs to the connection that started it. Raw `yastation/<id>/speaker/set`
 (local path / `STOP`) still plays local files for `mqtt.publish` automations.
 
+An HA reply with no speech sends nothing over Wyoming, so the speaker would keep waiting for it
+(the "thinking" ring, music ducked) until `reply_timeout`; `yastation/<id>/reply/set` with `none`
+ends that wait quietly. HA sends it when its satellite entity goes from `processing` back to
+`idle` ([voice-slow-replies.md](../docs/voice-slow-replies.md)).
+
 `follow_up_listen_timeout` limits the wait for speech after a spoken reply to 1–15 seconds;
 0 keeps the usual wait. HA can end the wait earlier. After a timeout, the connection closes to
 cancel the pipeline and HA normally reconnects in about 3 seconds. See

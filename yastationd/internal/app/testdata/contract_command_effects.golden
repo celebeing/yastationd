@@ -135,6 +135,8 @@ express <- "happy"
 scenario <- "{\"steps\":[{\"ring\":\"pulse\",\"ms\":100}]}"
   ring top scenario prio 20, strip follows false
 
+reply <- "none"
+
 notify_mode <- "quiet"
   publishes notify_mode = quiet
   persists notify_mode = "quiet"

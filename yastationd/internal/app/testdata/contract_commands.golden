@@ -10,6 +10,7 @@ base:
   follow_up
   notify
   notify_mode
+  reply
   ring
   ring_animation
   scenario

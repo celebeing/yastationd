@@ -164,6 +164,7 @@ func TestContractCommandEffects(t *testing.T) {
 		{"express", `{"name":"happy","ttl_ms":500}`},
 		{"express", `happy`},
 		{"scenario", `{"steps":[{"ring":"pulse","ms":100}]}`},
+		{"reply", "none"},
 		{"notify_mode", "quiet"},
 		{"notify_mode", "nonsense"},
 		{"display", `{"surface":"matrix","op":"text","args":{"text":"abc"},"ttl_ms":1000}`},
