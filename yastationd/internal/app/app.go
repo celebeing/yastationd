@@ -165,6 +165,7 @@ func (a *App) newBuilder() *mqtt.Builder {
 	b.SoundSPL = a.splOffset() != 0
 	b.VoiceID = a.vid != nil
 	b.Alerts = a.alerts.enabled()
+	b.MusicVolume = a.cfg().VolumeSplit
 	b.AlertsModes = alertsModes
 	return b
 }

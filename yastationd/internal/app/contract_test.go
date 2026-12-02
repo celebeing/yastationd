@@ -314,7 +314,7 @@ func TestControlsCoverTheEntities(t *testing.T) {
 	b := mqtt.NewBuilder(topics, mqtt.Device{Name: "t"})
 	b.RingEffects, b.FollowModes = ringEffects, followModes
 	b.HasAmbilight, b.HasAmbilightFx, b.HARingLight = true, true, true
-	b.Intercom, b.RoomSound, b.VoiceID, b.Alerts = true, true, true, true
+	b.Intercom, b.RoomSound, b.VoiceID, b.Alerts, b.MusicVolume = true, true, true, true, true
 	b.AlertsModes = alertsModes
 	have := map[string]bool{}
 	for _, c := range controls {

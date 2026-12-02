@@ -103,6 +103,11 @@ var controls = []control{
 		pct, err := a.volumePct()
 		return strconv.Itoa(pct), err == nil
 	}},
+	control{obj: "music_volume", set: func(a *App, p []byte) {
+		if v, ok := parseNumber(p, 0, 100); ok {
+			a.volume.setMusic(a, v, 0, false, true)
+		}
+	}, state: stateOf(func(_ *App, s persistState) string { return strconv.Itoa(s.MusicLevel) })}.on(hasVolumeSplit),
 	{obj: "speaker", set: (*App).cmdSpeaker},
 
 	// voice

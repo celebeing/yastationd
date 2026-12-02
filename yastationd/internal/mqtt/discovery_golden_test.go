@@ -119,6 +119,7 @@ func TestDiscoveryGolden(t *testing.T) {
 	b.VoiceID = true
 	b.Alerts = true
 	b.AlertsModes = []string{"off", "quiet", "loud"}
+	b.MusicVolume = true
 	b.SetIntercomPeers([]string{"Kitchen", "Bedroom"})
 	golden(t, "discovery_full.golden", discoveryDump(t, b))
 }

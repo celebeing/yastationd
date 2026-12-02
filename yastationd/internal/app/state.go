@@ -45,6 +45,8 @@ type persistState struct {
 	// it false: with auto on, its level was unused, so it becomes 255 (auto reached that).
 	ClockMax    bool `json:"clock_bright_is_max,omitempty"`
 	MusicVolume int  `json:"music_volume"` // Music Assistant player volume 0..100 (volume "separate")
+	// MusicLevel: with volume_split, music's own volume 0..100 under the speaker's (musicvolume.go).
+	MusicLevel int `json:"music_level"`
 	// VoiceIgnoreGuests: voice ID drops requests from voices the household doesn't know.
 	VoiceIgnoreGuests bool `json:"voice_ignore_guests,omitempty"`
 	// AlertsMode: how this speaker takes Grafana alerts, off|quiet|loud ("" = quiet; alerts.go).
@@ -72,6 +74,7 @@ func defaultState(ringBright, ambilightBright, clockBright int, clockAuto bool) 
 		FollowUp:          "question",
 		Volume:            -1,
 		MusicVolume:       100,
+		MusicLevel:        100,
 		ClockAuto:         clockAuto,
 		ClockBright:       max(clockBright, 1),
 		ClockMax:          true,

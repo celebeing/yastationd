@@ -71,12 +71,15 @@ type Config struct {
 	BrightnessCurve []CurvePoint
 	TZ              string
 
-	VolumeBeep    bool   // tick the board's volume sound on a volume key press
-	AnnounceChime bool   // chime before an announcement (audio from HA with no dialog going on)
-	ClipsDir      string // our converted stock clips (`make clips`), searched before the firmware's
-	ScenariosDir  string // the user's scenarios (*.json), next to the built-in ones
-	VolumeStep    int    // volume curve steps (5 % each) per key press; a voice «громче»/«тише» is 2 presses
-	VolumeMax     int    // the loudest the speaker may go, in % (keys, the ring, HA, music); 100 = no cap
+	VolumeBeep    bool // tick the board's volume sound on a volume key press
+	AnnounceChime bool // chime before an announcement (audio from HA with no dialog going on)
+	// VolumeSplit: music (Music Assistant, Bluetooth) has its own level under the speaker's
+	// volume, moved by the keys while it plays (docs/music-sources.md, "Two volumes").
+	VolumeSplit  bool
+	ClipsDir     string // our converted stock clips (`make clips`), searched before the firmware's
+	ScenariosDir string // the user's scenarios (*.json), next to the built-in ones
+	VolumeStep   int    // volume curve steps (5 % each) per key press; a voice «громче»/«тише» is 2 presses
+	VolumeMax    int    // the loudest the speaker may go, in % (keys, the ring, HA, music); 100 = no cap
 
 	// Hardware overrides of the board profile (effective only if set in the file).
 	AmixerCard   string

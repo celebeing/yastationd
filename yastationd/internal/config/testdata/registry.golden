@@ -119,6 +119,10 @@ volume_beep
   group=sound kind=bool label="Volume key tick"
   flags [runtime sync]
   default ["true"]
+volume_split
+  group=sound kind=bool label="Separate music volume"
+  flags [sync]
+  default ["false"]
 announce_chime
   group=sound kind=bool label="Announcement chime"
   flags [runtime sync]

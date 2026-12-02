@@ -100,7 +100,7 @@ func (a *App) musicVolume() int {
 	if !a.linkedVolume() {
 		return a.store.get().MusicVolume
 	}
-	return a.currentVolumePercent()
+	return a.volume.linkedLevel(a)
 }
 
 func (a *App) onMusicEvent(ev sendspin.Event) {
@@ -136,6 +136,13 @@ func (a *App) onMusicEvent(ev sendspin.Event) {
 		}
 		if time.Since(time.Unix(0, a.music.reported.Load())) < musicEchoQuiet {
 			return // the speaker is being turned here: local wins, the server's events are echoes
+		}
+		if a.cfg().VolumeSplit { // the server's slider is the music's volume (musicvolume.go)
+			if abs(a.store.get().MusicLevel-v) > 1 {
+				a.log.Info("music: server set the music volume", "pct", v)
+				a.volume.setMusic(a, v, 0, false, false)
+			}
+			return
 		}
 		if cur, err := a.volumePct(); err == nil && abs(cur-v) <= 1 {
 			return // our own report coming back (possibly rounded by the server)

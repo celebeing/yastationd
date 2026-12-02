@@ -93,7 +93,7 @@ func (a *App) mediaLoop(stop <-chan struct{}) {
 			if wake || (!busyAt.IsZero() && now.Sub(busyAt) < duckHold) {
 				level = float32(math.Pow(10, float64(a.cfg().MusicDuckDB)/20)) // may change live
 			}
-			a.mediaTick(now, level)
+			a.mediaTick(now, level*musicGain(a.cfg().VolumeSplit, a.store.get().MusicLevel))
 		}
 	}
 }

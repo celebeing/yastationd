@@ -24,6 +24,29 @@ reply, our own playback, a ringing timer, an intercom call) and 1.5 s after, eve
 arbitration, voice ID or HA get the speaker's own music, and until the session holds the duck.
 Only the sources' own levels move, never the master, so `volume_max` caps them all.
 
+## Two volumes: `volume_split`
+
+Configuration → Sound → "Separate music volume" (off by default; a restart key, it adds an HA
+entity). On, the speaker has two volumes, as a phone does: the speaker's (Master: replies,
+announcements, the speaker's sounds) and music's own, so in the living room the answers can be loud
+and the music in the background (`internal/app/musicvolume.go`).
+
+- **Music's volume is a share of the speaker's**, never louder: a gain under Master, the square of
+  its percentage (as the Sendspin player's own volume), applied in the loop above together with the
+  duck. 100 % = music as loud as the voice, which is the one volume of before.
+- **The keys and the ring move the volume in focus:** music's while music plays and the assistant
+  is quiet, the speaker's otherwise (a reply over the music, or no music). The display shows the
+  level being moved; over music there is no tick and no edge sound.
+- **HA:** `number.<speaker>_music_volume` (`yastation/<id>/music_volume/set`, 0..100) beside
+  `volume`; the web app's speaker card shows a Voice and a Music slider. Persisted (`music_level`
+  in the state file).
+- **Linked sliders follow music:** with `sendspin_volume = linked` the player volume in Music
+  Assistant is music's volume (not the speaker's), and with `bluetooth_volume = linked` the phone's
+  slider is. In the separate modes their own volume stays one more level under it.
+- **Later, an automatic voice volume** (following the room's noise) would move Master; it must then
+  move music's gain the other way so music stays where the owner put it. The gain is computed in
+  one place (`musicGain`) for that.
+
 ## Two at once: `music_overlap`
 
 Configuration → Music → Music sources (with `music_duck_db`).

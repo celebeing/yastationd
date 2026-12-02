@@ -56,6 +56,8 @@ type Builder struct {
 	// Notification entity and the event HA says an alert or a notification from.
 	Alerts      bool
 	AlertsModes []string
+	// MusicVolume adds music's own volume (volume_split), beside the speaker's.
+	MusicVolume bool
 
 	mu            sync.Mutex
 	intercomPeers []string
@@ -249,6 +251,16 @@ func (b *Builder) Entities() []Entity {
 			"effect_list":           b.RingEffects,
 			"icon":                  "mdi:led-strip-variant",
 		}}}, entities...)
+	}
+
+	if b.MusicVolume {
+		entities = append(entities, Entity{"number", "music_volume", map[string]any{
+			"name":          "Music volume",
+			"state_topic":   t.State("music_volume"),
+			"command_topic": t.Command("music_volume"),
+			"min":           0, "max": 100, "step": 1,
+			"icon": "mdi:music-note",
+		}})
 	}
 
 	if b.Intercom {

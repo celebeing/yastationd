@@ -308,6 +308,9 @@ func init() {
 	reg(Key{Name: "volume_beep", Group: "sound", Label: "Volume key tick", Runtime: true, Sync: true,
 		Doc: "A tick on each volume key press, the firmware's own sound."},
 		boolV(func(c *Config) *bool { return &c.VolumeBeep }))
+	reg(Key{Name: "volume_split", Group: "sound", Label: "Separate music volume", Sync: true,
+		Doc: "Music (Music Assistant, a phone over Bluetooth) gets a volume of its own, as on a phone: the answers loud, the music in the background. The volume keys and the ring move the music's volume while music plays and the assistant is quiet, and the speaker's volume otherwise; Home Assistant and this app get a second slider. Music never plays louder than the speaker's volume: its volume is a share of it. Off: one volume for everything."},
+		boolV(func(c *Config) *bool { return &c.VolumeSplit }))
 	reg(Key{Name: "announce_chime", Group: "sound", Label: "Announcement chime", Runtime: true, Sync: true,
 		Doc: "A chime before an announcement from Home Assistant."},
 		boolV(func(c *Config) *bool { return &c.AnnounceChime }))

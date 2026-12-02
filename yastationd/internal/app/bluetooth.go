@@ -33,8 +33,13 @@ func (a *App) currentVolumePercent() int {
 
 // onPhoneVolume: a linked phone moved its slider; the speaker follows, capped by volume_max.
 func (a *App) onPhoneVolume(pct int) {
-	if abs(a.currentVolumePercent()-pct) <= 1 {
+	if abs(a.volume.linkedLevel(a)-pct) <= 1 {
 		return // our own report coming back
+	}
+	if a.cfg().VolumeSplit { // the phone's slider is the music's volume (musicvolume.go)
+		a.log.Info("bluetooth: the phone set the music volume", "pct", pct)
+		a.volume.setMusic(a, pct, 0, false, false)
+		return
 	}
 	a.log.Info("bluetooth: the phone set the volume", "pct", pct)
 	a.setMaster(a.volScale().raw(pct), 0, true)
@@ -90,7 +95,7 @@ func (a *App) startBluetooth(ctx context.Context) {
 		}
 	})
 	if a.cfg().BluetoothVolume == "linked" {
-		b.LinkVolume(a.currentVolumePercent, a.onPhoneVolume)
+		b.LinkVolume(func() int { return a.volume.linkedLevel(a) }, a.onPhoneVolume)
 	}
 	a.bluetooth.mu.Lock()
 	a.bluetooth.ctl = b

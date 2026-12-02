@@ -51,6 +51,10 @@ func (a *App) volumePct() (int, error) {
 
 // nudgePercent moves the level by n percent (the ring) and shows it.
 func (a *App) nudgePercent(n int) {
+	if a.volume.musicFocus(a) {
+		a.volume.nudgeMusic(a, n)
+		return
+	}
 	from, err := a.volumePct()
 	if err != nil {
 		a.log.Warn("volume get", "err", err)
@@ -72,6 +76,10 @@ func (a *App) nudgePercent(n int) {
 // nudgeVolume moves Master by n steps of the board's volume curve (5 % each) and shows the local
 // volume bubble.
 func (a *App) nudgeVolume(n int) {
+	if a.volume.musicFocus(a) {
+		a.volume.nudgeMusic(a, n*100/a.prof.Audio.VolumeLevels())
+		return
+	}
 	cur, err := a.mixer.Get(a.prof.Audio.Volume)
 	if err != nil {
 		a.log.Warn("volume get", "err", err)
@@ -223,22 +231,29 @@ func (a *App) setMaster(v, edge int, report bool) {
 	}
 	a.store.update(func(s *persistState) { s.Volume = v })
 	pct := a.volScale().percent(v)
-	if report {
-		a.reportMusicVolume(pct)
+	if !a.cfg().VolumeSplit { // with two volumes, linked sliders are the music's (musicvolume.go)
+		if report {
+			a.reportMusicVolume(pct)
+		}
+		a.reportBluetoothVolume(pct) // a phone's own change comes back as no change there
 	}
-	a.reportBluetoothVolume(pct) // a phone's own change comes back as no change there
 	a.publishState("volume", strconv.Itoa(pct))
+	a.volume.show(a, pct, edge)
+}
+
+// show puts the level on the front display for a moment.
+func (v *volumeView) show(a *App, pct, edge int) {
 	// Local reflex: the level on the front display for a moment (the display's own volume scene:
 	// a number on seg7, the stock rolling digits on orion). The ring stays for colour/animation.
 	if a.front == nil {
 		return
 	}
-	a.volume.once.Do(func() { a.volume.scene = a.front.Volume(a.bright.drive) })
-	a.volume.scene.Set(pct, edge)
+	v.once.Do(func() { v.scene = a.front.Volume(a.bright.drive) })
+	v.scene.Set(pct, edge)
 	// Extend the bubble that is up rather than push it again: a new layer is a new top, and the
 	// screen would fade it in from black on every step of the ring.
 	if !a.stage.front.Keep(slotVolume, volumeBubbleTTL) {
-		a.stage.front.Push(slotVolume, display.PrioLocal, volumeBubbleTTL, a.volume.scene.Render)
+		a.stage.front.Push(slotVolume, display.PrioLocal, volumeBubbleTTL, v.scene.Render)
 	}
 }
 

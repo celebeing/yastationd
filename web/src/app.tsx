@@ -437,6 +437,7 @@ function SpeakerCard(p: { peer: Peer; base: string; ents: Entity[] | null; reloa
     }
   }
   const vol = ent('volume')
+  const music = ent('music_volume') // volume_split: music's own volume
   const health = ent('health')?.value
   const ha = ent('pipeline_ok')?.value
   const micOff = ent('mic_mute')?.value === 'ON'
@@ -494,11 +495,21 @@ function SpeakerCard(p: { peer: Peer; base: string; ents: Entity[] | null; reloa
       <div class="spctl">
         {vol && (
           <div class="ctl">
-            <span class="ctl-name">Volume</span>
-            <VolumeSlider e={vol} send={(v) => send('volume', v)} />
+            <span class="ctl-name" title={music ? 'Replies, announcements and the speaker\'s sounds' : undefined}>
+              {music ? 'Voice' : 'Volume'}
+            </span>
+            <VolumeSlider e={vol} label="Volume" send={(v) => send('volume', v)} />
             <button class={'mute' + (muted ? ' on' : '')} aria-pressed={muted} onClick={toggleMute} title={muted ? 'Back to the volume before' : 'Volume 0'}>
               {muted ? 'Unmute' : 'Mute'}
             </button>
+          </div>
+        )}
+        {music && (
+          <div class="ctl">
+            <span class="ctl-name" title="Music Assistant and Bluetooth, under the voice volume">
+              Music
+            </span>
+            <VolumeSlider e={music} label="Music volume" send={(v) => send('music_volume', v)} />
           </div>
         )}
         {mode && (
@@ -590,7 +601,7 @@ function fmtBytes(b: number) {
   return mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb >= 10 ? Math.round(mb) + ' MB' : mb.toFixed(1) + ' MB'
 }
 
-function VolumeSlider({ e, send }: { e: Entity; send: (v: string) => void }) {
+function VolumeSlider({ e, label, send }: { e: Entity; label: string; send: (v: string) => void }) {
   const [v, setV] = useState(e.value || '0')
   const dragging = useRef(false)
   useEffect(() => {
@@ -600,7 +611,7 @@ function VolumeSlider({ e, send }: { e: Entity; send: (v: string) => void }) {
     <span class="num">
       <input
         type="range"
-        aria-label="Volume"
+        aria-label={label}
         min={e.config.min ?? 0}
         max={e.config.max ?? 100}
         step={e.config.step || 1}
