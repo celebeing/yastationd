@@ -3,6 +3,17 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.38.0 — 2026-12-02
+
+**Voice**
+- Home Assistant can end a pending reply that has no speech: `yastation/<id>/reply/set` with
+  `none`. An empty reply (an automation answering with `set_conversation_response: ''`, such as a
+  music transfer or a silent goodnight) sends nothing over Wyoming, so the speaker used to keep
+  the "thinking" ring and the ducked music until «стоп» or `reply_timeout`, then show a sad face.
+  The command ends the wait quietly: nothing shown or played, the connection kept, music back up.
+  One HA automation covers every silent command: when the speaker's `assist_satellite` goes from
+  `processing` to `idle`, publish it ([slow replies](docs/voice-slow-replies.md)).
+
 ## v0.37.0 — 2026-12-01
 
 **Moments**
