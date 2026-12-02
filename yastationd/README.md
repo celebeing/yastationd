@@ -156,6 +156,7 @@ Design: [`../docs/display-expressions.md`](../docs/display-expressions.md) (`int
 | `expression/set` | the `Expression` select: one name, shown for `animation_duration`, then `off` |
 | `express/set` | a name, or `{"name": "happy", "ttl_ms": 5000}`; `off` clears |
 | `scenario/set` | a name (built-in `hello`, `celebrate`, `goodnight`, `goodmorning`, `startup`, or `<cfw>/scenarios/<name>.json`), an inline `{"steps": [...]}`, or `{"stop": true}`; `goodnight` and `goodmorning` fire the moments of those names, so a pack can change them or give them a sound (their default is the scenario) |
+| `moment/set` | a moment by name (`goodnight`), or one sent as data `{"shows": ["wink", {"steps": [...]}]}`; `silent`, `ttl_ms`, `{"name": …, "stop": true}` ([moments from HA](../docs/display-expressions.md#moments-from-ha)) |
 | `display/cmd` | also `{"surface":"matrix","op":"clip","args":{"name":"ringing","loop":true},"ttl_ms":5000}` and `"op":"frames"` with `[{"seg":["ABFG","","","ABFG"],"ms":300}, {"text":"12:34","ms":500}]`; on the ring `"op":"pixels"` with `{"pixels":[[r,g,b], …]}` (a still frame from pixel 0, clockwise; the rest dark) |
 | `display_caps/state` | what this speaker can show: front kind, ring size, expressions, clips, scenarios |
 

@@ -326,8 +326,27 @@ candidates plays that draft unsaved (6 s at most).
 
 Moments stay above the layers they use: priorities, slots and TTLs are those of the expression
 or scenario a moment resolves to, and the ring and the ambilight follow the same rules as before.
-HA keeps its direct access to expressions, scenarios and patterns; a moment can also be triggered
-from HA (`moment/set`, later) to preview a mapping.
+HA keeps its direct access to expressions, scenarios and patterns.
+
+### Moments from HA
+
+`yastation/<id>/moment/set` fires a moment, so an HA routine says what happened and the theme
+decides what is seen and heard (`internal/app/moment_cmd.go`):
+
+- a bare name, or `{"name": "goodnight"}`: a moment of the catalogue as the worn packs and the
+  built-in theme have it, where the catalogue puts it (its slot, priorities and TTL), exactly as
+  the code fires it; a name outside the catalogue is refused (packs only define catalogue names);
+- `{"shows": [...]}`: a moment sent as data, candidates written as in a pack (references such as
+  `"wink"`, `"say:Привет."`, `"sound:ding|anim:x"`, and `{"steps": [...]}`); the first one this
+  speaker can show plays, as it is, in the slot `moment:ha`. With a `name` beside it, the data
+  lies on top of that moment's layers like a pack above all others: a picture-only show keeps the
+  words or sound of the layers below, and it plays where that moment plays;
+- `"silent": true` beside either: the picture and the ring only (no sound, no words);
+  `"ttl_ms"`: how long a bare expression or a ring stays (default: the catalogue's, and for data
+  without a name `animation_duration`);
+- `{"name": …, "stop": true}` ends a held moment; `{"stop": true}` the one sent as data.
+
+`scenario/set goodnight` and `goodmorning` stay as they were (the same moments).
 
 ### The moment catalogue
 

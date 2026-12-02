@@ -317,11 +317,7 @@ func (a *App) fire(name string) (shown bool, soundEnd time.Duration) {
 func (a *App) fireAs(name string, silent bool) (shown bool, soundEnd time.Duration) {
 	m := catalogued(name)
 	p := m.placement()
-	if m.yield != nil {
-		a.stage.setYield(p.slot, func() bool { return m.yield(a) })
-	} else {
-		a.stage.setYield(p.slot, nil)
-	}
+	m.arm(a)
 	if shown, end := a.shows.showMoment(p, name, silent); shown {
 		return true, end
 	}
@@ -347,6 +343,16 @@ func (m momentInfo) placement() placement {
 	ring := cmp.Or(m.ringPrio, m.prio, display.PrioScenario)
 	return placement{slot: cmp.Or(m.slot, "moment:"+m.Name), front: cmp.Or(m.prio, display.PrioExpression),
 		ring: ring, kept: ring, ttl: m.ttl}
+}
+
+// arm sets the yield of m's slot on a's stage (none when the catalogue gives it none).
+func (m momentInfo) arm(a *App) {
+	slot := m.placement().slot
+	if m.yield != nil {
+		a.stage.setYield(slot, func() bool { return m.yield(a) })
+	} else {
+		a.stage.setYield(slot, nil)
+	}
 }
 
 // endHook ends a held moment of the catalogue: its layers, its sequence and its sound.

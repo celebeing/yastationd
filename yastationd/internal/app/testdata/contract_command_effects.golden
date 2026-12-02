@@ -137,6 +137,15 @@ scenario <- "{\"steps\":[{\"ring\":\"pulse\",\"ms\":100}]}"
 
 reply <- "none"
 
+moment <- "goodnight"
+
+moment <- "{\"shows\":[{\"steps\":[{\"ring\":\"pulse\",\"ms\":100}]}],\"ttl_ms\":500}"
+  ring top moment:ha prio 20, strip follows false
+
+moment <- "{\"name\":\"goodnight\",\"stop\":true}"
+
+moment <- "no-such-moment"
+
 notify_mode <- "quiet"
   publishes notify_mode = quiet
   persists notify_mode = "quiet"

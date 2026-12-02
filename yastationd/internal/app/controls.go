@@ -89,6 +89,13 @@ var controls = []control{
 	{obj: "expression", set: (*App).cmdExpressionSelect, state: always(animOff)},
 	{obj: "express", set: (*App).cmdExpress},
 	{obj: "scenario", set: (*App).cmdScenario},
+	{obj: "moment", set: func(a *App, p []byte) {
+		if c, err := parseMomentCmd(p); err != nil {
+			a.log.Warn("moment", "err", err)
+		} else {
+			c.run(a)
+		}
+	}},
 	{obj: "reply", set: func(a *App, p []byte) { a.sat.onReply(p) }},
 
 	// sound

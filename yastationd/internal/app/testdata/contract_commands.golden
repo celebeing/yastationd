@@ -8,6 +8,7 @@ base:
   express
   expression
   follow_up
+  moment
   notify
   notify_mode
   reply
