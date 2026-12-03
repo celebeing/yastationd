@@ -2,6 +2,8 @@
 
 Status: designed (2026-10-31), not built. The measurement half is shipped
 ([acoustic-calibration.md](../acoustic-calibration.md)); this is the correction half.
+Its measurement source changes: [phone-room-calibration-plan.md](phone-room-calibration-plan.md)
+(2026-12-04) measures with a phone at the listening position instead of the speaker's own mics.
 Everything below is **software-only, per-speaker opt-in, reversible**; the amplifier's
 I²C/DSP registers are never touched ([porting-a-speaker.md](../porting-a-speaker.md)).
 

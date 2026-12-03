@@ -272,7 +272,8 @@ does not block array-phase work. The first experiment will still tell us whether
 
 **Status:** measured on orion (2026-10-30); offline analyzer built; on-device measurement
 shipped (2026-10-31, [acoustic-calibration.md](acoustic-calibration.md)) — report only;
-correction not built.
+correction not built. The correction will measure with a phone at the listening position
+instead: [research/phone-room-calibration-plan.md](research/phone-room-calibration-plan.md).
 
 An orion can record its own six-channel `TDMOUTB` digital playback reference together with the
 raw PDM microphones. A low-level logarithmic sweep and cross-spectrum analysis now measure a
