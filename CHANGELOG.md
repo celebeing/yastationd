@@ -3,6 +3,23 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.39.0 — 2026-12-03
+
+**Sound**
+- Music can have a volume of its own, as on a phone: Configuration → Sound → "Separate music
+  volume" (`volume_split`, off by default). The speaker's volume is then the voice (replies,
+  announcements, the speaker's sounds), and music from Music Assistant or a phone over Bluetooth
+  plays at its own volume under it: the answers loud, the music in the background. The keys and
+  the ring move the music volume while music plays and the assistant is quiet. Home Assistant gets
+  a "Music volume" entity, the web app a Music slider; a linked Music Assistant or phone slider
+  moves the music volume ([music sources](docs/music-sources.md#two-volumes-volume_split)).
+
+**Moments**
+- Home Assistant can fire a moment: `yastation/<id>/moment/set` with a moment's name runs it as
+  the worn packs and the built-in theme have it, and `{"shows": [...]}` sends a moment as data,
+  written as in a pack, by itself or on top of a named moment; `silent`, `ttl_ms` and `stop`
+  beside them ([moments from HA](docs/display-expressions.md#moments-from-ha)).
+
 ## v0.38.0 — 2026-12-02
 
 **Voice**
