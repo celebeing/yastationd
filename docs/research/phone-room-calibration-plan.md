@@ -1,6 +1,6 @@
 # Room calibration with a phone as the measurement mic: master plan
 
-Status: plan (2026-12-04), nothing built. It replaces the measurement half of
+Status: plan (2026-12-04), nothing built; the prior-art search is done (below). It replaces the measurement half of
 [acoustic-correction-design.md](acoustic-correction-design.md), which measured with the speaker's
 own mics. The correction half of that design stays: cuts-only biquads in a custom ALSA PCM
 plugin, ≤ 0 dB ceiling, per-speaker opt-in. The shipped self-measurement
@@ -73,25 +73,51 @@ plain HTTP on the LAN. Options:
 
 To decide after the prototype.
 
-## Bonus: the mic curves existing apps already have
+## Bonus: the mic curves existing apps already have (searched 2026-12-04)
 
-If the per-model curves can be taken from existing apps, absolute measurement works too (no
-near-field step, and the low end compensated), and Android stops being second-class. Where to
-look:
+The search covered app packages, measurement apps, open datasets and other vendors' calibration
+apps. **No per-model curve table can be downloaded anywhere.** What exists:
 
-- **The Sonos app**, for Trueplay's per-iPhone tables: bundled in the app, or fetched from the
-  vendor's servers.
-- **Measurement apps** that ship per-device calibration presets: AudioTools (iOS), SignalScope
-  (iOS), the Android sound-meter apps (often only a dB offset per model, not a curve).
-- **Public data:** REW and audio forum threads with measured phone mic curves; papers on
-  smartphone mics as sound level meters.
+- **Kept private.** Sonos Trueplay measures every new iPhone (its tech blog says so) and treats
+  Android as infeasible: mics vary "sometimes even depending on the carrier". AudioTools (iOS)
+  claims per-model curves, probably fetched from its server. Reaching either needs the iOS app
+  decrypted, which we rule out. Android's Quick Tune uses the speaker's own mics.
+- **WiiM Home** ships iPhone/iPad calibration files. It cut the built-in-mic range to
+  50 Hz–4 kHz. The promised Android files were not found.
+- **Only an offset in the open apps.** NoiseCapture and OpeNoise apply a single dB gain. The
+  NoiseCapture crowd data (ODbL: the phone model plus third-octave levels) might yield
+  statistical fingerprints, but that would be research, not a table. AudioTool's user group
+  shares hand-made calibration files.
+- **EasyEyes** (arXiv 2510.25048) is the closest prior art: a browser on the phone,
+  `getUserMedia` with processing off, and per-model gain and phase profiles measured against a
+  UMIK, iPhones first.
+  - The profiles are only reached through their front end; no data licence is stated.
+  - Eight repeats on one iPhone spread 1.4 dB at 1 kHz, and clearly more at 20–100 Hz, so they
+    correct from 100 Hz up only.
+- **The near-field step is what vendors converged on.** Bose CustomTune first "pre-calibrates"
+  the phone lying on the soundbar. Cambridge Audio RoomMagic (2026) takes the first measurement
+  next to the speaker "to calibrate for the phone's built-in microphone". This is the relative
+  measurement above, done by others.
+- **Low end and OS path.**
+  - Wagner (IOA 2018) found every iPhone from the 3GS to the X within ±2 dB of a class-1 mic over
+    80 Hz–8 kHz, and Android models off by up to ±9 dB.
+  - The AudioTools manual (2026) reports a steep iOS high-pass from about 250 Hz.
+  - Android's `UNPROCESSED` source only promises ±10 dB over 100–7000 Hz, and only on phones
+    that declare it.
+  - Which session mode Safari uses for `getUserMedia` is undocumented, and no browser-versus-native
+    comparison exists.
+- **A platform lead.** On Android, `AudioManager.getMicrophones()` (API 28+) reports
+  `MicrophoneInfo.getFrequencyResponse()` and the sensitivity from the phone's own audio config.
+  These are often empty; a native app could read them, a page cannot.
 
-Rules if we find them:
-- Treat the extracted data as vendor data. It goes to the private vendor repo, never to this
-  public one (the same rule as vendor binaries).
-- The CFW only loads a curve file the owner supplies.
-- Static inspection only: the apps' code is never run outside the phone it was installed on
-  (the house rule for foreign data).
+Conclusion: the near-field relative measurement is the method, and a per-model table at most a
+fallback for the absolute level. The prototype must measure the low-end signal-to-noise ratio
+in the phone's browser, below 100–250 Hz, where the modes are.
+
+If such data turns up anyway:
+- it is vendor data: it goes to the private vendor repo, never this public one;
+- the CFW only loads a curve file the owner supplies;
+- the apps are inspected statically only, never run.
 
 ## Phases
 
