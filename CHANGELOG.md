@@ -3,6 +3,31 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.40.0 — 2026-12-09
+
+**Sound**
+- A quiet answer to a quiet voice: Configuration → Sound → "Quiet answer to a quiet voice"
+  (`soft_reply`, off by default). A request said quietly in a quiet room is answered below the
+  speaker's volume: the listening sound, the answer and the rest of that dialog come down toward
+  a **Quiet volume**, a second slider under the volume on the speaker's card and a "Quiet volume"
+  entity in Home Assistant, on the same 0..100 scale as the volume. The speaker's volume stays
+  the top: a living room speaker set loud answers an ordinary voice as loud as before, and a
+  speaker already at or under its quiet volume is not changed. The speaker goes by how loud
+  «Алиса» was at its mic ("Quiet answer: a voice under", `soft_reply_from`, 55 dB SPL: the way
+  down starts there and ends 10 dB lower) and by the room's noise (in a noisy room nothing
+  changes). Announcements, alerts, notifications, timers and calls keep the speaker's volume
+  ([soft replies](docs/soft-reply.md)).
+
+**Moments**
+- A sound in a moment's step can have a volume of its own: `"volume"` beside `"sound"` or
+  `"phrase"`, in percent of the speaker's volume (50 sounds about half as loud; never louder).
+  The moments editor has a field for it beside the sound
+  ([asset packs](docs/asset-packs.md#phase-1-sounds-in-moments-one-hook-per-event)).
+
+**Porting**
+- A board profile key `audio.volume_db`: the amp's gain in dB at the bottom and the top of the
+  volume control, which the quiet answers need; set for the three supported boards.
+
 ## v0.39.0 — 2026-12-03
 
 **Sound**
