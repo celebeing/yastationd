@@ -43,7 +43,9 @@ and the music in the background (`internal/app/musicvolume.go`).
 - **Linked sliders follow music:** with `sendspin_volume = linked` the player volume in Music
   Assistant is music's volume (not the speaker's), and with `bluetooth_volume = linked` the phone's
   slider is. In the separate modes their own volume stays one more level under it.
-- **Later, an automatic voice volume** (following the room's noise) would move Master; it must then
+- **A quiet answer to a quiet voice** ([soft-reply.md](soft-reply.md)) turns the dialog's own
+  audio down under Master and leaves Master, and so the music, alone.
+- **Later, a voice volume that also goes up** (in a noisy room) would move Master; it must then
   move music's gain the other way so music stays where the owner put it. The gain is computed in
   one place (`musicGain`) for that.
 

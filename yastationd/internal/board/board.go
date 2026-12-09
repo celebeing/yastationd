@@ -167,6 +167,7 @@ type AudioSpec struct {
 	VolumeMax              int           // its maximum raw value
 	VolumeDefault          int           // raw volume set on first start, before the user ever set one (0 = leave the boot value)
 	VolumeMap              []VolumePoint // stock volume curve; nil = a straight line over 20 levels
+	VolumeDB               [2]float64    // the amp's gain in dB at raw 0 and at VolumeMax, linear between; both 0 = not known
 	Unmute                 []string      // amixer cset lines run before playback
 	Bluetooth              bool          // phones pair from the web app for A2DP audio (docs/bluetooth.md)
 	BluetoothVolume        string        // full control name of the Bluetooth softvol ("" = none)
@@ -237,6 +238,15 @@ func (a AudioSpec) RawFromPercent(pct int) int {
 // PercentFromRaw is the inverse of RawFromPercent.
 func (a AudioSpec) PercentFromRaw(raw int) int {
 	return int(math.Round(a.LevelFromRaw(raw) * 100 / float64(a.VolumeLevels())))
+}
+
+// DBBetween is how many dB louder raw value to plays than from (negative: quieter); 0 when the
+// board's dB range is not known (VolumeDB).
+func (a AudioSpec) DBBetween(from, to int) float64 {
+	if a.VolumeMax <= 0 {
+		return 0
+	}
+	return float64(to-from) * (a.VolumeDB[1] - a.VolumeDB[0]) / float64(a.VolumeMax)
 }
 
 // StepVolume moves raw by n whole levels (negative = down), snapping to the level grid first, so
@@ -458,6 +468,14 @@ func (p *Profile) set(k, v string, cleared map[string]bool) error {
 		p.Audio.VolumeDefault, err = strconv.Atoi(v)
 	case k == "audio.volume_map":
 		p.Audio.VolumeMap, err = parseVolumeMap(v)
+	case k == "audio.volume_db":
+		lo, hi, ok := strings.Cut(v, ",")
+		if !ok {
+			return fmt.Errorf("audio.volume_db wants two values, dB at 0 and at the top: %q", v)
+		}
+		if p.Audio.VolumeDB[0], err = strconv.ParseFloat(strings.TrimSpace(lo), 64); err == nil {
+			p.Audio.VolumeDB[1], err = strconv.ParseFloat(strings.TrimSpace(hi), 64)
+		}
 	case k == "audio.unmute":
 		list(&p.Audio.Unmute)
 	case k == "audio.bluetooth":

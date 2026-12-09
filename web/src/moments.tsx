@@ -36,7 +36,7 @@ const hasAnim = (name: string, cat: MomentCatalog) => name.split(',').some((n) =
 function stepParts(st: Step): string[] {
   const ring = st.ring && `ring ${st.ring}${st.color ? ' ' + hex(st.color) : ''}`
   const outer = st.outer && `outer ring ${st.outer}`
-  return [st.express, st.anim || st.matrix, ring, outer, st.text && `“${st.text}”`, st.sound && `sound ${st.sound}`, st.phrase && `say ${st.phrase}`, st.say && `says “${st.say}”`].filter(Boolean) as string[]
+  return [st.express, st.anim || st.matrix, ring, outer, st.text && `“${st.text}”`, st.sound && `sound ${st.sound}${st.volume ? ` at ${st.volume}%` : ''}`, st.phrase && `say ${st.phrase}${st.volume ? ` at ${st.volume}%` : ''}`, st.say && `says “${st.say}”`].filter(Boolean) as string[]
 }
 
 /** describe: one line for a candidate. */
@@ -429,7 +429,8 @@ function SequenceEditor({ steps, cat, stage, onChange }: { steps: Step[]; cat: M
         const hold = i === last && !!st.hold
         const auto = k === 'anim' ? animMs(st.anim || st.matrix) : undefined
         const snd = st.sound || st.phrase || ''
-        const setSound = (name: string, phrase: boolean) => set(i, { ...st, sound: name && !phrase ? name : undefined, phrase: name && phrase ? name : undefined })
+        const setSound = (name: string, phrase: boolean) =>
+          set(i, { ...st, sound: name && !phrase ? name : undefined, phrase: name && phrase ? name : undefined, volume: name ? st.volume : undefined })
         const colour = k === 'ring' && (cat.colour_effects || []).includes(st.ring || '')
         return (
           <div class="row step">
@@ -484,6 +485,23 @@ function SequenceEditor({ steps, cat, stage, onChange }: { steps: Step[]; cat: M
               </select>
             )}
             {k !== 'pause' && k !== 'say' && <SoundPicker name={snd} phrase={!!st.phrase} cat={cat} none={k !== 'sound'} onChange={setSound} />}
+            {snd && (
+              <input
+                class="ms"
+                type="number"
+                min="1"
+                max="100"
+                step="5"
+                value={st.volume || ''}
+                placeholder="100"
+                title="The sound's volume, percent of the speaker's volume; empty = 100. 50 sounds about half as loud."
+                onInput={(e) => {
+                  const v = Math.min(100, Math.max(0, Math.round(+e.currentTarget.value || 0)))
+                  set(i, { ...st, volume: v > 0 && v < 100 ? v : undefined })
+                }}
+              />
+            )}
+            {snd && <span class="muted small">%</span>}
             {k !== 'pause' && (
               <input class="say" value={st.say || ''} placeholder="words to say" title="Home Assistant says these words in the assistant's voice (needs the Say aloud automation)" onInput={(e) => set(i, { ...st, say: e.currentTarget.value || (k === 'say' ? '' : undefined) })} />
             )}

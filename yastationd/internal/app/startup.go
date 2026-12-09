@@ -255,5 +255,14 @@ func (a *App) wire() {
 	a.strip.followed, a.strip.musicFresh = a.followedStrip, a.music.levelsFresh
 	a.strip.tap = func(px []hw.RGBW) { a.tap.Ambilight(px) }
 	a.alerts.store = func() *stateStore { return a.store }
+	a.volume.soft.cfg, a.volume.soft.log = a.cfg, a.log
+	a.volume.soft.levels = softLevels(func() *roomSound { return a.room }, a.splOffset)
+	a.volume.soft.over = func() float64 { // Master as last set (the state), not a mixer read
+		st := a.store.get()
+		if st.Volume < 0 {
+			return 0
+		}
+		return a.prof.Audio.DBBetween(a.volScale().raw(st.QuietLevel), st.Volume)
+	}
 	a.alerts.sub = func(topic string, fn func([]byte)) { a.mqtt.Subscribe(topic, fn) }
 }

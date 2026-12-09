@@ -298,7 +298,7 @@ A step is the scenario step, everything in it at once: `express` (an expression,
 does not have it), `ring` (a ring effect; the shapes `pulse`, `comet`, `blink`, `flash`, `beacon`, `solid`
 take `color` [r,g,b] and `period` ms; `strip`: `follow` makes Station 3's rear strip follow this
 ring at the back, [asset-packs.md](asset-packs.md#what-a-default-can-use)), `text`, `sound` (a sound name, mixed beside everything
-else; `a|b` = a, else b) or `phrase` (said as speech), `say` (words Home Assistant says in the
+else; `a|b` = a, else b) or `phrase` (said as speech), `volume` (that sound's volume, percent of the speaker's), `say` (words Home Assistant says in the
 assistant's voice, [asset-packs.md](asset-packs.md)), and `ms`. `ms` left out takes the
 animation's own length, else the sound's (2 s without either); a step with nothing but `ms` is a
 pause. The last step may `hold`: it stays, looping (its sound too, 1.5 s apart), until the moment

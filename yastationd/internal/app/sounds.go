@@ -94,21 +94,43 @@ func (lb *library) soundNames() []string {
 	return out
 }
 
-// playSound plays a sound name on channel beside everything else (a newer sound on the same
-// channel cuts it); phrase plays it as speech instead, stopping other playback first. False when
-// the name has no sound here.
-func (a *App) playSound(channel, name string, phrase bool) bool {
-	p := a.shows.lib.soundPath(name)
+// cue is a sound a show plays: its name, whether it is said as speech (other playback stops
+// first), and its volume in percent of the speaker's (a step's "volume"; 0 = 100).
+type cue struct {
+	name   string
+	phrase bool
+	volume int
+}
+
+// gain is the cue's own volume as a factor: the square of its share of the speaker's volume, as
+// the music's volume under Master is (musicGain), so 50 sounds about half as loud.
+func (c cue) gain() float64 {
+	if c.volume <= 0 || c.volume >= 100 {
+		return 1
+	}
+	f := float64(c.volume) / 100
+	return f * f
+}
+
+// playSound plays a cue on channel beside everything else (a newer sound on the same channel
+// cuts it), or as speech. False when its name has no sound here. The voice dialog's sounds
+// follow its soft reply too (softreply.go).
+func (a *App) playSound(channel string, c cue) bool {
+	p := a.shows.lib.soundPath(c.name)
 	if p == "" || a.player == nil {
 		return false
 	}
-	if phrase {
-		a.announce(p)
+	gain := c.gain()
+	if channel == slotVoice || channel == soundSlot(slotVoice) {
+		gain *= a.volume.soft.gain(false)
+	}
+	if c.phrase {
+		a.announce(p, gain)
 		return true
 	}
 	a.unmute()
-	if err := a.player.BlipOn(channel, p); err != nil {
-		a.log.Warn("sound", "name", name, "err", err)
+	if err := a.player.BlipOn(channel, p, gain); err != nil {
+		a.log.Warn("sound", "name", c.name, "err", err)
 		return false
 	}
 	return true

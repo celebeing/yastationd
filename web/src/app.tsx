@@ -438,6 +438,7 @@ function SpeakerCard(p: { peer: Peer; base: string; ents: Entity[] | null; reloa
   }
   const vol = ent('volume')
   const music = ent('music_volume') // volume_split: music's own volume
+  const quiet = ent('quiet_volume') // soft_reply: the volume a low voice is answered at
   const health = ent('health')?.value
   const ha = ent('pipeline_ok')?.value
   const micOff = ent('mic_mute')?.value === 'ON'
@@ -510,6 +511,14 @@ function SpeakerCard(p: { peer: Peer; base: string; ents: Entity[] | null; reloa
               Music
             </span>
             <VolumeSlider e={music} label="Music volume" send={(v) => send('music_volume', v)} />
+          </div>
+        )}
+        {quiet && (
+          <div class="ctl">
+            <span class="ctl-name" title="A request said quietly in a quiet room is answered at this volume, on the same scale as the volume above. At or above that volume it changes nothing.">
+              Quiet
+            </span>
+            <VolumeSlider e={quiet} label="Quiet volume" send={(v) => send('quiet_volume', v)} />
           </div>
         )}
         {mode && (

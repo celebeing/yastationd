@@ -47,6 +47,8 @@ type persistState struct {
 	MusicVolume int  `json:"music_volume"` // Music Assistant player volume 0..100 (volume "separate")
 	// MusicLevel: with volume_split, music's own volume 0..100 under the speaker's (musicvolume.go).
 	MusicLevel int `json:"music_level"`
+	// QuietLevel: with soft_reply, the volume 0..100 a low voice is answered at (softreply.go).
+	QuietLevel int `json:"quiet_level"`
 	// VoiceIgnoreGuests: voice ID drops requests from voices the household doesn't know.
 	VoiceIgnoreGuests bool `json:"voice_ignore_guests,omitempty"`
 	// AlertsMode: how this speaker takes Grafana alerts, off|quiet|loud ("" = quiet; alerts.go).
@@ -75,6 +77,7 @@ func defaultState(ringBright, ambilightBright, clockBright int, clockAuto bool) 
 		Volume:            -1,
 		MusicVolume:       100,
 		MusicLevel:        100,
+		QuietLevel:        30,
 		ClockAuto:         clockAuto,
 		ClockBright:       max(clockBright, 1),
 		ClockMax:          true,

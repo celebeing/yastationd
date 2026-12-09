@@ -150,6 +150,8 @@ log_level = debug
 # theme = <pack id>
 # theme_here = <pack id>         (this speaker's own theme in place of theme, never shared; Apply here)
 # volume_split   = false        (music gets its own volume under the speaker's; keys move it while music plays)
+# soft_reply     = false        (a quiet «Алиса» in a quiet room is answered quieter; docs/soft-reply.md)
+# soft_reply_from = 55          (a voice counts as low under this level at the mic, dB SPL)
 # announce_chime = true         (a chime before an HA announcement; needs `make sounds`)
 # Music Assistant player (docs/music-sendspin.md). Off by default.
 # sendspin          = true

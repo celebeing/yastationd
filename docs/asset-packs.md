@@ -49,6 +49,13 @@ call's duration, the setup gesture's progress, a track title, a video, HA's comm
   assistant's answers go on); a newer sound in the same slot cuts the older one, other slots'
   sounds and a call's ring tone are not touched.
 - `phrase`: a sound name played as speech: it stops other playback first (like the error phrase).
+- `volume`: the volume of the step's `sound` or `phrase`, in percent of the speaker's volume
+  (`"sound": "hm", "volume": 50`); absent or 100 = as it is, and never louder. The gain is the
+  square of the share, as the music's volume under the speaker's is, so 50 sounds about half as
+  loud (−12 dB) and 25 a quarter. It is applied to the samples on the way to aplay (the mixer
+  has one volume), goes with the sound into the layers per surface, and repeats with a held
+  step's sound. A reference (`sound:hm`) has no volume: write a step. `say` is not covered (Home
+  Assistant's voice comes as a reply).
 - `say`: words, not a file: Home Assistant says them in the assistant's voice
   (`"say": "Спокойной ночи."`; [alerts.md](alerts.md), "Saying aloud"). The text is taken as it
   is (no random choice, no fallbacks). It needs HA and the Say aloud automation, comes a second
@@ -161,8 +168,8 @@ fallback, the sound and how it plays, the conditions), with no packs and no owne
 change to the default theme must keep it green or change it on purpose.
 
 **The web app:** a sound or a ring effect as a candidate; in a sequence, a sound (or speech)
-beside any step, sound and pause steps, a colour and period for the ring shapes, and a fallback
-front for an animation the display lacks. The catalogue lists the sounds this speaker has.
+beside any step with its volume in percent, sound and pause steps, a colour and period for the
+ring shapes, and a fallback front for an animation the display lacks. The catalogue lists the sounds this speaker has.
 
 ## Phase 2: the theme stack and packs on the speaker
 

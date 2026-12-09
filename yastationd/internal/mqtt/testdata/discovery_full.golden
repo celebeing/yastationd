@@ -439,6 +439,34 @@ homeassistant/number/yastation_t1/music_volume/config
   "unique_id": "yastation_t1_music_volume"
 }
 
+homeassistant/number/yastation_t1/quiet_volume/config
+{
+  "availability_topic": "yastation/t1/availability",
+  "command_topic": "yastation/t1/quiet_volume/set",
+  "device": {
+    "connections": [
+      [
+        "mac",
+        "02:00:00:00:00:01"
+      ]
+    ],
+    "identifiers": [
+      "yastation_t1"
+    ],
+    "manufacturer": "m",
+    "model": "Station",
+    "name": "Test",
+    "sw_version": "v0"
+  },
+  "icon": "mdi:volume-low",
+  "max": 100,
+  "min": 0,
+  "name": "Quiet volume",
+  "state_topic": "yastation/t1/quiet_volume/state",
+  "step": 1,
+  "unique_id": "yastation_t1_quiet_volume"
+}
+
 homeassistant/number/yastation_t1/volume/config
 {
   "availability_topic": "yastation/t1/availability",

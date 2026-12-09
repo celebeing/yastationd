@@ -1,10 +1,12 @@
 package hw
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -12,6 +14,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // Mixer shells out to amixer; linking the device's armhf libasound would undo the static build.
@@ -127,7 +131,8 @@ type Player struct {
 // BlipOn plays a short sound beside whatever is playing (dmix mixes them), without touching the
 // playback state: no OnState, and Play/Stream/Stop don't cut it. A new blip cuts the previous one
 // of the same channel only, so a burst of key presses gives one tick each instead of a pile-up.
-func (p *Player) BlipOn(channel, path string) error {
+// gain below 1 plays it that much quieter (wavSource).
+func (p *Player) BlipOn(channel, path string, gain float64) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	p.mu.Lock()
 	if c := p.blips[channel]; c != nil {
@@ -138,7 +143,7 @@ func (p *Player) BlipOn(channel, path string) error {
 	}
 	p.blips[channel] = cancel
 	p.mu.Unlock()
-	cmd := aplayCmd(ctx, "-q", "-D", p.Device, path)
+	cmd := p.fileCmd(ctx, path, gain)
 	if err := cmd.Start(); err != nil {
 		cancel()
 		return err
@@ -157,10 +162,25 @@ func (p *Player) StopBlipOn(channel string) {
 	}
 }
 
-// Play starts playing path, not waiting for it (Start without the handles).
-func (p *Player) Play(path string) error {
-	_, _, err := p.Start(path)
+// Play starts playing path, not waiting for it (Start without the handles); gain below 1 plays
+// it that much quieter.
+func (p *Player) Play(path string, gain float64) error {
+	_, _, err := p.start(path, gain)
 	return err
+}
+
+// fileCmd is the aplay that plays the WAV at path. With a gain below 1 the file is read, its
+// samples scaled and the result handed to aplay on stdin (the mixer has one volume for
+// everything, so a quieter sound is made here); a file that is not 16-bit PCM plays as it is.
+func (p *Player) fileCmd(ctx context.Context, path string, gain float64) *exec.Cmd {
+	if gain < 1 {
+		if b, err := os.ReadFile(path); err == nil && pcm.ScaleWAV(b, gain) == nil {
+			cmd := aplayCmd(ctx, "-q", "-D", p.Device)
+			cmd.Stdin = bytes.NewReader(b)
+			return cmd
+		}
+	}
+	return aplayCmd(ctx, "-q", "-D", p.Device, path)
 }
 
 // ErrCut is what Start's done channel carries when the playback was cut short: by Stop, by its
@@ -172,6 +192,10 @@ var ErrCut = errors.New("playback cut")
 // stop cuts this playback only: once a later Play/Stream has taken over it does nothing, so a
 // caller can never silence someone else's sound with it.
 func (p *Player) Start(path string) (done <-chan error, stop func(), err error) {
+	return p.start(path, 1)
+}
+
+func (p *Player) start(path string, gain float64) (done <-chan error, stop func(), err error) {
 	p.mu.Lock()
 	if p.cancel != nil {
 		p.cancel()
@@ -182,7 +206,7 @@ func (p *Player) Start(path string) (done <-chan error, stop func(), err error) 
 	gen := p.gen
 	p.mu.Unlock()
 
-	cmd := aplayCmd(ctx, "-q", "-D", p.Device, path)
+	cmd := p.fileCmd(ctx, path, gain)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {

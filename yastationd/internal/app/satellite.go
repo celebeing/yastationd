@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 	"github.com/celebeing/yastationd/yastationd/internal/version"
 	"github.com/celebeing/yastationd/yastationd/internal/wyoming"
 )
@@ -234,6 +235,9 @@ func (s *satellite) startStream(c *wyoming.Conn, f wyoming.AudioFormat) *sndStre
 	if err != nil {
 		a.log.Warn("wyoming: start aplay", "err", err)
 		return nil
+	}
+	if !announce { // an answer: as quiet as its request asked (softreply.go)
+		w = pcm.Gain(w, a.volume.soft.gain(true))
 	}
 	st := &sndStream{owner: c, rate: rate, channels: channels, q: make(chan []byte, sndQueueLen),
 		done: done, start: time.Now()}

@@ -58,6 +58,8 @@ type Builder struct {
 	AlertsModes []string
 	// MusicVolume adds music's own volume (volume_split), beside the speaker's.
 	MusicVolume bool
+	// QuietVolume adds the volume a low voice is answered at (soft_reply).
+	QuietVolume bool
 
 	mu            sync.Mutex
 	intercomPeers []string
@@ -260,6 +262,16 @@ func (b *Builder) Entities() []Entity {
 			"command_topic": t.Command("music_volume"),
 			"min":           0, "max": 100, "step": 1,
 			"icon": "mdi:music-note",
+		}})
+	}
+
+	if b.QuietVolume {
+		entities = append(entities, Entity{"number", "quiet_volume", map[string]any{
+			"name":          "Quiet volume",
+			"state_topic":   t.State("quiet_volume"),
+			"command_topic": t.Command("quiet_volume"),
+			"min":           0, "max": 100, "step": 1,
+			"icon": "mdi:volume-low",
 		}})
 	}
 

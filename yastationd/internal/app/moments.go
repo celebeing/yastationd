@@ -19,7 +19,7 @@ type showHost interface {
 	putOuter(slot string, prio int, ttl time.Duration, name string, r ringFunc)
 	outerEffect(slot, outer, ring string) string
 	marqueeOf(text string) display.RenderFunc[display.FrontFrame]
-	playSound(channel, name string, phrase bool) bool
+	playSound(channel string, c cue) bool
 	stopSound(slot string)
 	say(text string) // asks Home Assistant to say it (alertState.say)
 }

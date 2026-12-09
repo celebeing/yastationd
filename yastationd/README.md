@@ -206,6 +206,9 @@ voice session, a reply pending, HA audio, our own playback, a ringing timer; bac
 and with `sendspin_volume = linked` maps the player volume in MA onto the speaker's volume and
 reports local changes back. With `volume_split = true` music has its own volume under the
 speaker's (`music_volume`, the keys move it while music plays; [`../docs/music-sources.md`](../docs/music-sources.md)).
+With `soft_reply = true` a request said quietly in a quiet room is answered below the speaker's
+volume, down to the `quiet_volume` option ([`../docs/soft-reply.md`](../docs/soft-reply.md)); a moment's step
+may give its sound a volume of its own (`"volume"`, [`../docs/asset-packs.md`](../docs/asset-packs.md)).
 Volume key ticks are skipped while music plays. On the front display
 (`internal/app/musicdisplay.go`): a new track's title, pause/resume animations, and on pixel
 screens the spectrum under the clock (`music_title`, `music_clips`, `music_levels`). Design and

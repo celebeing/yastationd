@@ -79,6 +79,8 @@ volume_beep  = true
 # music_levels    = true
 # Chime before an HA announcement (needs `make sounds`).
 # volume_split    = false                            (music gets its own volume under the speaker's)
+# soft_reply      = false                            (a quiet «Алиса» in a quiet room is answered quieter; docs/soft-reply.md)
+# soft_reply_from = 55                               (a voice counts as low under this level at the mic, dB SPL)
 # announce_chime  = true
 
 # --- Wi-Fi setup mode (docs/wifi-setup.md): mute the mic, then hold the voice key for 5 s; the speaker

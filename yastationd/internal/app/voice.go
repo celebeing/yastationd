@@ -143,6 +143,9 @@ func (s *satellite) startListeningWith(src string, held *heldWake, dialogFollow 
 	s.setAwaiting(false) // a new session supersedes a reply still pending
 
 	a.log.Info("voice: listening", "src", src)
+	if src == srcKey {
+		a.volume.soft.forget() // no wake word to go by
+	}
 	a.moment(slotVoice, "listening", stageTTL)
 	if src == srcWake { // lets HA show which wake word started the run
 		c.Send(wyoming.Detection("alisa"))

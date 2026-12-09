@@ -146,7 +146,7 @@ func (th *theme) soundOnly(s show) []scenarioStep {
 	out := make([]scenarioStep, 0, len(steps))
 	silent := true
 	for _, st := range th.timed(steps) {
-		n := scenarioStep{Sound: st.Sound, Phrase: st.Phrase, Say: st.Say, Ms: st.Ms, Hold: st.Hold}
+		n := scenarioStep{Sound: st.Sound, Phrase: st.Phrase, Volume: st.Volume, Say: st.Say, Ms: st.Ms, Hold: st.Hold}
 		if n.Sound == surfaceNone {
 			n.Sound = ""
 		}
@@ -171,7 +171,7 @@ func (th *theme) soundOnly(s show) []scenarioStep {
 func (th *theme) withoutSound(steps []scenarioStep) []scenarioStep {
 	out := th.timed(steps)
 	for i := range out {
-		out[i].Sound, out[i].Phrase, out[i].Say = "", "", ""
+		out[i].Sound, out[i].Phrase, out[i].Say, out[i].Volume = "", "", "", 0
 	}
 	return out
 }

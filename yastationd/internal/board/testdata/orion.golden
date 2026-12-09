@@ -211,6 +211,10 @@
         "Raw": 255
       }
     ],
+    "VolumeDB": [
+      -66.6,
+      0
+    ],
     "Unmute": [
       "name='fr1 Acm8625 AMP mute status' 0",
       "name='fr2 Acm8625 AMP mute status' 0",

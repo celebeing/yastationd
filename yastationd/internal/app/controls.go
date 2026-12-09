@@ -108,6 +108,7 @@ var controls = []control{
 			a.volume.setMusic(a, v, 0, false, true)
 		}
 	}, state: stateOf(func(_ *App, s persistState) string { return strconv.Itoa(s.MusicLevel) })}.on(hasVolumeSplit),
+	numberControl("quiet_volume", 0, 100, func(s *persistState) *int { return &s.QuietLevel }).on(hasSoftReply),
 	{obj: "speaker", set: (*App).cmdSpeaker},
 
 	// voice

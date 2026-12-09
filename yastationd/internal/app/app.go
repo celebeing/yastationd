@@ -166,6 +166,7 @@ func (a *App) newBuilder() *mqtt.Builder {
 	b.VoiceID = a.vid != nil
 	b.Alerts = a.alerts.enabled()
 	b.MusicVolume = a.cfg().VolumeSplit
+	b.QuietVolume = a.cfg().SoftReply
 	b.AlertsModes = alertsModes
 	return b
 }

@@ -42,7 +42,8 @@ transient (see "Mic capture"); it does not block on-device wake/VQE work.
   Each has `ChL/ChR Volume` (−103..0 dB in 0.25 steps), `Post Gain`, `AMP mute status`,
   `Playback Ramp Volume`.
 - Vendor volume: `hardvold` maps `Master Playback Volume` (0..255, integer) onto the six
-  ChL/ChR controls via volume curves in `/etc/hardvold.config`; the amp mutes
+  ChL/ChR controls via volume curves in `/etc/hardvold.config` (one straight line for all six:
+  −66.6 dB at 0, 0 dB at 255; the profile's `audio.volume_db`); the amp mutes
   (`… AMP mute status`, 1=muted) are also under its control, `value_unmuted = 0`.
   We drive `Master Playback Volume` and unmute the three `AMP mute status` controls
   before playback (same approach as bergamot/pickle, ×3 lines).

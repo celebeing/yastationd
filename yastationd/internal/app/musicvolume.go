@@ -11,8 +11,9 @@ import "strconv"
 // assistant is quiet; otherwise they move the speaker's volume. A linked Music Assistant or
 // phone slider is the music's volume then, not the speaker's.
 //
-// An automatic speech volume (following the room's noise) would move Master: it will have to
-// move the music's gain the other way, so the music stays where the owner put it.
+// Soft replies (softreply.go) turn a dialog's own audio down under Master and leave Master alone.
+// A speech volume that also went up (in a noisy room) would move Master: it will have to move the
+// music's gain the other way, so the music stays where the owner put it.
 
 // musicGain is music's gain under Master: 1 without volume_split.
 func musicGain(split bool, level int) float32 {

@@ -46,6 +46,7 @@ have their own indexes, read when the task needs them:
 | [wake-arbitration.md](wake-arbitration.md) | Which speaker answers when several hear «Алиса» |
 | [voice-slow-replies.md](voice-slow-replies.md) | Slow and stuck replies from HA: the deadline, «стоп», interrupting, the wedge watchdog |
 | [voice-id.md](voice-id.md) | Who is talking, on the speaker: the voiceprint host, the verdict, ignoring guests, the People album |
+| [soft-reply.md](soft-reply.md) | A quiet answer to a quiet voice: the wake word's level and the room's, the cut, what it covers, the measurements behind the thresholds |
 | [music-sendspin.md](music-sendspin.md) | The speaker as a Music Assistant player: `sendspin-host`, ducking, volume, the wake word over music |
 | [intercom.md](intercom.md) | Calls between speakers: audio, signalling, the voice scenario |
 | [alerts.md](alerts.md) | Alerts (states, from Grafana) and notifications (one-off events, from HA or Grafana) on the speakers: which speaker takes what, the modes, the moments, saying them through HA |

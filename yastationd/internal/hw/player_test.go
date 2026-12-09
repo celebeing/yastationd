@@ -1,12 +1,15 @@
 package hw
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
+
+	"github.com/celebeing/yastationd/yastationd/internal/pcm"
 )
 
 // fakeAplay puts an aplay on PATH that runs script (sh) and returns.
@@ -149,10 +152,10 @@ func TestPlayerStreamSupersededDoesNotStopReplacement(t *testing.T) {
 func TestBlipChannelsReplaceOnlyTheirOwnPlayback(t *testing.T) {
 	fakeAplay(t, "cat >/dev/null")
 	p := &Player{Device: "default"}
-	if err := p.BlipOn("keys", "key.wav"); err != nil {
+	if err := p.BlipOn("keys", "key.wav", 1); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.BlipOn("alerts", "alert.wav"); err != nil {
+	if err := p.BlipOn("alerts", "alert.wav", 1); err != nil {
 		t.Fatal(err)
 	}
 	p.mu.Lock()
@@ -163,7 +166,7 @@ func TestBlipChannelsReplaceOnlyTheirOwnPlayback(t *testing.T) {
 		t.Fatal("independent blip channels were not tracked")
 	}
 
-	if err := p.BlipOn("keys", "next-key.wav"); err != nil {
+	if err := p.BlipOn("keys", "next-key.wav", 1); err != nil {
 		t.Fatal(err)
 	}
 	p.mu.Lock()
@@ -183,4 +186,41 @@ func TestBlipChannelsReplaceOnlyTheirOwnPlayback(t *testing.T) {
 		t.Fatal("stopping keys blip affected channel ownership")
 	}
 	p.StopBlipOn("alerts")
+}
+
+// A gain below 1 hands aplay the scaled WAV on stdin; a file that cannot be scaled, and a gain
+// of 1, play from the file.
+func TestPlayerGain(t *testing.T) {
+	dir := t.TempDir()
+	out, args := filepath.Join(dir, "out"), filepath.Join(dir, "args")
+	fakeAplay(t, "echo \"$@\" > "+args+"\ncat > "+out)
+	wav := filepath.Join(dir, "a.wav")
+	os.WriteFile(wav, pcm.WAV([]byte{0xe8, 0x03}, 16000), 0o644) // one sample: 1000
+	text := filepath.Join(dir, "b.wav")
+	os.WriteFile(text, []byte("not a wav"), 0o644)
+
+	p := &Player{Device: "default"}
+	for _, tc := range []struct {
+		path     string
+		gain     float64
+		wantArgs string
+		want     []byte
+	}{
+		{wav, 0.5, "-q -D default\n", pcm.WAV([]byte{0xf4, 0x01}, 16000)},
+		{wav, 1, "-q -D default " + wav + "\n", nil},
+		{text, 0.5, "-q -D default " + text + "\n", nil},
+	} {
+		done, _, err := p.start(tc.path, tc.gain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := waitDone(t, done); err != nil {
+			t.Fatal(err)
+		}
+		a, _ := os.ReadFile(args)
+		b, _ := os.ReadFile(out)
+		if string(a) != tc.wantArgs || !bytes.Equal(b, tc.want) {
+			t.Errorf("%s at %v: aplay %q got % x, want %q and % x", filepath.Base(tc.path), tc.gain, a, b, tc.wantArgs, tc.want)
+		}
+	}
 }

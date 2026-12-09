@@ -198,6 +198,8 @@ export type Step = {
   text?: string
   sound?: string
   phrase?: string
+  /** the sound's volume, percent of the speaker's; absent = 100 */
+  volume?: number
   /** words Home Assistant says in the assistant's voice */
   say?: string
   ms?: number

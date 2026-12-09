@@ -56,7 +56,9 @@ type roomSound struct {
 	total  int                       // blocks this minute, kept or not
 	recent [recentBlocks]recentLevel // every block of the last seconds, ring (wake arbitration)
 	head   int
-	floor  float64 // the last minute's floor (dBFS), 0 = none yet
+	floor  float64   // the last minute's floor (dBFS), 0 = none yet
+	median float64   // the last minute's median level (dBFS)
+	statAt time.Time // when that minute closed; zero = none yet
 }
 
 // recentBlocks: the last 2 s of 20 ms blocks.
@@ -119,8 +121,35 @@ func (r *roomSound) peak(span time.Duration, loudest int) (level, overFloor floa
 	return level, overFloor, true
 }
 
+// noise is how loud the room is now, for judging whether it is quiet (soft replies): the quiet
+// end of the last span (a voice's peaks left out), or the last minute's median level (our own
+// playback left out) when that is louder and no older than maxAge. The last seconds alone do
+// right after a start, before the first minute closes. dBFS; ok is false with less than half of
+// the span heard.
+func (r *roomSound) noise(span, maxAge time.Duration) (level float64, ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := time.Now()
+	var lv []float64
+	for _, b := range r.recent {
+		if !b.at.IsZero() && b.at.After(now.Add(-span)) {
+			lv = append(lv, b.dBFS)
+		}
+	}
+	if len(lv) < int(span/roomBlock)/2 {
+		return 0, false
+	}
+	sort.Float64s(lv)
+	level = lv[len(lv)/5]
+	if !r.statAt.IsZero() && now.Sub(r.statAt) <= maxAge {
+		level = math.Max(level, r.median)
+	}
+	return level, true
+}
+
 // roomStats is one minute's result; ok is false when too little of it was the room.
 type roomStats struct {
+	median                 float64 // not published: what noise() goes by
 	floor, level, activity float64
 	over                   [3]float64 // the share above the floor by 3, 6 and 10 dB, for tuning
 	ok                     bool
@@ -135,7 +164,7 @@ func (r *roomSound) take() roomStats {
 	st := minuteStats(lv, total)
 	if st.ok {
 		r.mu.Lock()
-		r.floor = st.floor
+		r.floor, r.median, r.statAt = st.floor, st.median, time.Now()
 		r.mu.Unlock()
 	}
 	return st
@@ -161,6 +190,7 @@ func minuteStats(lv []float64, total int) roomStats {
 		}
 	}
 	return roomStats{
+		median:   sorted[len(sorted)/2],
 		floor:    floor,
 		level:    energyMean(lv),
 		activity: 100 * float64(active) / float64(len(lv)),
@@ -214,9 +244,10 @@ func (a *App) roomSoundEnabled() bool {
 	return a.cfg().RoomSound && a.prof.Mic.Device != ""
 }
 
-// micLevelsNeeded: the mic's levels feed the room sensors and the wake arbitration.
+// micLevelsNeeded: the mic's levels feed the room sensors, the wake arbitration and the soft
+// replies.
 func (a *App) micLevelsNeeded() bool {
-	return (a.cfg().RoomSound || a.cfg().Arbitration) && a.prof.Mic.Device != ""
+	return (a.cfg().RoomSound || a.cfg().Arbitration || a.cfg().SoftReply) && a.prof.Mic.Device != ""
 }
 
 // roomSoundLoop measures while it runs (it keeps the mic open) and publishes once a minute.

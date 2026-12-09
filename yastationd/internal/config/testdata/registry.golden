@@ -119,6 +119,15 @@ volume_beep
   group=sound kind=bool label="Volume key tick"
   flags [runtime sync]
   default ["true"]
+soft_reply
+  group=sound kind=bool label="Quiet answer to a quiet voice"
+  flags [sync]
+  default ["false"]
+soft_reply_from
+  group=sound kind=int label="Quiet answer: a voice under"
+  range 30..90 unit="dB SPL"
+  flags [runtime sync]
+  default ["55"]
 volume_split
   group=sound kind=bool label="Separate music volume"
   flags [sync]

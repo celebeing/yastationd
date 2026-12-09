@@ -75,11 +75,15 @@ type Config struct {
 	AnnounceChime bool // chime before an announcement (audio from HA with no dialog going on)
 	// VolumeSplit: music (Music Assistant, Bluetooth) has its own level under the speaker's
 	// volume, moved by the keys while it plays (docs/music-sources.md, "Two volumes").
-	VolumeSplit  bool
-	ClipsDir     string // our converted stock clips (`make clips`), searched before the firmware's
-	ScenariosDir string // the user's scenarios (*.json), next to the built-in ones
-	VolumeStep   int    // volume curve steps (5 % each) per key press; a voice «громче»/«тише» is 2 presses
-	VolumeMax    int    // the loudest the speaker may go, in % (keys, the ring, HA, music); 100 = no cap
+	VolumeSplit bool
+	// SoftReply: a request said quietly in a quiet room is answered below the speaker's volume,
+	// down to the quiet volume, an option (docs/soft-reply.md).
+	SoftReply     bool
+	SoftReplyFrom int    // «Алиса» under this level (dB SPL at the mic) starts the cut
+	ClipsDir      string // our converted stock clips (`make clips`), searched before the firmware's
+	ScenariosDir  string // the user's scenarios (*.json), next to the built-in ones
+	VolumeStep    int    // volume curve steps (5 % each) per key press; a voice «громче»/«тише» is 2 presses
+	VolumeMax     int    // the loudest the speaker may go, in % (keys, the ring, HA, music); 100 = no cap
 
 	// Hardware overrides of the board profile (effective only if set in the file).
 	AmixerCard   string
@@ -390,6 +394,7 @@ func Default() Config {
 		LEDAutoBrightness:         true,
 		Bluetooth:                 true,
 		MusicDuckDB:               -26,
+		SoftReplyFrom:             55,
 		AmbilightFxWhite:          true,
 		AmbilightWhite:            "srgb",
 		MusicTitle:                true,

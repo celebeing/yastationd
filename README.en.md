@@ -54,6 +54,9 @@ packs replace any animation and add sounds to any event.
 - Push-to-talk on the voice key; dialog follow-up after a question with a configurable speech-start deadline.
 - Several speakers in earshot agree which one answers: the nearest (the loudest «Алиса»); the
   others glance aside and stay silent ([docs/wake-arbitration.md](docs/wake-arbitration.md)).
+- Optionally a request said quietly in a quiet room gets a quieter answer (`soft_reply`), down to
+  a quiet volume of its own: the listening sound and the reply do not shout over a low voice
+  ([docs/soft-reply.md](docs/soft-reply.md)).
 - «Стоп» ends a voice session at once, whether it listens, thinks or speaks.
 - Voice ID, household or guest: the speaker tells who is talking with the firmware's own voiceprint
   model, on the speaker. HA gets the name (or "guest") and the speaker's gender before it acts on

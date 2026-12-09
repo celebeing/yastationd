@@ -14,6 +14,7 @@ import (
 type volumeView struct {
 	scene display.VolumeScene
 	once  sync.Once
+	soft  softReply // a quiet request's answer below the volume (softreply.go)
 }
 
 // The volume: the keys' and the ring's nudges, the cap (volume_max), the mixer, the sounds that go
@@ -266,10 +267,10 @@ func (a *App) unmute() {
 	}
 }
 
-// announce unmutes, then plays a local file.
-func (a *App) announce(path string) {
+// announce unmutes, then plays a local file; gain below 1 = that much quieter.
+func (a *App) announce(path string, gain float64) {
 	a.unmute()
-	if err := a.player.Play(path); err != nil {
+	if err := a.player.Play(path, gain); err != nil {
 		a.log.Warn("play", "path", path, "err", err)
 	}
 }

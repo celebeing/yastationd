@@ -178,7 +178,7 @@ func (a *App) cmdSpeaker(payload []byte) {
 	case s == "" || s == "STOP":
 		a.player.Stop()
 	case strings.HasPrefix(s, "/"), strings.HasPrefix(s, "file://"):
-		a.announce(strings.TrimPrefix(s, "file://"))
+		a.announce(strings.TrimPrefix(s, "file://"), 1)
 	default:
 		a.log.Warn("speaker: only local paths are supported for now", "arg", s)
 	}

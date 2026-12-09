@@ -28,6 +28,7 @@ type scenarioStep struct {
 	Else    string `json:"else,omitempty"`    // the front when the anim is not on this display: blank, setup, alarm
 	Sound   string `json:"sound,omitempty"`   // a sound name (sounds.go), played beside everything else
 	Phrase  string `json:"phrase,omitempty"`  // a sound name played as speech: other playback stops
+	Volume  int    `json:"volume,omitempty"`  // the sound's or the phrase's volume, percent of the speaker's (0 = 100: as it is)
 	Say     string `json:"say,omitempty"`     // words Home Assistant says in the pipeline's voice (docs/alerts.md, "Saying aloud"); the text as it is, no random choice
 	Ms      int    `json:"ms,omitempty"`      // how long; 0 = the animation's own length
 	Hold    bool   `json:"hold,omitempty"`    // the last step stays (looping, its sound too) until the slot moves on
@@ -383,10 +384,10 @@ func (se *showEngine) showStep(p placement, st scenarioStep, d time.Duration, ho
 		}
 	}
 	if st.Sound != "" {
-		se.host.playSound(slot, st.Sound, false)
+		se.host.playSound(slot, cue{name: st.Sound, volume: st.Volume})
 	}
 	if st.Phrase != "" {
-		se.host.playSound(slot, st.Phrase, true)
+		se.host.playSound(slot, cue{name: st.Phrase, phrase: true, volume: st.Volume})
 	}
 	if st.Say != "" && st.Say != surfaceNone {
 		se.host.say(st.Say)
@@ -451,7 +452,7 @@ func (se *showEngine) loopSound(slot string, step, played scenarioStep, stop <-c
 			}
 			// a random choice picks again on every repeat
 			name, phrase := pick(scenarioStep{Sound: oneOf(step.Sound, se.lib.soundOK), Phrase: oneOf(step.Phrase, se.lib.soundOK)})
-			se.host.playSound(slot, name, phrase)
+			se.host.playSound(slot, cue{name: name, phrase: phrase, volume: step.Volume})
 			d = se.lib.soundLen(name)
 		}
 	}()

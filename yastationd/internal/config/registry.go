@@ -308,6 +308,12 @@ func init() {
 	reg(Key{Name: "volume_beep", Group: "sound", Label: "Volume key tick", Runtime: true, Sync: true,
 		Doc: "A tick on each volume key press, the firmware's own sound."},
 		boolV(func(c *Config) *bool { return &c.VolumeBeep }))
+	reg(Key{Name: "soft_reply", Group: "sound", Label: "Quiet answer to a quiet voice", Sync: true,
+		Doc: "A request said quietly in a quiet room gets a quieter answer: the listening sound, the answer and the rest of that dialog play below the speaker's volume, down to the Quiet volume (a second slider beside the volume, here and in Home Assistant), never above it. The speaker goes by how loud «Алиса» was at its mic and by the room's noise; in a noisy room, or when the voice was an ordinary one, nothing changes. A quiet voice from far away reads the same as a low voice nearby, so its answer is quieter too. Announcements, alerts, timers and calls are never made quieter."},
+		boolV(func(c *Config) *bool { return &c.SoftReply }))
+	reg(Key{Name: "soft_reply_from", Group: "sound", Label: "Quiet answer: a voice under", Unit: "dB SPL", Runtime: true, Sync: true,
+		Doc: "How loud «Алиса» has to be at the speaker's mic to count as an ordinary voice. Under this level the answer starts going down toward the quiet volume, a tenth of the way per dB, and 10 dB under it is answered at the quiet volume. Raise it if answers to a low voice are still too loud, lower it if ordinary requests are answered too quietly. An ordinary voice in a room reads 52-57, a raised one over 60, a very quiet one under 50; the log line \"soft reply\" shows what each request read."},
+		intV(30, 90, func(c *Config) *int { return &c.SoftReplyFrom }))
 	reg(Key{Name: "volume_split", Group: "sound", Label: "Separate music volume", Sync: true,
 		Doc: "Music (Music Assistant, a phone over Bluetooth) gets a volume of its own, as on a phone: the answers loud, the music in the background. The volume keys and the ring move the music's volume while music plays and the assistant is quiet, and the speaker's volume otherwise; Home Assistant and this app get a second slider. Music never plays louder than the speaker's volume: its volume is a share of it. Off: one volume for everything."},
 		boolV(func(c *Config) *bool { return &c.VolumeSplit }))
