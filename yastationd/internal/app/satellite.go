@@ -59,6 +59,9 @@ type satellite struct {
 	awaitSince time.Time // when that wait began
 	awaitGen   int       // bumps on every setAwaiting, so stale timers do nothing
 	held       *heldWake // a wake word waiting for HA to reconnect
+	// ran: the open connections HA ran the satellite on and has not paused. main is the newest;
+	// when that one goes, an older one that still talks to us takes its place (adopt).
+	ran map[*wyoming.Conn]bool
 
 	lastHeard atomic.Int64 // unix nanos of the last transcript HA sent us
 }
@@ -92,6 +95,7 @@ func (s *satellite) OnDisconnect(c *wyoming.Conn) {
 	if wasMain {
 		s.main = nil
 	}
+	delete(s.ran, c)
 	held := s.held != nil
 	s.mu.Unlock()
 	s.endStream(c, false)
@@ -103,11 +107,30 @@ func (s *satellite) OnDisconnect(c *wyoming.Conn) {
 	}
 }
 
+// adopt makes c the satellite's connection when there is none and c is one HA ran the satellite
+// on: it has just sent something (HA pings the connection it uses every few seconds), so it is
+// alive. HA at times runs the satellite on a second connection and drops that one, going on with
+// the first (seen after a bad hour on the network, 2026-12-11): following only the newest left the
+// speaker with no link while HA held one, until the integration was reloaded.
+func (s *satellite) adopt(c *wyoming.Conn) {
+	s.mu.Lock()
+	take := s.main == nil && s.ran[c]
+	if take {
+		s.main = c
+	}
+	s.mu.Unlock()
+	if take {
+		s.a.log.Info("wyoming: the satellite's connection is an older one again", "peer", c.RemoteAddr())
+		s.resumeHeldWake()
+	}
+}
+
 func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 	if c != nil && c.Discarded() {
 		return // a connection we dropped: what it still delivers belongs to the run we cancelled
 	}
 	a := s.a
+	s.adopt(c)
 	switch ev.Type {
 	case wyoming.TypeDescribe:
 		c.Send(wyoming.Info(wyoming.SatelliteInfo{
@@ -121,6 +144,10 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 		a.log.Info("wyoming", "event", ev.Type, "peer", c.RemoteAddr())
 		s.mu.Lock()
 		s.main = c
+		if s.ran == nil {
+			s.ran = map[*wyoming.Conn]bool{}
+		}
+		s.ran[c] = true
 		s.mu.Unlock()
 		s.resumeHeldWake()
 	case wyoming.TypePauseSatellite:
@@ -133,6 +160,7 @@ func (s *satellite) OnEvent(c *wyoming.Conn, ev wyoming.Event) {
 		if s.main == c {
 			s.main = nil
 		}
+		delete(s.ran, c)
 		s.mu.Unlock()
 		a.shows.unexpress(slotVoice)
 	case wyoming.TypeDetection, wyoming.TypeTranscribe, wyoming.TypeVoiceStarted:

@@ -20,6 +20,13 @@ also covers the health probes (`probe` lines: broker, pipeline, LAN). The 10 s g
 reconnect after a drop of ours (~3 s) and the probe interval (the monitor rechecks at once when the
 broker connects or the speaker becomes ready, so a stale probe does not show red after a boot).
 
+The satellite connection is the newest one HA ran the satellite on (`run-satellite`). HA at times
+runs it on a second connection and drops that one, going on with the first (seen on two speakers
+after a bad hour on the network, 2026-12-11: until v0.40.0 the speaker then had no link while HA
+held one, and «Алиса» answered "something went wrong" until the integration was reloaded). So
+when the newest goes, an older connection that ran the satellite, was not paused and still sends
+something (HA pings it every few seconds) is the satellite's again (`satellite.adopt`).
+
 - **The clock before the first time sync** shows no digits, only a blinking colon: a stale or zero
   clock reads as a plausible but wrong time. The digits appear once the time is confirmed. A board
   whose RTC keeps time without power (`platform.rtc_backed`, orion) shows the time at once, unless
