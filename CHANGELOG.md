@@ -3,6 +3,16 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.40.1 — 2026-12-12
+
+**Voice**
+- A speaker no longer loses Home Assistant after network trouble while HA still holds it. HA at
+  times runs the satellite on a second connection and closes that one, going on with the first;
+  the speaker followed only the newest and was left with no link: «Алиса» answered "something
+  went wrong" and the ring showed HA lost until the Wyoming integration was reloaded. Now the
+  older connection, still pinged by HA, is the satellite's again within seconds
+  ([status indication](docs/status-indication.md)).
+
 ## v0.40.0 — 2026-12-09
 
 **Sound**
