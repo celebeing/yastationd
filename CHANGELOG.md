@@ -3,6 +3,15 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.41.0 — 2026-12-18
+
+**Moments**
+- A moment for the end of an announcement: `announce_end` fires when an announcement from Home
+  Assistant has played to its end, an alert's or a notification's spoken text included. Nothing
+  by default; a pack gives it a closing chime to go with `announce`'s opening one. It follows
+  "Announcement chime" (`announce_chime`), and does not fire after an announcement that was cut
+  or while a call rings ([asset packs](docs/asset-packs.md#phase-1-sounds-in-moments-one-hook-per-event)).
+
 ## v0.40.1 — 2026-12-12
 
 **Voice**
