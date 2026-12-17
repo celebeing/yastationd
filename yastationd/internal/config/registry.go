@@ -318,7 +318,7 @@ func init() {
 		Doc: "Music (Music Assistant, a phone over Bluetooth) gets a volume of its own, as on a phone: the answers loud, the music in the background. The volume keys and the ring move the music's volume while music plays and the assistant is quiet, and the speaker's volume otherwise; Home Assistant and this app get a second slider. Music never plays louder than the speaker's volume: its volume is a share of it. Off: one volume for everything."},
 		boolV(func(c *Config) *bool { return &c.VolumeSplit }))
 	reg(Key{Name: "announce_chime", Group: "sound", Label: "Announcement chime", Runtime: true, Sync: true,
-		Doc: "A chime before an announcement from Home Assistant."},
+		Doc: "A chime before an announcement from Home Assistant, and the closing one after it when a pack has one (the moments announce and announce_end)."},
 		boolV(func(c *Config) *bool { return &c.AnnounceChime }))
 	reg(Key{Name: "amixer_card", Group: "sound", Label: "Mixer card", Advanced: true, Doc: "Overrides the board's."},
 		overrideV("amixer_card", textV(func(c *Config) *string { return &c.AmixerCard }, nil)))

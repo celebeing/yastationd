@@ -103,6 +103,11 @@ announce
   slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
   seg7 (): [["sound:notification_sound"]]
   pixels (pixels-21x12): [["sound:notification_sound"]]
+announce_end
+  when: an HA announcement played to its end (announce_chime); also one that said an alert or a notification
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [[]]
+  pixels (pixels-21x12): [[]]
 mic_muted
   when: the mic-mute switch is on (held until it is off)
   slot="mute" prio=30 ring_prio=0 ttl=0s yields=false indicator=true

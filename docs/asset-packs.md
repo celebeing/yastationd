@@ -95,6 +95,7 @@ places other assistants beep.
 | `voice_guest` | voice ID ignored a request from a voice the household doesn't know: the expression `angry` (else `sad`) ([voice-id.md](voice-id.md)) |
 | `volume_change` / `volume_edge` | sound `volume_sound` / nothing |
 | `announce` | sound `notification_sound`; the announcement waits for its sounds |
+| `announce_end` | nothing. Fires when an announcement has played to its end, an alert's or a notification's spoken text included (those start with their own moment, not `announce`): a pack's closing chime. Not with `announce_chime` off, not after an announcement that was cut, and not while a call rings (HA asked whether to take it and the speaker listens) |
 | `mic_muted` (held) / `mic_unmuted` | the amber ring on Station 3, nothing on the Minis (their switch lights the ring's red in hardware) / nothing ([status-indication.md](status-indication.md)) |
 | `ha_lost` (held) / `ha_back` | a dim red pulse / nothing |
 | `power_problem` | phrase `no_power` |

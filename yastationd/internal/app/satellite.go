@@ -430,6 +430,12 @@ func (s *satellite) endStream(c *wyoming.Conn, played bool) {
 		if played {
 			c.Send(wyoming.Event{Type: wyoming.TypePlayed})
 		}
+		// An announcement played to its end and nothing took the speaker after it: its closing
+		// moment, with the chimes on. Not while a call rings: HA just asked whether to take it,
+		// and the speaker listens for the answer.
+		if played && idle && st.announce && s.a.cfg().AnnounceChime && !s.a.icRinging() {
+			s.a.hook("announce_end")
+		}
 		if follow {
 			time.Sleep(followDelay) // let the room's echo of the reply die down
 			s.startListening(srcFollow)
