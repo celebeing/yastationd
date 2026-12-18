@@ -58,6 +58,7 @@ type satellite struct {
 	awaitUntil time.Time // a reply is pending until then (see setAwaiting); zero = none
 	awaitSince time.Time // when that wait began
 	awaitGen   int       // bumps on every setAwaiting, so stale timers do nothing
+	answerBy   time.Time // HA audio starting before then is the request's answer (see noReply)
 	held       *heldWake // a wake word waiting for HA to reconnect
 	// ran: the open connections HA ran the satellite on and has not paused. main is the newest;
 	// when that one goes, an older one that still talks to us takes its place (adopt).
@@ -253,9 +254,11 @@ func (s *satellite) startStream(c *wyoming.Conn, f wyoming.AudioFormat) *sndStre
 		return nil
 	}
 	// Audio from HA with no dialog going on is an announcement. Wyoming carries no preannounce
-	// sound, so we chime first and the pump holds the stream until the chime has played.
+	// sound, so we chime first and the pump holds the stream until the chime has played. What an
+	// automation says right after a run that ended with no reply is that request's answer.
 	s.mu.Lock()
-	announce := s.listen == nil && s.awaitUntil.IsZero()
+	announce := s.listen == nil && s.awaitUntil.IsZero() && !time.Now().Before(s.answerBy)
+	s.answerBy = time.Time{}
 	s.mu.Unlock()
 	s.setAwaiting(false) // the reply (or an announcement) is here
 	a.unmute()

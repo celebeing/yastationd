@@ -280,13 +280,23 @@ func (s *satellite) cancelReply(why string) {
 	s.dropConn("reply cancelled: " + why)
 }
 
+// answerAfterRun: how long after a run with no reply HA's audio still counts as its answer.
+const answerAfterRun = 5 * time.Second
+
 // noReply: HA says its run ended with nothing to say. An empty response sends nothing over Wyoming
 // after the transcript (no tts, and run-end stays inside HA), so the speaker cannot tell it from a
 // slow reply; HA's automation sends reply/set "none" when its satellite goes idle from processing.
 // The wait ends quietly: no moment, no connection drop (the run is over), music comes back up.
+//
+// The automation behind such a request often answers by itself, with an announcement a moment
+// later («спокойной ночи» → "good night"): for answerAfterRun that audio is the request's answer
+// (no chimes around it, as quiet as the request asked), not an announcement.
 func (s *satellite) noReply() {
 	s.mu.Lock()
 	pending := !s.awaitUntil.IsZero()
+	if pending {
+		s.answerBy = time.Now().Add(answerAfterRun)
+	}
 	s.mu.Unlock()
 	if !pending {
 		return

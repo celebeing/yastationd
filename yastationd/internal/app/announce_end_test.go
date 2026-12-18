@@ -69,3 +69,22 @@ func TestAnnounceEnd(t *testing.T) {
 		t.Error("announce_end played with announce_chime off")
 	}
 }
+
+// What an automation says right after a run that ended with no reply (reply/set "none") is that
+// request's answer: no chime before it and none after.
+func TestAnswerAfterAnEmptyRunIsNoAnnouncement(t *testing.T) {
+	r := newRegressApp(t)
+	r.prof.Moments = map[string][]string{"announce": {"sound:calls_ended"}, "announce_end": {"sound:calls_ended"}}
+	r.sat.setAwaiting(true) // the transcript is in
+	r.sat.onReply([]byte("none"))
+	announce(t, r.App)
+	if r.played(t, "calls_ended") {
+		t.Error("the answer after an empty run was chimed as an announcement")
+	}
+
+	// a later announcement is one again
+	announce(t, r.App)
+	if !r.played(t, "calls_ended") {
+		t.Error("the next announcement had no chime")
+	}
+}

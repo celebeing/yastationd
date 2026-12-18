@@ -39,7 +39,10 @@ Assist sentence that replies after a set delay).
 - **HA can say there is no reply:** `yastation/<id>/reply/set` with `none` ends a pending reply
   quietly: no blink, no sad face, the connection kept (HA's run is over), music back up. Without
   it an empty reply keeps the "thinking" ring and the ducked music until «стоп» or `reply_timeout`.
-  With nothing pending it does nothing. One HA automation covers every silent command:
+  With nothing pending it does nothing. What HA plays in the next 5 s is taken for that request's
+  answer (an automation behind a sentence often speaks by itself, through an announcement): no
+  `announce` / `announce_end` chimes around it, and [soft reply](soft-reply.md) applies to it as
+  to any answer. One HA automation covers every silent command:
 
   ```yaml
   triggers:
