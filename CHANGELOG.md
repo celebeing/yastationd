@@ -3,6 +3,18 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.42.1 — 2026-12-24
+
+**Station 3's volume ring**
+- A hand laid on the top no longer starts a listening a moment before the palm is recognised: a
+  center tap acts 0.4 s late on Station 3 and is dropped when a palm follows it
+  ([input](docs/input.md#palm-rejection)).
+
+**Status**
+- No red pulse after a cancel: when the speaker drops Home Assistant's connection itself (a palm
+  over the top, «стоп» while it listens), HA's 10–15 s to connect again is no lost link
+  ([status indication](docs/status-indication.md)).
+
 ## v0.42.0 — 2026-12-24
 
 **Station 3's volume ring**
