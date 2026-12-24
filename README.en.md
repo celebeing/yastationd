@@ -133,7 +133,8 @@ packs replace any animation and add sounds to any event.
   ([guide](docs/guides/weather-on-display.md)).
 - Clock auto-brightness from the ambient-light sensor (dims to barely visible in a dark room).
   Switch and manual level in HA.
-- Volume (number + hardware keys with an on-display level), mic-mute switch state, buttons as HA
+- Volume (number + hardware keys with an on-display level; on Station 3 wiping the speaker or a palm
+  on the ring leaves the volume alone, and the speaker looks pleased to be petted), mic-mute switch state, buttons as HA
   events, illuminance in lux (calibrated per speaker), room sound level and activity, uptime,
   health.
 - Power self-check: USB-C PD contract voltage and a problem flag. On an unsuitable power supply the

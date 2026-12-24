@@ -120,6 +120,42 @@ pads per turn and reports mostly their centres, so a step is one pad crossing
 new one after a 750 ms pause or a change of direction). Measurements and the inner area's
 gestures (not recognised yet): [boards/orion.md](boards/orion.md), "Inputs".
 
+### Palm rejection
+
+Wiping the speaker or laying a hand on it must not change the volume. The ring also reports which
+of its ten pads are touched (`abs.47 = ring_pad`: `ABS_MT_SLOT` picks the pad, `abs.53 =
+ring_pad_touch`: `ABS_MT_POSITION_X` 1 = touched, 0 = let go; `hw.RingPads`). A finger covers
+one pad, or two neighbours while it crosses, at any speed and from an awkward angle; a palm, a
+slap or a wipe covers three to all ten (captured 2026-12-24, [boards/orion.md](boards/orion.md)).
+So **three pads at once are a palm** (`palmPads`), counted when a report ends (`SYN_REPORT`,
+which `ReadEvents` passes on for it): while a finger crosses, one report often carries the next
+pad's touch before the last one's release, and a count after each event reads three (the first
+build did that and took every turn for a palm). A `SYN_DROPPED` forgets the pads.
+
+- the volume the gesture under way had moved (its steps less than 750 ms apart) goes back to the
+  level before it, exactly (Master's raw value, or the music's level with `volume_split`), and
+  its volume bubble goes;
+- the ring's turns and the center keys are ignored while the palm is on and for 1.5 s after
+  (`palmCooldown`, counted from the last report with three pads, or from the one where they
+  dropped below three: a palm held still sends none); a finger's touch meanwhile does not
+  prolong it, another wipe does. The next turn starts from where the finger is;
+- moment `ring_petted` fires once per palm (default: the `happy` expression);
+- the inner area's keys (`voice`, `panel_gesture`) are dropped meanwhile: a hand on the top, or
+  lifting off it, presses the center too (tried 2026-12-24: without the cooldown, a hand's tap
+  right after a wipe started listening, and tapping again to cancel toggled it on and off);
+- a palm cancels the listening under way, whatever started it: the hand's own center tap a moment
+  before the pads add up, or the wake word. Covering the top is the way to make it stop.
+
+The log tells what it saw: one `volume ring: touch` line per touch of the ring (how long, the
+most pads at once and which, the steps taken and ignored, palm or not, put back or not, center
+presses eaten), `volume ring: palm` when one starts, and at `log_level = debug` every report's
+pad map and every turn.
+
+What it doesn't catch: a cloth over a single fingertip looks like a finger. The HA
+`volume_up`/`volume_down` event of a gesture that was put back has already been sent. A center
+press alone is no sign of a palm: a fast turn that slips inward presses 581 too.
+Code: `volumering.go`.
+
 ## Board quirks in one place
 
 - **bergamot:** the capacitive keys and the mute switch are two devices (`aw933xx`, `gpio-keys`);
@@ -131,7 +167,9 @@ gestures (not recognised yet): [boards/orion.md](boards/orion.md), "Inputs".
 
 ## Tests
 
-`internal/hw/input_axis_test.go` (the ring's axis), `regress_test.go` `TestRegressMute` (the
+`internal/hw/input_axis_test.go` (the ring's axis), `ringpads_test.go`,
+`ringpads_replay_test.go` (the owner's capture, `testdata/ring-touch-2026-12-24.txt`, phase by
+phase) and `app/volumering_test.go` (palm rejection), `regress_test.go` `TestRegressMute` (the
 held moment), `wifisetup_test.go` (the combo, including the flip-back). `ReadEvents` is tested on fake
 readers (`internal/hw/hw_test.go`, both `input_event` layouts); the mute path by calling `setMute`
 in a test. Nothing tests `onInputEvent` yet: a key sequence test would build an `App` and call it

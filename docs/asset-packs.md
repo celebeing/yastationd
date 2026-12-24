@@ -94,6 +94,7 @@ places other assistants beep.
 | `voice_unavailable` | a bright red pulse and phrase `something_went_wrong` |
 | `voice_guest` | voice ID ignored a request from a voice the household doesn't know: the expression `angry` (else `sad`) ([voice-id.md](voice-id.md)) |
 | `volume_change` / `volume_edge` | sound `volume_sound` / nothing |
+| `ring_petted` | the expression `happy`. Station 3: a palm or a cloth on the volume ring (three pads or more at once); the volume it moved is put back ([input.md](input.md), "Palm rejection") |
 | `announce` | sound `notification_sound`; the announcement waits for its sounds |
 | `announce_end` | nothing. Fires when an announcement has played to its end, an alert's or a notification's spoken text included (those start with their own moment, not `announce`): a pack's closing chime. Not with `announce_chime` off, not after an announcement that was cut, not after what an automation says in answer to a request ([voice-slow-replies.md](voice-slow-replies.md)), and not while a call rings (HA asked whether to take it and the speaker listens) |
 | `mic_muted` (held) / `mic_unmuted` | the amber ring on Station 3, nothing on the Minis (their switch lights the ring's red in hardware) / nothing ([status-indication.md](status-indication.md)) |

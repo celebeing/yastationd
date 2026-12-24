@@ -57,16 +57,18 @@ func (e *evdevReader) Read(p []byte) (int, error) {
 func TestReadEventsBothLayouts(t *testing.T) {
 	for _, tv := range []int{8, 16} { // 16-byte and 24-byte records
 		rec1 := makeRecord(tv, EvKey, KeyVolumeUp, 1)
-		rec2 := makeRecord(tv, EvSyn, 0, 0) // dropped
-		rec3 := makeRecord(tv, EvKey, KeyVolumeUp, 0)
-		r := &evdevReader{rec: tv + 8, data: append(append(rec1, rec2...), rec3...)}
+		rec2 := makeRecord(tv, EvSyn, SynMTReport, 0) // dropped
+		rec3 := makeRecord(tv, EvSyn, SynReport, 0)   // passed: a report ends
+		rec4 := makeRecord(tv, EvKey, KeyVolumeUp, 0)
+		data := append(append(append(rec1, rec2...), rec3...), rec4...)
+		r := &evdevReader{rec: tv + 8, data: data}
 
 		var got []InputEvent
 		ReadEvents(r, func(e InputEvent) { got = append(got, e) })
-		if len(got) != 2 {
-			t.Fatalf("tv=%d: got %d events, want 2 (SYN dropped)", tv, len(got))
+		if len(got) != 3 {
+			t.Fatalf("tv=%d: got %d events, want 3 (SYN_MT_REPORT dropped)", tv, len(got))
 		}
-		if got[0].Code != KeyVolumeUp || got[0].Value != 1 || got[1].Value != 0 {
+		if got[0].Code != KeyVolumeUp || got[0].Value != 1 || got[1].Type != EvSyn || got[2].Value != 0 {
 			t.Fatalf("tv=%d: decoded wrong: %+v", tv, got)
 		}
 	}

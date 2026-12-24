@@ -268,6 +268,16 @@ Generic detector limits and the bergamot instance: [docs/research/wakeword-mic-a
   previous crossing 1 %, ≥200 ms 2 %, ≥110 ms 3 %, faster 5 %. (It was one stock 5 % level per
   1/20 turn: through hardvold's dB-linear Master and the stock curve that is ~4 dB a step
   mid-scale, and a quick turn jumped loud; a plain 1 % per 1/100 turn then snapped to the pads.)
+- **The ring's pad map** (captured 2026-12-24 with the daemon stopped, the owner narrating): the
+  `ABS_MT_SLOT` / `ABS_MT_POSITION_X` records are the pads, not touches: the slot is the pad
+  (0..9, pad *n* is centred at `ABS_X` = 100·*n*), and `POSITION_X` is 1 while it is touched, 0
+  when let go; each record is closed by `SYN_MT_REPORT`, and a slot stays selected across
+  reports. Pads touched at once, by what touched them: a finger turning slowly, fast, "with
+  misses" or from an awkward angle: 1–2 (never 3, ~1000 reports); a palm laid on and slid, slaps:
+  3–10, mostly 5+; a center press from an awkward angle brushes 4–6 ring pads. Under a palm
+  `ABS_X` jumps by up to five pads between reports, and the old axis-only code moved the volume
+  +69 % in 30 s of patting. A fast turn that slips inward also gives KEY 581, so the inner keys
+  are no sign of a palm. Used by palm rejection ([input.md](../input.md)).
 - `mute` (event2) is the mic-mute control; its latch (SW 14) is authoritative. **Direct capture
   2026-10-25:** switching on emits KEY 113 down, SW 14 = 1, KEY 113 up; switching off emits the
   same key press/release around SW 14 = 0. It cuts the microphones. **Held, it does not stay on**

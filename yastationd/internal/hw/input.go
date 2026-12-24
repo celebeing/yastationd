@@ -16,6 +16,9 @@ const (
 	EvKey           = 0x01
 	EvAbs           = 0x03
 	EvSw            = 0x05
+	SynReport       = 0
+	SynMTReport     = 2
+	SynDropped      = 3
 	KeyMute         = 113
 	KeyVolumeDown   = 114
 	KeyVolumeUp     = 115
@@ -42,7 +45,9 @@ func parseRecord(b []byte) InputEvent {
 	}
 }
 
-// ReadEvents reads r until it fails, sending every non-SYN event to fn.
+// ReadEvents reads r until it fails, sending every event to fn but the SYN ones a reader of
+// whole reports has no use for: SYN_REPORT (a report ends) and SYN_DROPPED (the kernel lost
+// events: state built from them is stale) do reach it.
 //
 // The record size is learned from the first read. The kernel only returns whole records, so a
 // read into a 24-byte buffer yields 16 bytes for the compat (32-bit timeval) layout and 24 for
@@ -58,7 +63,7 @@ func ReadEvents(r io.Reader, fn func(InputEvent)) error {
 		return fmt.Errorf("unexpected input_event size %d", n)
 	}
 	emit := func(rec []byte) {
-		if ev := parseRecord(rec); ev.Type != EvSyn {
+		if ev := parseRecord(rec); ev.Type != EvSyn || ev.Code == SynReport || ev.Code == SynDropped {
 			fn(ev)
 		}
 	}
@@ -204,3 +209,6 @@ func (c *CircularAxis) Move(value int32, now time.Time) int {
 	c.accum -= steps * threshold
 	return int(steps)
 }
+
+// Reset forgets the baseline: the next sample starts a new gesture.
+func (c *CircularAxis) Reset() { c.haveLast = false }

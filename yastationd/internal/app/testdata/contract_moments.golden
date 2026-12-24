@@ -98,6 +98,11 @@ volume_edge
   slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
   seg7 (): [[]]
   pixels (pixels-21x12): [[]]
+ring_petted
+  when: a palm or a cloth on the volume ring (three pads or more at once): the volume it moved is put back
+  slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false
+  seg7 (): [["happy"]]
+  pixels (pixels-21x12): [["happy"]]
 announce
   when: before an HA announcement (announce_chime); the announcement waits for its sounds
   slot="" prio=0 ring_prio=0 ttl=0s yields=false indicator=false

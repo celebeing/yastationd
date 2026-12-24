@@ -166,7 +166,9 @@
       "14": "mic_mute"
     },
     "Absolute": {
-      "0": "volume_ring"
+      "0": "volume_ring",
+      "47": "ring_pad",
+      "53": "ring_pad_touch"
     },
     "AbsoluteRange": {
       "0": {

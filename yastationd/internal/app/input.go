@@ -16,20 +16,12 @@ const (
 )
 
 type inputDeviceState struct {
-	circular         map[uint16]*hw.CircularAxis
-	absFailed        map[uint16]bool
+	ring             *volumeRing
 	lastPanelGesture time.Time
-	// Volume ring: one HA event per gesture, a new one after a pause or a change of direction; the
-	// time of the last pad crossing also sets the size of the next step (ringStepPercent).
-	lastRingStep time.Time
-	lastRingDir  int
 }
 
 func newInputDeviceState() *inputDeviceState {
-	return &inputDeviceState{
-		circular:  make(map[uint16]*hw.CircularAxis),
-		absFailed: make(map[uint16]bool),
-	}
+	return &inputDeviceState{ring: newVolumeRing()}
 }
 
 // inputLoop reads one evdev device, re-resolving and reopening it with backoff if it fails.
@@ -67,6 +59,8 @@ func (a *App) inputLoop(stop <-chan struct{}, name string) {
 
 func (a *App) onInputEvent(f *os.File, hasSwitch bool, state *inputDeviceState, ev hw.InputEvent) {
 	switch ev.Type {
+	case hw.EvSyn:
+		state.ring.report(a, ev)
 	case hw.EvSw:
 		if a.prof.Input.Switches[int(ev.Code)] == "mic_mute" {
 			a.setMute(ev.Value != 0)
@@ -75,6 +69,9 @@ func (a *App) onInputEvent(f *os.File, hasSwitch bool, state *inputDeviceState, 
 		a.onAbsoluteInput(f, state, ev)
 	case hw.EvKey:
 		action := a.prof.Input.Keys[int(ev.Code)]
+		if ev.Value == 1 && (action == "voice" || action == "panel_gesture") && state.ring.centerPress(a, action) {
+			return // a palm on the ring pressed the center
+		}
 		if ev.Value == 0 || ev.Value == 1 { // down/up, not autorepeat
 			if a.setupKey(action, ev.Value == 1) {
 				return
@@ -120,49 +117,9 @@ func (a *App) onInputEvent(f *os.File, hasSwitch bool, state *inputDeviceState, 
 }
 
 func (a *App) onAbsoluteInput(f *os.File, state *inputDeviceState, ev hw.InputEvent) {
-	if a.prof.Input.Absolute[int(ev.Code)] != "volume_ring" || state.absFailed[ev.Code] {
-		return
+	if action := a.prof.Input.Absolute[int(ev.Code)]; action != "" {
+		state.ring.input(a, f, action, ev)
 	}
-	axis := state.circular[ev.Code]
-	if axis == nil {
-		info := hw.AbsInfo{}
-		source := "kernel"
-		if configured, ok := a.prof.Input.AbsoluteRange[int(ev.Code)]; ok {
-			info.Minimum, info.Maximum = configured.Minimum, configured.Maximum
-			source = "profile"
-		} else {
-			var err error
-			info, err = hw.AbsoluteInfo(f, ev.Code)
-			if err != nil {
-				state.absFailed[ev.Code] = true
-				a.log.Warn("read absolute input range", "code", ev.Code, "err", err)
-				return
-			}
-		}
-		axis = hw.NewCircularAxis(info, ringStepsPerTurn, circularGestureGap)
-		a.log.Info("absolute input ready", "code", ev.Code, "min", info.Minimum,
-			"max", info.Maximum, "source", source)
-		state.circular[ev.Code] = axis
-	}
-	steps := axis.Move(ev.Value, time.Now())
-	a.log.Debug("circular input", "code", ev.Code, "value", ev.Value, "steps", steps)
-	if steps == 0 || a.stopAlarm() {
-		return
-	}
-	dir, now := 1, time.Now()
-	a.nudgePercent(steps * ringStepPercent(now.Sub(state.lastRingStep)))
-	a.volumeBeep()
-	if steps < 0 {
-		dir = -1
-	}
-	if dir != state.lastRingDir || now.Sub(state.lastRingStep) > circularGestureGap {
-		if dir > 0 {
-			a.publishButton("volume_up")
-		} else {
-			a.publishButton("volume_down")
-		}
-	}
-	state.lastRingStep, state.lastRingDir = now, dir
 }
 
 // readSwitches reads the latched state of the profile's switches (EVIOCGSW) on f.

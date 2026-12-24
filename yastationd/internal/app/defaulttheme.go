@@ -56,6 +56,7 @@ var momentCatalog = []momentInfo{
 	{Name: "media_resume", When: "music resumed"},
 	{Name: "volume_change", When: "a volume key moved the level (not over music; volume_beep)"},
 	{Name: "volume_edge", When: "a volume key pushed past the bottom or the top"},
+	{Name: "ring_petted", When: "a palm or a cloth on the volume ring (three pads or more at once): the volume it moved is put back"},
 	{Name: "announce", When: "before an HA announcement (announce_chime); the announcement waits for its sounds"},
 	{Name: "announce_end", When: "an HA announcement played to its end (announce_chime); also one that said an alert or a notification"},
 	{Name: "mic_muted", When: "the mic-mute switch is on (held until it is off)", slot: slotMute, prio: display.PrioLocal, indicator: true},
@@ -154,6 +155,7 @@ var defaultTheme = map[string][]show{
 	"voice_guest":       {{Ref: "angry"}, {Ref: "sad"}},
 	"volume_change":     {{Ref: "sound:volume_sound"}},
 	"volume_edge":       {},
+	"ring_petted":       {{Ref: "happy"}}, // the speaker is being petted (or cleaned)
 	"announce":          {{Ref: "sound:notification_sound"}},
 	"announce_end":      {},
 	"mic_muted":         {held(scenarioStep{Ring: "mute"})},
