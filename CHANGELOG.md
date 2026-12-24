@@ -3,6 +3,24 @@
 Versions follow [SemVer](https://semver.org/); before 1.0 a minor version adds features and a
 patch version fixes things. How to cut a release: [docs/releasing.md](docs/releasing.md).
 
+## v0.42.0 — 2026-12-24
+
+**Station 3's volume ring**
+- Palm rejection: wiping the speaker, laying a hand on it or patting it no longer moves the
+  volume or taps the center. Three of the ring's ten pads touched at once are a palm, never a
+  finger: the volume that touch had moved goes back, the ring and the center are ignored while
+  the hand is on and for 1.5 s after, and a listening under way is cancelled, so covering the
+  top is the way to make it stop. Turning with a finger works as before
+  ([input](docs/input.md#palm-rejection)).
+- A moment for it: `ring_petted` fires when a palm lands on the ring; by default the speaker
+  shows the `happy` face, being petted after all
+  ([asset packs](docs/asset-packs.md#phase-1-sounds-in-moments-one-hook-per-event)).
+
+**Voice**
+- What an automation says after a request HA answered with no reply of its own is that request's
+  answer, not an announcement: no announcement chimes around it, and "Quiet answer to a quiet
+  voice" applies ([slow replies](docs/voice-slow-replies.md)).
+
 ## v0.41.0 — 2026-12-18
 
 **Moments**
