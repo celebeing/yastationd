@@ -2,6 +2,7 @@ package app
 
 import (
 	"os"
+	"sync/atomic"
 	"time"
 
 	"github.com/celebeing/yastationd/yastationd/internal/hw"
@@ -18,6 +19,11 @@ const (
 	// palmCooldown: the ring and the center keys stay ignored this long after the last report with
 	// a palm's pads: a hand lifting off, or coming back for another wipe, taps the center.
 	palmCooldown = 1500 * time.Millisecond
+	// palmKeyDelay: a center press on a speaker with a pad ring acts this late, and not at all when
+	// a palm lands meanwhile: a hand coming down taps the center 50–370 ms before the ring's pads
+	// add up (2026-12-24), and a listening started by it could only be cancelled by dropping HA's
+	// connection.
+	palmKeyDelay = 400 * time.Millisecond
 	ringPads     = 10 // the pads the log draws
 )
 
@@ -28,9 +34,11 @@ type volumeRing struct {
 	pads      *hw.RingPads
 	lastStep  time.Time // the last pad crossing: the next step's size, the gesture's end
 	lastDir   int
-	undo      volumeUndo // the level before the gesture under way
-	stepsSeen bool       // the gesture under way moved the volume
-	touch     ringTouch  // the touch under way, for the log
+	undo      volumeUndo                  // the level before the gesture under way
+	stepsSeen bool                        // the gesture under way moved the volume
+	palms     atomic.Int64                // palms so far: a delayed center press checks none came meanwhile
+	after     func(time.Duration, func()) // schedules a delayed center press (tests replace it)
+	touch     ringTouch                   // the touch under way, for the log
 }
 
 // ringTouch sums up one touch of the ring (first pad down to the last let go) for the log: what
@@ -46,7 +54,8 @@ type ringTouch struct {
 }
 
 func newVolumeRing() *volumeRing {
-	return &volumeRing{pads: hw.NewRingPads(palmPads, palmCooldown)}
+	return &volumeRing{pads: hw.NewRingPads(palmPads, palmCooldown),
+		after: func(d time.Duration, f func()) { time.AfterFunc(d, f) }}
 }
 
 // volumeUndo is a level to go back to: Master's raw value, or the music's level with volume_split.
@@ -133,6 +142,23 @@ func (r *volumeRing) centerPress(a *App, action string) bool {
 	return false
 }
 
+// center runs a center press's action: at once on a speaker whose ring has no pads, else
+// palmKeyDelay later unless a palm landed meanwhile.
+func (r *volumeRing) center(a *App, do func()) {
+	if !a.prof.Input.HasRingPads() {
+		do()
+		return
+	}
+	n := r.palms.Load()
+	r.after(palmKeyDelay, func() {
+		if r.palms.Load() != n {
+			a.log.Info("volume ring: center press dropped, a palm followed it")
+			return
+		}
+		do()
+	})
+}
+
 // palm: a palm came down. The gesture's volume goes back to where it began.
 func (r *volumeRing) palm(a *App, now time.Time) {
 	undo := r.stepsSeen && now.Sub(r.lastStep) <= circularGestureGap
@@ -146,6 +172,7 @@ func (r *volumeRing) palm(a *App, now time.Time) {
 		"undo_level", r.undo.level, "listening_cancelled", keyUndo)
 	r.touch.palm, r.touch.undo = true, r.touch.undo || undo
 	r.stepsSeen = false
+	r.palms.Add(1)
 	if r.axis != nil {
 		r.axis.Reset()
 	}

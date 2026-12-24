@@ -16,8 +16,11 @@ speaker watches about itself (the power supply, the network watchdog, vitals, th
 
 "Connected" means the MQTT broker is up (when one is configured) and HA holds the Wyoming satellite
 connection (when the satellite is on), i.e. the speaker is usable from HA and by voice. Degraded
-also covers the health probes (`probe` lines: broker, pipeline, LAN). The 10 s grace covers HA's
-reconnect after a drop of ours (~3 s) and the probe interval (the monitor rechecks at once when the
+also covers the health probes (`probe` lines: broker, pipeline, LAN). The 10 s grace covers the probe
+interval; a drop of HA's connection by the speaker itself (a cancel: «стоп» while listening, a
+palm on Station 3's ring) is no lost link for 30 s (`dropGrace`), as HA took 10–15 s to connect
+again after one (2026-12-24; ~3 s when this was first measured), and a red flash followed every
+cancel. The grace also covers (the monitor rechecks at once when the
 broker connects or the speaker becomes ready, so a stale probe does not show red after a boot).
 
 The satellite connection is the newest one HA ran the satellite on (`run-satellite`). HA at times

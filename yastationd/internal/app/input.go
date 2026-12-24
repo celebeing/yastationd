@@ -99,18 +99,20 @@ func (a *App) onInputEvent(f *os.File, hasSwitch bool, state *inputDeviceState, 
 			a.volumeBeep()
 			a.publishButton("volume_down")
 		case "voice":
-			a.publishButton("voice_command")
-			if a.icVoiceKey() {
-				return
-			}
-			if a.cfg().WyomingPort > 0 {
-				a.sat.startListening(srcKey)
-			}
+			state.ring.center(a, func() {
+				a.publishButton("voice_command")
+				if a.icVoiceKey() {
+					return
+				}
+				if a.cfg().WyomingPort > 0 {
+					a.sat.startListening(srcKey)
+				}
+			})
 		case "panel_gesture":
 			now := time.Now()
 			if now.Sub(state.lastPanelGesture) >= panelGestureDebounce {
 				state.lastPanelGesture = now
-				a.publishButton("panel_gesture")
+				state.ring.center(a, func() { a.publishButton("panel_gesture") })
 			}
 		}
 	}

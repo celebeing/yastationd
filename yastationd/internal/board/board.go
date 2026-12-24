@@ -153,6 +153,16 @@ type InputSpec struct {
 	AbsoluteRange map[int]AbsoluteRange // EV_ABS code -> trusted min/max when EVIOCGABS lies
 }
 
+// HasRingPads: the ring reports its pads (ring_pad_touch), so palm rejection runs on it.
+func (s InputSpec) HasRingPads() bool {
+	for _, action := range s.Absolute {
+		if action == "ring_pad_touch" {
+			return true
+		}
+	}
+	return false
+}
+
 // AbsoluteRange is an EV_ABS axis's range as the profile states it (abs_range.<code> = min,max).
 type AbsoluteRange struct {
 	Minimum int32

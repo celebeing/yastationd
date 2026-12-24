@@ -244,8 +244,22 @@ func (s *satellite) dropConn(why string) {
 	s.mu.Unlock()
 	if c != nil {
 		s.a.log.Info("wyoming: dropping HA's connection", "why", why)
+		s.mu.Lock()
+		s.dropped = time.Now()
+		s.mu.Unlock()
 		c.Discard()
 	}
+}
+
+// dropGrace: after the speaker dropped HA's connection itself (a cancel), HA takes 10–15 s to
+// connect again (seen 2026-12-24); until this has passed that is no lost link to show.
+const dropGrace = 30 * time.Second
+
+// linkUp: HA's satellite connection is up, or the speaker dropped it itself less than dropGrace ago.
+func (s *satellite) linkUp() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.main != nil || (!s.dropped.IsZero() && time.Since(s.dropped) < dropGrace)
 }
 
 // abortListening: «стоп» while we listen ends the session at once, whatever started it: drop the

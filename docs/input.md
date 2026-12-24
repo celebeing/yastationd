@@ -143,8 +143,13 @@ build did that and took every turn for a palm). A `SYN_DROPPED` forgets the pads
 - the inner area's keys (`voice`, `panel_gesture`) are dropped meanwhile: a hand on the top, or
   lifting off it, presses the center too (tried 2026-12-24: without the cooldown, a hand's tap
   right after a wipe started listening, and tapping again to cancel toggled it on and off);
-- a palm cancels the listening under way, whatever started it: the hand's own center tap a moment
-  before the pads add up, or the wake word. Covering the top is the way to make it stop.
+- a center press acts 0.4 s late on a speaker with a pad ring (`palmKeyDelay`), and not at all
+  when a palm lands meanwhile: a hand coming down taps the center 50–370 ms before the pads add
+  up (2026-12-24, both seen), and a listening it started could only be cancelled by dropping
+  HA's connection (HA then takes 10–15 s to come back; voice does not work meanwhile);
+- a palm cancels the listening under way, whatever started it (a wake word, a center tap more
+  than 0.4 s before). Covering the top is the way to make it stop. That drops HA's connection,
+  which the status does not show as a lost link ([status-indication.md](status-indication.md)).
 
 The log tells what it saw: one `volume ring: touch` line per touch of the ring (how long, the
 most pads at once and which, the steps taken and ignored, palm or not, put back or not, center

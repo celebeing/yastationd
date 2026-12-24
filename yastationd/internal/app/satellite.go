@@ -53,7 +53,9 @@ type satellite struct {
 	cur    *sndStream
 	main   *wyoming.Conn // HA's satellite connection (sent run-satellite, not paused)
 	listen *voiceSession // push-to-talk / wake session in progress
-	follow bool          // the reply being played asked for a follow-up (dialog mode)
+	// dropped: when the speaker last dropped HA's connection itself (dropConn)
+	dropped time.Time
+	follow  bool // the reply being played asked for a follow-up (dialog mode)
 
 	awaitUntil time.Time // a reply is pending until then (see setAwaiting); zero = none
 	awaitSince time.Time // when that wait began

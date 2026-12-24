@@ -39,13 +39,8 @@ func (a *App) connected() bool {
 	if a.mqtt != nil && !a.hmon.BrokerConnected() {
 		return false
 	}
-	if a.cfg().WyomingPort > 0 {
-		a.sat.mu.Lock()
-		up := a.sat.main != nil
-		a.sat.mu.Unlock()
-		if !up {
-			return false
-		}
+	if a.cfg().WyomingPort > 0 && !a.sat.linkUp() {
+		return false
 	}
 	return true
 }

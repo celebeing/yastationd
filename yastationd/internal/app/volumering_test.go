@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"testing"
 
 	"github.com/celebeing/yastationd/yastationd/internal/board"
@@ -59,5 +61,59 @@ func TestVolumeRingPalmPutsTheVolumeBack(t *testing.T) {
 	}
 	if !st.ring.centerPress(a, "voice") || st.ring.touch.keysEaten != 1 {
 		t.Fatal("a center press under the palm went through")
+	}
+}
+
+// A center press on a speaker with a pad ring acts palmKeyDelay later, and not at all when a palm
+// lands meanwhile (a hand coming down taps the center first); without pads it acts at once.
+func TestVolumeRingCenterPressWaitsForAPalm(t *testing.T) {
+	a := newTestApp(t)
+	r := newVolumeRing()
+	var pending []func()
+	r.after = func(d time.Duration, f func()) {
+		if d != palmKeyDelay {
+			t.Errorf("delay %v", d)
+		}
+		pending = append(pending, f)
+	}
+	ran := 0
+	do := func() { ran++ }
+
+	r.center(a, do) // no pads in the profile: at once
+	if ran != 1 || len(pending) != 0 {
+		t.Fatalf("no pad ring: ran %d, pending %d", ran, len(pending))
+	}
+
+	a.prof.Input.Absolute = map[int]string{0: "volume_ring", 47: "ring_pad", 53: "ring_pad_touch"}
+	r.center(a, do)
+	if ran != 1 || len(pending) != 1 {
+		t.Fatalf("pad ring: ran %d at once, pending %d", ran, len(pending))
+	}
+	pending[0]()
+	if ran != 2 {
+		t.Fatal("a center press with no palm after it did nothing")
+	}
+
+	r.center(a, do)
+	r.palm(a, time.Now())
+	pending[1]()
+	if ran != 2 {
+		t.Fatal("a center press a palm followed went through")
+	}
+}
+
+// The speaker's own drop of HA's connection (a cancel) is no lost link for dropGrace.
+func TestSatelliteOwnDropIsNoLostLink(t *testing.T) {
+	s := &satellite{}
+	if s.linkUp() {
+		t.Fatal("no connection, never dropped: up")
+	}
+	s.dropped = time.Now()
+	if !s.linkUp() {
+		t.Fatal("just dropped by us: lost")
+	}
+	s.dropped = time.Now().Add(-dropGrace - time.Second)
+	if s.linkUp() {
+		t.Fatal("dropped long ago and not back: up")
 	}
 }
